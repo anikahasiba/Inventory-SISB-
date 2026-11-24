@@ -1,9 +1,16 @@
-﻿@*
-    For more information on enabling MVC for empty projects, visit https://go.microsoft.com/fwlink/?LinkID=397860
-*@
+﻿@model SISB.Web.UI.ViewModels.Dashboard.DashboardViewModel
+
+@using System.Text.Json
 @{
+    ViewData["Title"] = "Dashboard";
     Layout = "_PrivateLayout";
+
+    var chartLabels = JsonSerializer.Serialize(Model.SalesChartLabels);
+    var chartValues = JsonSerializer.Serialize(Model.SalesChartValues);
+
+    var selectedPeriod = ViewBag.SelectedPeriod?.ToString() ?? "30days";
 }
+
 <!-- SUMMARY CARDS -->
 <div class="row g-3 mb-4">
 
@@ -15,21 +22,21 @@
                     <i class="bi bi-currency-dollar"></i>
                 </div>
             </div>
-            <div class="stat-number">৳ 25,450</div>
-            <div class="stat-note"><i class="bi bi-arrow-up"></i> Today's revenue</div>
+            <div class="stat-number">৳ @Model.TodaySales.ToString("N2")</div>
+            <div class="stat-note">Confirmed sales today</div>
         </div>
     </div>
 
     <div class="col-xl-3 col-md-6">
         <div class="stat-card">
             <div class="d-flex justify-content-between">
-                <span class="stat-label">Today's Profit</span>
+                <span class="stat-label">Today's Gross Profit</span>
                 <div class="stat-icon" style="background:#e2f7ed;color:#159568">
                     <i class="bi bi-graph-up-arrow"></i>
                 </div>
             </div>
-            <div class="stat-number">৳ 6,250</div>
-            <div class="stat-note">Estimated daily profit</div>
+            <div class="stat-number">৳ @Model.TodayProfit.ToString("N2")</div>
+            <div class="stat-note">Based on confirmed sale items</div>
         </div>
     </div>
 
@@ -41,7 +48,7 @@
                     <i class="bi bi-exclamation-triangle"></i>
                 </div>
             </div>
-            <div class="stat-number">12</div>
+            <div class="stat-number">@Model.LowStockCount</div>
             <div class="stat-note" style="color:#c68a19">Needs attention</div>
         </div>
     </div>
@@ -54,70 +61,87 @@
                     <i class="bi bi-box-seam"></i>
                 </div>
             </div>
-            <div class="stat-number">৳ 4,85,000</div>
+            <div class="stat-number">৳ @Model.StockValue.ToString("N2")</div>
             <div class="stat-note">Current inventory value</div>
         </div>
     </div>
 
 </div>
 
-<!-- SALES CHART AND ALERTS -->
-<div class="row g-3 mb-4">
+<!-- SALES OVERVIEW -->
+<div class="panel mb-4">
 
-    <div class="col-lg-8">
-        <div class="panel">
-            <div class="d-flex justify-content-between align-items-center mb-3">
-                <div class="panel-title mb-0">Sales Overview</div>
-                <span class="badge bg-light text-dark">Last 30 Days</span>
-            </div>
-            <canvas id="salesChart" height="115"></canvas>
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+
+        <div>
+            <div class="panel-title mb-1">Sales Overview</div>
+            <small class="text-muted">
+                Sales revenue based on confirmed transactions
+            </small>
         </div>
+
+        <select id="salesPeriod"
+                class="form-select form-select-sm"
+                style="width:155px">
+
+            <option value="7days"
+                    selected="@(selectedPeriod == "7days")">
+                Last 7 Days
+            </option>
+
+            <option value="30days"
+                    selected="@(selectedPeriod == "30days")">
+                Last 30 Days
+            </option>
+
+            <option value="90days"
+                    selected="@(selectedPeriod == "90days")">
+                Last 90 Days
+            </option>
+
+            <option value="12months"
+                    selected="@(selectedPeriod == "12months")">
+                Last 12 Months
+            </option>
+
+        </select>
+
     </div>
 
-    <div class="col-lg-4">
-        <div class="panel">
-            <div class="panel-title">Stock Alerts</div>
-
-            <div class="d-flex align-items-center justify-content-between mb-3">
-                <div><i class="bi bi-exclamation-circle text-warning me-2"></i>Low Stock</div>
-                <span class="status warning">12 Items</span>
-            </div>
-
-            <div class="d-flex align-items-center justify-content-between mb-3">
-                <div><i class="bi bi-x-circle text-danger me-2"></i>Out of Stock</div>
-                <span class="status danger">4 Items</span>
-            </div>
-
-            <div class="d-flex align-items-center justify-content-between mb-3">
-                <div><i class="bi bi-calendar-x text-warning me-2"></i>Expiring Soon</div>
-                <span class="status warning">6 Items</span>
-            </div>
-
-            <div class="d-flex align-items-center justify-content-between mb-3">
-                <div><i class="bi bi-hourglass-split text-secondary me-2"></i>Dead Stock</div>
-                <span class="status danger">3 Items</span>
-            </div>
-
-            <a href="/Stock/Index" class="btn btn-outline-success btn-sm w-100 mt-2">
-                View All Alerts
-            </a>
-        </div>
+    <div style="position:relative; height:320px; width:100%;">
+        <canvas id="salesChart"></canvas>
     </div>
+
+    @if (Model.SalesChartValues == null || !Model.SalesChartValues.Any(v => v > 0))
+    {
+        <div class="text-center text-muted small mt-2">
+            No confirmed sales revenue found for this period.
+        </div>
+    }
 
 </div>
 
-<!-- PRODUCTS AND RECENT SALES -->
+<!-- TOP PRODUCTS AND RECENT SALES -->
 <div class="row g-3 mb-4">
 
+    <!-- TOP PRODUCTS -->
     <div class="col-lg-7">
         <div class="panel">
+
             <div class="d-flex justify-content-between align-items-center">
                 <div class="panel-title">Top 5 Selling Products</div>
-                <a href="/Report/Index" class="small text-success">View Report</a>
+
+                <a asp-controller="Report"
+                   asp-action="Index"
+                   class="small text-success">
+                    View Report
+                </a>
             </div>
 
             <div class="table-responsive">
-                <table class="table table-hover">
+
+                <table class="table table-hover align-middle">
+
                     <thead>
                         <tr>
                             <th>Product</th>
@@ -126,35 +150,119 @@
                             <th>Revenue</th>
                         </tr>
                     </thead>
+
                     <tbody>
-                        <tr><td>Rice</td><td>SKU001</td><td>150 kg</td><td>৳12,000</td></tr>
-                        <tr><td>Cooking Oil</td><td>SKU002</td><td>85 pcs</td><td>৳10,200</td></tr>
-                        <tr><td>Sugar</td><td>SKU003</td><td>70 kg</td><td>৳7,000</td></tr>
-                        <tr><td>Milk</td><td>SKU004</td><td>60 pcs</td><td>৳4,800</td></tr>
-                        <tr><td>Soap</td><td>SKU005</td><td>55 pcs</td><td>৳3,300</td></tr>
+
+                        @if (Model.TopProducts != null && Model.TopProducts.Any())
+                        {
+                            foreach (var product in Model.TopProducts)
+                            {
+                                <tr>
+                                    <td>@product.ProductName</td>
+                                    <td>@product.SKU</td>
+                                    <td>
+                                        @product.QuantitySold.ToString("N0")
+                                        @product.Unit
+                                    </td>
+                                    <td>৳ @product.Revenue.ToString("N2")</td>
+                                </tr>
+                            }
+                        }
+                        else
+                        {
+                            <tr>
+                                <td colspan="4"
+                                    class="text-center text-muted py-4">
+                                    No sales data available for the selected dashboard data.
+                                </td>
+                            </tr>
+                        }
+
                     </tbody>
+
                 </table>
+
             </div>
+
         </div>
     </div>
 
+    <!-- RECENT SALES -->
     <div class="col-lg-5">
         <div class="panel">
+
             <div class="panel-title">Recent Sales</div>
+
             <div class="table-responsive">
-                <table class="table">
+
+                <table class="table align-middle">
+
                     <thead>
-                        <tr><th>Invoice</th><th>Amount</th><th>Status</th></tr>
+                        <tr>
+                            <th>Invoice</th>
+                            <th>Amount</th>
+                            <th>Status</th>
+                        </tr>
                     </thead>
+
                     <tbody>
-                        <tr><td>#INV-1025</td><td>৳2,500</td><td><span class="status success">Paid</span></td></tr>
-                        <tr><td>#INV-1024</td><td>৳1,800</td><td><span class="status success">Paid</span></td></tr>
-                        <tr><td>#INV-1023</td><td>৳3,200</td><td><span class="status warning">Due</span></td></tr>
-                        <tr><td>#INV-1022</td><td>৳950</td><td><span class="status success">Paid</span></td></tr>
+
+                        @if (Model.RecentSales != null && Model.RecentSales.Any())
+                        {
+                            foreach (var sale in Model.RecentSales)
+                            {
+                                <tr>
+
+                                    <td>
+                                        <div class="fw-semibold">
+                                            @sale.InvoiceNo
+                                        </div>
+
+                                        <small class="text-muted">
+                                            @sale.SaleDate.ToString("dd MMM yyyy")
+                                        </small>
+                                    </td>
+
+                                    <td>
+                                        ৳ @sale.Total.ToString("N2")
+                                    </td>
+
+                                    <td>
+                                        @if (sale.PaymentStatus == "Paid")
+                                        {
+                                            <span class="status success">Paid</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="status warning">Due</span>
+                                        }
+                                    </td>
+
+                                </tr>
+                            }
+                        }
+                        else
+                        {
+                            <tr>
+                                <td colspan="3"
+                                    class="text-center text-muted py-4">
+                                    No sales transactions found.
+                                </td>
+                            </tr>
+                        }
+
                     </tbody>
+
                 </table>
+
             </div>
-            <a href="/Sales/Index" class="small text-success">View All Sales →</a>
+
+            <a asp-controller="Sales"
+               asp-action="Index"
+               class="small text-success">
+                View All Sales →
+            </a>
+
         </div>
     </div>
 
@@ -163,70 +271,270 @@
 <!-- SMART REORDER AND QUICK ACTIONS -->
 <div class="row g-3">
 
+    <!-- AI SMART REORDER -->
     <div class="col-lg-7">
         <div class="panel">
+
             <div class="d-flex align-items-center gap-2 mb-3">
-                <div class="ai-icon"><i class="bi bi-robot"></i></div>
+
+                <div class="ai-icon">
+                    <i class="bi bi-robot"></i>
+                </div>
+
                 <div>
                     <div class="panel-title mb-0">AI Smart Reorder</div>
-                    <small class="text-secondary">Intelligent stock recommendations</small>
+                    <small class="text-secondary">
+                        Recommendations from your database
+                    </small>
                 </div>
+
             </div>
 
-            <div class="ai-box">
-                <strong>Rice (SKU001)</strong>
-                <p class="small text-secondary mb-2">
-                    Current stock is below the predicted reorder point.
-                </p>
-                <div class="row small mb-3">
-                    <div class="col-4">Current Stock<br><strong>25 kg</strong></div>
-                    <div class="col-4">Suggested Order<br><strong>95 kg</strong></div>
-                    <div class="col-4">Confidence<br><span class="status success">High</span></div>
-                </div>
-                <a href="/Forecast/Index" class="btn btn-success btn-sm">
+            @if (Model.ReorderSuggestions != null && Model.ReorderSuggestions.Any())
+            {
+                foreach (var item in Model.ReorderSuggestions)
+                {
+                    <div class="ai-box mb-3">
+
+                        <strong>
+                            @item.ProductName (@item.SKU)
+                        </strong>
+
+                        <div class="row small mt-3">
+
+                            <div class="col-4">
+                                Current Stock
+                                <br />
+                                <strong>@item.CurrentStock</strong>
+                            </div>
+
+                            <div class="col-4">
+                                Suggested Order
+                                <br />
+                                <strong>@item.SuggestedQty.ToString("N0")</strong>
+                            </div>
+
+                            <div class="col-4">
+                                Days Left
+                                <br />
+                                <strong>@item.DaysOfStockLeft.ToString("N1")</strong>
+                            </div>
+
+                        </div>
+
+                    </div>
+                }
+
+                <a asp-controller="Forecast"
+                   asp-action="Index"
+                   class="btn btn-success btn-sm">
                     View Smart Reorder
                 </a>
-            </div>
+            }
+            else
+            {
+                <div class="text-center text-muted py-4">
+
+                    <i class="bi bi-check-circle fs-3 text-success"></i>
+
+                    <p class="mt-2 mb-0">
+                        No open reorder recommendations found.
+                    </p>
+
+                </div>
+            }
 
         </div>
     </div>
 
+    <!-- QUICK ACTIONS -->
     <div class="col-lg-5">
         <div class="panel">
+
             <div class="panel-title">Quick Actions</div>
+
             <div class="row g-2">
+
                 <div class="col-4">
-                    <a class="quick-link" href="/Product/Create">
-                        <i class="bi bi-plus-circle"></i>Add Product
+                    <a class="quick-link"
+                       asp-controller="Product"
+                       asp-action="Create">
+                        <i class="bi bi-plus-circle"></i>
+                        Add Product
                     </a>
                 </div>
+
                 <div class="col-4">
-                    <a class="quick-link" href="/Sales/Create">
-                        <i class="bi bi-cart-check"></i>New Sale
+                    <a class="quick-link"
+                       asp-controller="Sales"
+                       asp-action="Create">
+                        <i class="bi bi-cart-check"></i>
+                        New Sale
                     </a>
                 </div>
+
                 <div class="col-4">
-                    <a class="quick-link" href="/Purchase/Create">
-                        <i class="bi bi-truck"></i>New Purchase
+                    <a class="quick-link"
+                       asp-controller="Purchase"
+                       asp-action="Create">
+                        <i class="bi bi-truck"></i>
+                        New Purchase
                     </a>
                 </div>
+
                 <div class="col-4">
-                    <a class="quick-link" href="/Stock/Index">
-                        <i class="bi bi-boxes"></i>Stock
+                    <a class="quick-link"
+                       asp-controller="Stock"
+                       asp-action="Index">
+                        <i class="bi bi-boxes"></i>
+                        Stock
                     </a>
                 </div>
+
                 <div class="col-4">
-                    <a class="quick-link" href="/Report/Index">
-                        <i class="bi bi-file-earmark-bar-graph"></i>Reports
+                    <a class="quick-link"
+                       asp-controller="Report"
+                       asp-action="Index">
+                        <i class="bi bi-file-earmark-bar-graph"></i>
+                        Reports
                     </a>
                 </div>
+
                 <div class="col-4">
-                    <a class="quick-link" href="/Assistant/Index">
-                        <i class="bi bi-robot"></i>AI Chat
+                    <a class="quick-link"
+                       asp-controller="Assistant"
+                       asp-action="Index">
+                        <i class="bi bi-robot"></i>
+                        AI Chat
                     </a>
                 </div>
+
             </div>
+
         </div>
     </div>
 
 </div>
+
+<!-- CHART.JS -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script>
+
+    document.addEventListener("DOMContentLoaded", function () {
+
+        const salesLabels = @Html.Raw(chartLabels);
+        const salesValues = @Html.Raw(chartValues);
+
+        const salesCanvas = document.getElementById("salesChart");
+
+        if (salesCanvas) {
+
+            const ctx = salesCanvas.getContext("2d");
+
+            new Chart(ctx, {
+                type: "line",
+
+                data: {
+                    labels: salesLabels,
+
+                    datasets: [{
+                        label: "Sales Revenue",
+                        data: salesValues,
+
+                        borderColor: "#159568",
+                        backgroundColor: "rgba(21, 149, 104, 0.12)",
+
+                        borderWidth: 2,
+                        fill: true,
+                        tension: 0.35,
+
+                        pointRadius: 3,
+                        pointHoverRadius: 6,
+
+                        pointBackgroundColor: "#159568",
+                        pointBorderColor: "#ffffff",
+                        pointBorderWidth: 2
+                    }]
+                },
+
+                options: {
+
+                    responsive: true,
+                    maintainAspectRatio: false,
+
+                    interaction: {
+                        intersect: false,
+                        mode: "index"
+                    },
+
+                    plugins: {
+
+                        legend: {
+                            display: false
+                        },
+
+                        tooltip: {
+                            callbacks: {
+                                label: function (context) {
+                                    return "Sales: ৳ " +
+                                        Number(context.parsed.y)
+                                            .toLocaleString("en-BD", {
+                                                minimumFractionDigits: 2,
+                                                maximumFractionDigits: 2
+                                            });
+                                }
+                            }
+                        }
+                    },
+
+                    scales: {
+
+                        x: {
+                            grid: {
+                                display: false
+                            },
+
+                            ticks: {
+                                maxTicksLimit: 10
+                            }
+                        },
+
+                        y: {
+                            beginAtZero: true,
+
+                            grid: {
+                                color: "rgba(0,0,0,0.05)"
+                            },
+
+                            ticks: {
+                                callback: function (value) {
+                                    return "৳ " +
+                                        Number(value).toLocaleString("en-BD");
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Change graph period
+        const periodSelector = document.getElementById("salesPeriod");
+
+        if (periodSelector) {
+
+            periodSelector.addEventListener("change", function () {
+
+                const period = this.value;
+
+                window.location.href =
+                    '@Url.Action("Index", "Dashboard")' +
+                    '?period=' + encodeURIComponent(period);
+
+            });
+        }
+
+    });
+
+</script>

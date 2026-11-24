@@ -28,6 +28,11 @@ namespace SISB.DataAccess
         public DbSet<ReorderSuggestion> ReorderSuggestions { get; set; } = null!;
         public DbSet<AiChatLog> AiChatLogs { get; set; } = null!;
         public DbSet<AuditLog> AuditLogs { get; set; } = null!;
+        public DbSet<Permission> Permissions { get; set; } = null!;
+        public DbSet<PermissionGroup> PermissionGroups { get; set; } = null!;
+        public DbSet<PermissionGroupMap> PermissionGroupMaps { get; set; } = null!;
+        public DbSet<UserLogin> UserLogins { get; set; } = null!;
+        public DbSet<UserPermission> UserPermissions { get; set; } = null!;
 
         // Recommended workflow extensions.
         public DbSet<GoodsReceipt> GoodsReceipts { get; set; } = null!;
@@ -42,6 +47,13 @@ namespace SISB.DataAccess
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
+
+            // Permission module tables (existing SQL schema)
+            modelBuilder.Entity<Permission>().ToTable("Permission");
+            modelBuilder.Entity<PermissionGroup>().ToTable("PermissionGroup");
+            modelBuilder.Entity<PermissionGroupMap>().ToTable("PermissionGroupMap");
+            modelBuilder.Entity<UserLogin>().ToTable("UserLogin");
+            modelBuilder.Entity<UserPermission>().ToTable("UserPermission");
 
             // 1. Identity and roles
             modelBuilder.Entity<ApplicationUser>(entity =>

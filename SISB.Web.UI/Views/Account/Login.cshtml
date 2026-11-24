@@ -1,0 +1,318 @@
+﻿@{
+    Layout = null;
+    ViewData["Title"] = "Login";
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <title>SISB | Login</title>
+
+    <link rel="stylesheet"
+          href="~/css/Login.css"
+          asp-append-version="true" />
+</head>
+
+<body>
+
+    <div class="login-page">
+
+        <!-- LEFT SIDE -->
+        <section class="login-visual">
+
+            <div class="visual-overlay"></div>
+
+            <div class="visual-content">
+
+                <div class="brand">
+                    <div class="brand-icon">
+                        <span>✦</span>
+                    </div>
+
+                    <div>
+                        <h1>SISB</h1>
+                        <p>Smart Inventory System</p>
+                    </div>
+                </div>
+
+                <div class="visual-text">
+                    <span class="eyebrow">SMART INVENTORY MANAGEMENT</span>
+
+                    <h2>
+                        Manage your inventory.
+                        <span>Grow your business.</span>
+                    </h2>
+
+                    <p>
+                        Take control of your inventory, suppliers, sales,
+                        warehouses and business insights from one intelligent platform.
+                    </p>
+                </div>
+
+                <div class="visual-stats">
+
+                    <div class="stat-item">
+                        <div class="stat-icon">📦</div>
+                        <div>
+                            <strong>Inventory</strong>
+                            <span>Complete stock visibility</span>
+                        </div>
+                    </div>
+
+                    <div class="stat-item">
+                        <div class="stat-icon">📊</div>
+                        <div>
+                            <strong>Analytics</strong>
+                            <span>Smarter business decisions</span>
+                        </div>
+                    </div>
+
+                    <div class="stat-item">
+                        <div class="stat-icon">🤖</div>
+                        <div>
+                            <strong>AI Powered</strong>
+                            <span>Intelligent forecasting</span>
+                        </div>
+                    </div>
+
+                </div>
+
+                <div class="visual-footer">
+                    © 2026 SISB · Smart Inventory System
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- RIGHT SIDE -->
+        <section class="login-form-section">
+
+            <div class="login-container">
+
+                <div class="mobile-brand">
+                    <div class="brand-icon">
+                        <span>✦</span>
+                    </div>
+
+                    <div>
+                        <h1>SISB</h1>
+                        <p>Smart Inventory System</p>
+                    </div>
+                </div>
+
+                <div class="login-heading">
+
+                    <div class="welcome-badge">
+                        <span class="badge-dot"></span>
+                        Secure workspace access
+                    </div>
+
+                    <h2>Welcome back</h2>
+
+                    <p>
+                        Enter your credentials to access your account.
+                    </p>
+
+                </div>
+
+
+                <form asp-controller="Account"
+                      asp-action="Login"
+                      method="post"
+                      class="login-form">
+
+                    @Html.AntiForgeryToken()
+
+                    <div asp-validation-summary="ModelOnly"
+                         class="validation-summary"></div>
+
+
+                    <!-- USERNAME / EMAIL -->
+                    <div class="form-group">
+
+                        <label for="UserName">
+                            Email address or username
+                        </label>
+
+                        <div class="input-wrapper">
+
+                            <span class="input-icon">
+                                <svg viewBox="0 0 24 24"
+                                     fill="none"
+                                     stroke="currentColor"
+                                     stroke-width="1.8">
+                                    <rect x="3" y="5" width="18" height="14" rx="3" />
+                                    <path d="m4 7 8 6 8-6" />
+                                </svg>
+                            </span>
+
+                            <input type="text"
+                                   id="UserName"
+                                   name="UserName"
+                                   placeholder="Enter your email or username"
+                                   autocomplete="username"
+                                   required />
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- PASSWORD -->
+                    <div class="form-group">
+
+                        <div class="label-row">
+                            <label for="Password">Password</label>
+
+                            <a href="#" class="forgot-password">
+                                Forgot password?
+                            </a>
+                        </div>
+
+                        <div class="input-wrapper">
+
+                            <span class="input-icon">
+                                <svg viewBox="0 0 24 24"
+                                     fill="none"
+                                     stroke="currentColor"
+                                     stroke-width="1.8">
+                                    <rect x="4" y="10" width="16" height="11" rx="2" />
+                                    <path d="M8 10V7a4 4 0 0 1 8 0v3" />
+                                    <path d="M12 14v3" />
+                                </svg>
+                            </span>
+
+                            <input type="password"
+                                   id="Password"
+                                   name="Password"
+                                   placeholder="Enter your password"
+                                   autocomplete="current-password"
+                                   required />
+
+                            <button type="button"
+                                    class="password-toggle"
+                                    id="togglePassword"
+                                    aria-label="Show password">
+
+                                <svg id="eyeIcon"
+                                     viewBox="0 0 24 24"
+                                     fill="none"
+                                     stroke="currentColor"
+                                     stroke-width="1.8">
+
+                                    <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
+                                    <circle cx="12" cy="12" r="3" />
+
+                                </svg>
+
+                            </button>
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- REMEMBER ME -->
+                    <div class="remember-row">
+
+                        <label class="remember-label">
+                            <input type="checkbox"
+                                   name="RememberMe"
+                                   value="true" />
+
+                            <span class="custom-checkbox"></span>
+
+                            <span>Remember me</span>
+                        </label>
+
+                    </div>
+
+
+                    <!-- LOGIN BUTTON -->
+                    <button type="submit" class="login-button">
+
+                        <span>Sign in</span>
+
+                        <svg viewBox="0 0 24 24"
+                             fill="none"
+                             stroke="currentColor"
+                             stroke-width="2">
+                            <path d="M5 12h14" />
+                            <path d="m13 6 6 6-6 6" />
+                        </svg>
+
+                    </button>
+
+
+                    <div class="login-divider">
+                        <span>Secure access</span>
+                    </div>
+
+
+                    <div class="security-info">
+
+                        <div class="security-icon">
+                            <svg viewBox="0 0 24 24"
+                                 fill="none"
+                                 stroke="currentColor"
+                                 stroke-width="1.8">
+                                <path d="M12 3 4 6v5c0 5 3.5 8 8 10 4.5-2 8-5 8-10V6l-8-3Z" />
+                                <path d="m9 12 2 2 4-4" />
+                            </svg>
+                        </div>
+
+                        <div>
+                            <strong>Your account is protected</strong>
+                            <p>
+                                Secure authentication keeps your business
+                                information private.
+                            </p>
+                        </div>
+
+                    </div>
+
+
+                </form>
+
+
+                <div class="login-bottom">
+                    <p>
+                        Don't have access?
+                        <span>Contact your system administrator.</span>
+                    </p>
+                </div>
+
+            </div>
+
+        </section>
+
+    </div>
+
+
+    <script>
+
+            const passwordInput = document.getElementById("Password");
+            const togglePassword = document.getElementById("togglePassword");
+
+            togglePassword.addEventListener("click", function () {
+
+                const isPassword = passwordInput.type === "password";
+
+                passwordInput.type = isPassword ? "text" : "password";
+
+                this.setAttribute(
+                    "aria-label",
+                    isPassword ? "Hide password" : "Show password"
+                );
+
+            });
+
+    </script>
+
+</body>
+</html>

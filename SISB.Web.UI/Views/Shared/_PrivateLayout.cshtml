@@ -15,7 +15,7 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
     <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
 
-    @await RenderSectionAsync("Scripts", required: false)
+    
 
     <style>
             * {
@@ -325,8 +325,11 @@
         <!-- TRANSACTIONS -->
         <div class="menu-title">TRANSACTIONS</div>
 
-        <a href="/Purchase/Index">
-            <i class="bi bi-cart-plus"></i> Purchases
+        <a asp-controller="Purchase"
+           asp-action="Index"
+           class="sidebar-link">
+            <i class="bi bi-cart3"></i>
+            <span>Purchases</span>
         </a>
 
         <a href="/MReceive/Index">
@@ -334,11 +337,7 @@
         </a>
 
         <a href="/Sales/Index">
-            <i class="bi bi-receipt"></i> Create Sales
-        </a>
-
-        <a href="/Mysales/Index">
-            <i class="bi bi-bag-check"></i> My Sales
+            <i class="bi bi-receipt"></i> Sales
         </a>
 
 
@@ -353,9 +352,7 @@
             <i class="bi bi-check2-circle"></i> Adjustment Approval
         </a>
 
-        <a href="/Stock/Index">
-            <i class="bi bi-clipboard-check"></i> Physical Stock Count
-        </a>
+        
 
         <a href="/Stock/Index">
             <i class="bi bi-clipboard2-check"></i> Stock Count Approval
@@ -461,5 +458,6 @@
                 }
             });
     </script>
+    @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

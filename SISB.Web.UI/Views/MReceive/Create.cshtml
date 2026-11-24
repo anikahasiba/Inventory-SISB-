@@ -1,0 +1,226 @@
+﻿@model SISB.Web.UI.ViewModels.GoodsReceiptViewModel
+
+@{
+    Layout = "_PrivateLayout";
+    ViewData["Title"] = "Create Goods Receipt";
+}
+
+<style>
+    .grn-card {
+        background: white;
+        border: 1px solid #edf0f5;
+        border-radius: 12px;
+        padding: 22px;
+        margin-bottom: 20px;
+    }
+
+    .grn-label {
+        font-size: 12px;
+        color: #8490a2;
+        margin-bottom: 5px;
+    }
+
+    .grn-value {
+        font-weight: 700;
+        font-size: 15px;
+    }
+
+    .grn-table th {
+        font-size: 12px;
+        color: #8490a2;
+        white-space: nowrap;
+    }
+
+    .grn-table td {
+        vertical-align: middle;
+        font-size: 13px;
+    }
+
+    .qty-input {
+        max-width: 120px;
+    }
+
+    .grn-submit {
+        background: #159568;
+        color: white;
+        border: none;
+        padding: 11px 22px;
+        border-radius: 7px;
+        font-weight: 600;
+    }
+
+        .grn-submit:hover {
+            background: #117b56;
+        }
+</style>
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h4 class="fw-bold mb-1">Create Goods Receipt</h4>
+        <small class="text-secondary">Record the products physically received from your supplier</small>
+    </div>
+
+    <a asp-action="Index" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-arrow-left me-1"></i> Back
+    </a>
+</div>
+
+<form asp-action="Create" method="post">
+    @Html.AntiForgeryToken()
+
+    <input type="hidden" asp-for="PurchaseOrderId" />
+
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+    <div class="grn-card">
+        <h6 class="fw-bold mb-3">
+            <i class="bi bi-file-earmark-text me-2 text-success"></i>
+            Purchase Order Information
+        </h6>
+
+        <div class="row g-3">
+            <div class="col-md-4">
+                <div class="grn-label">Purchase Order</div>
+                <div class="grn-value">@Model.PoNumber</div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="grn-label">Supplier</div>
+                <div class="grn-value">@Model.SupplierName</div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="grn-label">Receipt Date</div>
+                <div class="grn-value">@DateTime.Now.ToString("dd MMM yyyy")</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="grn-card">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <div>
+                <h6 class="fw-bold mb-1">Products to Receive</h6>
+                <small class="text-secondary">Enter the actual quantity received for each product</small>
+            </div>
+            <span class="badge bg-light text-dark">@Model.Items.Count Products</span>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table grn-table">
+                <thead>
+                    <tr>
+                        <th>Product</th>
+                        <th>SKU</th>
+                        <th>Ordered</th>
+                        <th>Previously Received</th>
+                        <th>Remaining</th>
+                        <th>Receive Now</th>
+                        <th>Unit Cost</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @for (int i = 0; i < Model.Items.Count; i++)
+                    {
+                        var item = Model.Items[i];
+                        var remaining = item.QtyOrdered - item.QtyPreviouslyReceived;
+
+                        <tr>
+                            <td>
+                                <div class="fw-semibold">@item.ProductName</div>
+                                <small class="text-secondary">@item.Unit</small>
+                            </td>
+                            <td>@item.SKU</td>
+                            <td>@item.QtyOrdered</td>
+                            <td>@item.QtyPreviouslyReceived</td>
+                            <td>
+                                <span class="badge bg-warning text-dark">
+                                    @remaining
+                                </span>
+                            </td>
+                            <td>
+                                <input type="hidden"
+                                       asp-for="Items[i].PurchaseOrderItemId" />
+
+                                <input type="hidden"
+                                       asp-for="Items[i].ProductId" />
+
+                                <input type="hidden"
+                                       asp-for="Items[i].ProductName" />
+
+                                <input type="hidden"
+                                       asp-for="Items[i].SKU" />
+
+                                <input type="hidden"
+                                       asp-for="Items[i].Unit" />
+
+                                <input type="hidden"
+                                       asp-for="Items[i].QtyOrdered" />
+
+                                <input type="hidden"
+                                       asp-for="Items[i].QtyPreviouslyReceived" />
+
+                                <input type="hidden"
+                                       asp-for="Items[i].UnitCost" />
+
+                                <input asp-for="Items[i].QuantityReceived"
+                                       type="number"
+                                       min="0"
+                                       max="@remaining"
+                                       step="1"
+                                       class="form-control form-control-sm qty-input receive-quantity" />
+                            </td>
+                            <td>৳@item.UnitCost.ToString("N2")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <small class="text-secondary">
+            Leave a quantity at zero if that product has not arrived yet.
+        </small>
+    </div>
+
+    <div class="grn-card">
+        <h6 class="fw-bold mb-3">Additional Information</h6>
+
+        <label asp-for="Notes" class="form-label">Receipt Notes</label>
+        <textarea asp-for="Notes"
+                  class="form-control"
+                  rows="3"
+                  placeholder="Enter delivery condition, damaged items, shortages or other notes..."></textarea>
+        <span asp-validation-for="Notes" class="text-danger small"></span>
+    </div>
+
+    <div class="d-flex justify-content-end gap-2 mb-4">
+        <a asp-action="Index" class="btn btn-light border">Cancel</a>
+
+        <button type="submit" class="grn-submit"
+                onclick="return confirm('Are you sure you want to confirm this goods receipt? Inventory stock will be updated.');">
+            <i class="bi bi-check-circle me-1"></i>
+            Confirm Goods Receipt
+        </button>
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+
+    <script>
+        document.querySelector("form").addEventListener("submit", function (e) {
+            const quantities = document.querySelectorAll(".receive-quantity");
+            let hasQuantity = false;
+
+            quantities.forEach(input => {
+                if (Number(input.value) > 0) {
+                    hasQuantity = true;
+                }
+            });
+
+            if (!hasQuantity) {
+                e.preventDefault();
+                alert("Please enter at least one received quantity.");
+            }
+        });
+    </script>
+}

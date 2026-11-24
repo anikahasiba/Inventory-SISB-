@@ -1,0 +1,434 @@
+﻿@model SISB.Web.UI.ViewModels.Stock.StockIndexViewModel
+@using SISB.Entities
+
+@{
+    Layout = "_PrivateLayout";
+    ViewData["Title"] = "Stock Control";
+}
+
+<link rel="stylesheet" href="~/css/Admin/Stock.css" asp-append-version="true" />
+
+<div class="st">
+
+    <header class="st-top">
+        <div>
+            <h2>Stock control</h2>
+            <p>Monitor stock, record adjustments and manage physical stock counts.</p>
+        </div>
+
+        <div class="st-tools">
+            @if (Model.CanManageCounts)
+            {
+                <a asp-action="CreateCount" class="st-btn st-btn-ghost">
+                    Count stock
+                </a>
+            }
+
+            <a asp-action="CreateAdjustment" class="st-btn">
+                Record adjustment
+            </a>
+        </div>
+    </header>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success">@TempData["Success"]</div>
+    }
+
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger">@TempData["Error"]</div>
+    }
+
+    <section class="st-stats" aria-label="Stock summary">
+        <div class="st-card st-stat">
+            <span>Stock value</span>
+            <strong>৳@Model.TotalStockValue.ToString("N2")</strong>
+            <em>Based on average cost</em>
+        </div>
+
+        <div class="st-card st-stat st-lowc">
+            <span>Low stock</span>
+            <strong>@Model.LowStockCount</strong>
+            <em>Products needing reorder</em>
+        </div>
+
+        <div class="st-card st-stat st-lowc">
+            <span>Out of stock</span>
+            <strong>@Model.OutOfStockCount</strong>
+            <em>Products with zero stock</em>
+        </div>
+
+        <div class="st-card st-stat st-wait">
+            <span>Waiting for approval</span>
+            <strong>@(Model.PendingAdjustmentCount + Model.PendingCountCount)</strong>
+            <em>Adjustments and stock counts</em>
+        </div>
+    </section>
+
+    <div class="st-tabs" role="tablist">
+        <button class="st-tab active" type="button" data-panel="levels">
+            Stock levels
+        </button>
+        <button class="st-tab" type="button" data-panel="ledger">
+            Movement ledger
+        </button>
+        <button class="st-tab" type="button" data-panel="adjustments">
+            Adjustments (@Model.PendingAdjustmentCount)
+        </button>
+        <button class="st-tab" type="button" data-panel="counts">
+            Stock counts (@Model.PendingCountCount)
+        </button>
+    </div>
+
+    <!-- STOCK LEVELS -->
+    <section id="panel-levels" class="st-panel">
+
+        <form asp-action="Index" method="get" class="st-filters">
+            <label class="st-field">
+                Search
+                <input type="search" name="search"
+                       value="@Context.Request.Query["search"]"
+                       placeholder="Product name, SKU or barcode" />
+            </label>
+
+            <label class="st-field">
+                Stock status
+                <select name="status">
+                    <option value="">All statuses</option>
+                    <option value="Healthy">Healthy</option>
+                    <option value="Low">Low stock</option>
+                    <option value="Out">Out of stock</option>
+                </select>
+            </label>
+
+            <button type="submit" class="st-btn">Filter</button>
+            <a asp-action="Index" class="st-btn st-btn-ghost">Clear</a>
+        </form>
+
+        <section class="st-card">
+            <div class="st-wrap">
+                <table class="st-table">
+                    <thead>
+                        <tr>
+                            <th>Product</th>
+                            <th>SKU</th>
+                            <th>Category</th>
+                            <th class="st-num">In stock</th>
+                            <th class="st-num">Reorder at</th>
+                            <th class="st-num">Average cost</th>
+                            <th class="st-num">Stock value</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        @foreach (var product in Model.Products)
+                        {
+                            var isOut = product.StockCount <= 0;
+                            var isLow = !isOut &&
+                                product.StockCount <= product.ReorderLevel;
+
+                            <tr>
+                                <td class="st-strong">@product.Name</td>
+                                <td>@product.SKU</td>
+                                <td>@product.Category?.Name</td>
+                                <td class="st-num">
+                                    @product.StockCount @product.Unit
+                                </td>
+                                <td class="st-num">@product.ReorderLevel</td>
+                                <td class="st-num">৳@product.WAC.ToString("N2")</td>
+                                <td class="st-num">
+                                    ৳@((product.StockCount * product.WAC).ToString("N2"))
+                                </td>
+                                <td>
+                                    @if (isOut)
+                                    {
+                                        <span class="st-pill st-bad">Out of stock</span>
+                                    }
+                                    else if (isLow)
+                                    {
+                                        <span class="st-pill st-warn">Low stock</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="st-pill st-ok">Healthy</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+
+                        @if (!Model.Products.Any())
+                        {
+                            <tr>
+                                <td colspan="8">No products found.</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <p class="st-foot">Stock value = current quantity × average cost.</p>
+        </section>
+    </section>
+
+    <!-- MOVEMENT LEDGER -->
+    <section id="panel-ledger" class="st-panel" hidden>
+        <form asp-action="Index" method="get" class="st-filters">
+            <label class="st-field">
+                Movement type
+                <select name="movementType">
+                    <option value="">All types</option>
+                    @foreach (var type in Enum.GetValues<StockMovementType>())
+                    {
+                        <option value="@type">@type</option>
+                    }
+                </select>
+            </label>
+
+            <button type="submit" class="st-btn">Filter</button>
+        </form>
+
+        <section class="st-card">
+            <div class="st-wrap">
+                <table class="st-table">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Product</th>
+                            <th>Type</th>
+                            <th class="st-num">Quantity</th>
+                            <th>Reference</th>
+                            <th>Reason</th>
+                            <th>Created by</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        @foreach (var movement in Model.Movements)
+                        {
+                            <tr>
+                                <td>@movement.CreatedAt.ToLocalTime().ToString("dd MMM yyyy hh:mm tt")</td>
+                                <td class="st-strong">@movement.Product?.Name</td>
+                                <td>@movement.Type</td>
+                                <td class="st-num">
+                                    @(movement.Quantity > 0 ? "+" : "")
+                                    @movement.Quantity
+                                </td>
+                                <td>
+                                    @movement.ReferenceType
+                                    @if (movement.ReferenceId.HasValue)
+                                    {
+                                        <span>#@movement.ReferenceId</span>
+                                    }
+                                </td>
+                                <td>@movement.Reason</td>
+                                <td>@movement.CreatedByUser?.FullName</td>
+                            </tr>
+                        }
+
+                        @if (!Model.Movements.Any())
+                        {
+                            <tr><td colspan="7">No stock movements found.</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <p class="st-foot">
+                Ledger entries are historical records. Do not edit or delete posted movements.
+            </p>
+        </section>
+    </section>
+
+    <!-- ADJUSTMENTS -->
+    <section id="panel-adjustments" class="st-panel" hidden>
+        <section class="st-card">
+            <div class="st-wrap">
+                <table class="st-table">
+                    <thead>
+                        <tr>
+                            <th>Product</th>
+                            <th>Quantity change</th>
+                            <th>Reason</th>
+                            <th>Requested by</th>
+                            <th>Date</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        @foreach (var item in Model.Adjustments)
+                        {
+                            <tr>
+                                <td class="st-strong">@item.Product?.Name</td>
+                                <td class="st-num">
+                                    @(item.Quantity > 0 ? "+" : "")@item.Quantity
+                                </td>
+                                <td>@item.Reason</td>
+                                <td>@item.CreatedByUser?.FullName</td>
+                                <td>@item.CreatedAt.ToLocalTime().ToString("dd MMM yyyy")</td>
+                                <td>@item.Status</td>
+                                <td>
+                                    @if (item.Status == StockAdjustmentStatus.Pending)
+                                    {
+                                        <a asp-action="EditAdjustment"
+                                           asp-route-id="@item.StockAdjustmentId"
+                                           class="st-btn st-btn-ghost">Edit</a>
+
+                                        <form asp-action="DeleteAdjustment"
+                                              asp-route-id="@item.StockAdjustmentId"
+                                              method="post" style="display:inline">
+                                            @Html.AntiForgeryToken()
+                                            <button type="submit" class="st-btn st-btn-ghost"
+                                                    onclick="return confirm('Delete this adjustment?')">
+                                                Delete
+                                            </button>
+                                        </form>
+
+                                        @if (Model.CanApprove)
+                                        {
+                                            <form asp-action="ApproveAdjustment"
+                                                  asp-route-id="@item.StockAdjustmentId"
+                                                  method="post" style="display:inline">
+                                                @Html.AntiForgeryToken()
+                                                <button type="submit" class="st-btn"
+                                                        onclick="return confirm('Approve this adjustment?')">
+                                                    Approve
+                                                </button>
+                                            </form>
+
+                                            <form asp-action="RejectAdjustment"
+                                                  asp-route-id="@item.StockAdjustmentId"
+                                                  method="post" style="display:inline">
+                                                @Html.AntiForgeryToken()
+                                                <button type="submit" class="st-btn st-btn-ghost"
+                                                        onclick="return confirm('Reject this adjustment?')">
+                                                    Reject
+                                                </button>
+                                            </form>
+                                        }
+                                    }
+                                </td>
+                            </tr>
+                        }
+
+                        @if (!Model.Adjustments.Any())
+                        {
+                            <tr><td colspan="7">No adjustment requests found.</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </section>
+
+    <!-- STOCK COUNTS -->
+    <section id="panel-counts" class="st-panel" hidden>
+        <section class="st-card">
+            <div class="st-wrap">
+                <table class="st-table">
+                    <thead>
+                        <tr>
+                            <th>Count number</th>
+                            <th>Started by</th>
+                            <th>Date</th>
+                            <th>Products counted</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        @foreach (var count in Model.StockCounts)
+                        {
+                            <tr>
+                                <td class="st-strong">@count.CountNumber</td>
+                                <td>@count.StartedByUser?.FullName</td>
+                                <td>@count.StartedAt.ToLocalTime().ToString("dd MMM yyyy")</td>
+                                <td>@count.Items.Count</td>
+                                <td>@count.Status</td>
+                                <td>
+                                    @if (count.Status == StockCountStatus.Draft &&
+                                         Model.CanManageCounts)
+                                    {
+                                        <a asp-action="EditCount"
+                                           asp-route-id="@count.StockCountId"
+                                           class="st-btn st-btn-ghost">Edit</a>
+
+                                        <form asp-action="SubmitCount"
+                                              asp-route-id="@count.StockCountId"
+                                              method="post" style="display:inline">
+                                            @Html.AntiForgeryToken()
+                                            <button type="submit" class="st-btn">
+                                                Submit
+                                            </button>
+                                        </form>
+
+                                        <form asp-action="DeleteCount"
+                                              asp-route-id="@count.StockCountId"
+                                              method="post" style="display:inline">
+                                            @Html.AntiForgeryToken()
+                                            <button type="submit" class="st-btn st-btn-ghost"
+                                                    onclick="return confirm('Delete this draft count?')">
+                                                Delete
+                                            </button>
+                                        </form>
+                                    }
+
+                                    @if (count.Status == StockCountStatus.Submitted &&
+                                         Model.CanApprove)
+                                    {
+                                        <form asp-action="ApproveCount"
+                                              asp-route-id="@count.StockCountId"
+                                              method="post" style="display:inline">
+                                            @Html.AntiForgeryToken()
+                                            <button type="submit" class="st-btn"
+                                                    onclick="return confirm('Approve and update stock quantities?')">
+                                                Approve
+                                            </button>
+                                        </form>
+
+                                        <form asp-action="RejectCount"
+                                              asp-route-id="@count.StockCountId"
+                                              method="post" style="display:inline">
+                                            @Html.AntiForgeryToken()
+                                            <button type="submit" class="st-btn st-btn-ghost"
+                                                    onclick="return confirm('Reject this stock count?')">
+                                                Reject
+                                            </button>
+                                        </form>
+                                    }
+                                </td>
+                            </tr>
+                        }
+
+                        @if (!Model.StockCounts.Any())
+                        {
+                            <tr><td colspan="6">No stock counts found.</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </section>
+
+</div>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        const tabs = document.querySelectorAll(".st-tab");
+        const panels = document.querySelectorAll(".st-panel");
+
+        tabs.forEach(tab => {
+            tab.addEventListener("click", function () {
+                const selected = this.dataset.panel;
+
+                tabs.forEach(t => t.classList.remove("active"));
+                panels.forEach(p => p.hidden = true);
+
+                this.classList.add("active");
+                document.getElementById("panel-" + selected).hidden = false;
+            });
+        });
+    });
+</script>

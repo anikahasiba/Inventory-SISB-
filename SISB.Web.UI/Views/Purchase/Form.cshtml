@@ -1,0 +1,304 @@
+﻿@using SISB.Entities
+@using SISB.Web.UI.ViewModels
+@model PurchaseOrderViewModel
+
+@{
+    Layout = "_PrivateLayout";
+
+    bool isEdit = Model.PurchaseOrderId > 0;
+
+    ViewData["Title"] = isEdit ? "Edit Purchase Order" : "New Purchase Order";
+
+    var suppliers = ViewBag.Suppliers as List<Supplier> ?? new();
+    var products = ViewBag.Products as List<Product> ?? new();
+}
+
+<link rel="stylesheet"
+      href="~/css/Admin/Purchase.css"
+      asp-append-version="true" />
+
+<div class="pu">
+
+    <header class="pu-top">
+        <div>
+            <h2>@(isEdit ? "Edit purchase order" : "New purchase order")</h2>
+            <p>@(isEdit ? Model.PoNumber : "Create a new supplier order.")</p>
+        </div>
+
+        <a asp-action="Index" class="pu-btn pu-btn-ghost">
+            Back
+        </a>
+    </header>
+
+    <form asp-action="@(isEdit ? "Edit" : "Create")"
+          method="post"
+          id="purchaseForm"
+          class="pu-card">
+
+        @Html.AntiForgeryToken()
+
+        <input type="hidden" asp-for="PurchaseOrderId" />
+
+        <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+        <div class="pu-fgrid">
+
+            <label class="pu-field">
+                Supplier
+
+                <select asp-for="SupplierId" required>
+                    <option value="">Select supplier</option>
+
+                    @foreach (var supplier in suppliers)
+                    {
+                        <option value="@supplier.SupplierId">
+                            @supplier.Name
+                        </option>
+                    }
+                </select>
+
+                <span asp-validation-for="SupplierId" class="text-danger"></span>
+            </label>
+
+            <label class="pu-field">
+                Expected delivery date
+
+                <input asp-for="ExpectedDate" type="date" required />
+
+                <span asp-validation-for="ExpectedDate" class="text-danger"></span>
+            </label>
+
+        </div>
+
+        <div class="pu-items-head">
+            <span>Product</span>
+            <span>Quantity</span>
+            <span>Unit cost (৳)</span>
+            <span class="pu-line">Line total</span>
+            <span></span>
+        </div>
+
+        <div id="pu-items">
+
+            @for (int i = 0; i < Model.Items.Count; i++)
+            {
+                <div class="pu-item">
+
+                    <input type="hidden"
+                           name="Items[@i].PurchaseOrderItemId"
+                           value="@Model.Items[i].PurchaseOrderItemId" />
+
+                    <select name="Items[@i].ProductId"
+                            class="product-select"
+                            required>
+                        <option value="">Select product</option>
+
+                        @foreach (var product in products)
+                        {
+                            <option value="@product.ProductId"
+                                    selected="@(product.ProductId == Model.Items[i].ProductId)">
+                                @product.Name (@product.SKU)
+                            </option>
+                        }
+                    </select>
+
+                    <input type="number"
+                           name="Items[@i].QtyOrdered"
+                           class="qty-input"
+                           min="0.001"
+                           step="0.001"
+                           value="@Model.Items[i].QtyOrdered"
+                           required />
+
+                    <input type="number"
+                           name="Items[@i].UnitCost"
+                           class="cost-input"
+                           min="0.01"
+                           step="0.01"
+                           value="@Model.Items[i].UnitCost"
+                           required />
+
+                    <span class="pu-line">৳0.00</span>
+
+                    <button type="button" class="pu-remove">×</button>
+
+                </div>
+            }
+
+        </div>
+
+        <button type="button" class="pu-btn pu-btn-ghost" id="pu-add">
+            + Add product
+        </button>
+
+        <div class="pu-total">
+            <span>Order total</span>
+            <strong id="pu-sum">৳0.00</strong>
+        </div>
+
+        <div class="pu-dfoot">
+
+            <a asp-action="Index" class="pu-btn pu-btn-ghost">Cancel</a>
+
+            <div>
+                <button type="submit"
+                        name="ActionType"
+                        value="Draft"
+                        class="pu-btn pu-btn-ghost">
+                    Save as draft
+                </button>
+
+                @if (!isEdit)
+                {
+                    <button type="submit"
+                            name="ActionType"
+                            value="Approve"
+                            class="pu-btn">
+                        Save and approve
+                    </button>
+                }
+            </div>
+
+        </div>
+
+    </form>
+
+    <template id="pu-row">
+        <div class="pu-item">
+
+            <input type="hidden" data-field="PurchaseOrderItemId" value="0" />
+
+            <select data-field="ProductId"
+                    class="product-select"
+                    required>
+                <option value="">Select product</option>
+
+                @foreach (var product in products)
+                {
+                    <option value="@product.ProductId">
+                        @product.Name (@product.SKU)
+                    </option>
+                }
+            </select>
+
+            <input type="number"
+                   data-field="QtyOrdered"
+                   class="qty-input"
+                   min="0.001"
+                   step="0.001"
+                   value="1"
+                   required />
+
+            <input type="number"
+                   data-field="UnitCost"
+                   class="cost-input"
+                   min="0.01"
+                   step="0.01"
+                   value="0.01"
+                   required />
+
+            <span class="pu-line">৳0.00</span>
+
+            <button type="button" class="pu-remove">×</button>
+
+        </div>
+    </template>
+
+</div>
+
+@section Scripts {
+
+    <partial name="_ValidationScriptsPartial" />
+
+    <script>
+        (function () {
+
+            const list = document.getElementById("pu-items");
+            const template = document.getElementById("pu-row");
+
+            function money(value) {
+                return "৳" + value.toLocaleString("en-IN", {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2
+                });
+            }
+
+            function recalculate() {
+
+                let total = 0;
+
+                list.querySelectorAll(".pu-item").forEach(row => {
+
+                    const qty = parseFloat(
+                        row.querySelector(".qty-input").value
+                    ) || 0;
+
+                    const cost = parseFloat(
+                        row.querySelector(".cost-input").value
+                    ) || 0;
+
+                    const line = qty * cost;
+
+                    row.querySelector(".pu-line").textContent = money(line);
+
+                    total += line;
+                });
+
+                document.getElementById("pu-sum").textContent = money(total);
+            }
+
+            function updateIndexes() {
+
+                list.querySelectorAll(".pu-item").forEach((row, index) => {
+
+                    row.querySelectorAll("input, select").forEach(input => {
+
+                        const field = input.dataset.field ||
+                            input.name?.split(".").pop();
+
+                        if (field) {
+                            input.name = `Items[${index}].${field}`;
+                        }
+                    });
+                });
+            }
+
+            function addRow() {
+
+                const row = template.content.firstElementChild.cloneNode(true);
+
+                list.appendChild(row);
+
+                updateIndexes();
+                recalculate();
+            }
+
+            document.getElementById("pu-add")
+                .addEventListener("click", addRow);
+
+            list.addEventListener("input", recalculate);
+
+            list.addEventListener("change", recalculate);
+
+            list.addEventListener("click", function (event) {
+
+                if (!event.target.classList.contains("pu-remove"))
+                    return;
+
+                if (list.querySelectorAll(".pu-item").length === 1) {
+                    alert("At least one product is required.");
+                    return;
+                }
+
+                event.target.closest(".pu-item").remove();
+
+                updateIndexes();
+                recalculate();
+            });
+
+            updateIndexes();
+            recalculate();
+
+        })();
+    </script>
+}

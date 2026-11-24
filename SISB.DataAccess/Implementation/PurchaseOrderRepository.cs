@@ -1,10 +1,7 @@
+
+using Microsoft.EntityFrameworkCore;
 using SISB.DataAccess.Interface;
 using SISB.Entities;
-using System;
-using System.Collections.Generic;
-using System.Text;
-using Microsoft.EntityFrameworkCore;
-using System.Linq;
 
 namespace SISB.DataAccess.Implementation
 {
@@ -20,13 +17,20 @@ namespace SISB.DataAccess.Implementation
         public async Task<List<PurchaseOrder>> GetAllAsync()
         {
             return await _dbContext.PurchaseOrders
-                .OrderByDescending(x => x.PurchaseOrderId)
+                .Include(po => po.Supplier)
+                .Include(po => po.Items)
+                    .ThenInclude(i => i.Product)
+                .OrderByDescending(po => po.PurchaseOrderId)
                 .ToListAsync();
         }
 
         public async Task<PurchaseOrder?> GetByIdAsync(int id)
         {
-            return await _dbContext.PurchaseOrders.FindAsync(id);
+            return await _dbContext.PurchaseOrders
+                .Include(po => po.Supplier)
+                .Include(po => po.Items)
+                    .ThenInclude(i => i.Product)
+                .FirstOrDefaultAsync(po => po.PurchaseOrderId == id);
         }
 
         public async Task AddAsync(PurchaseOrder purchaseOrder)

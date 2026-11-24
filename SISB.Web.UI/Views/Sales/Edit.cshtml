@@ -1,0 +1,56 @@
+﻿@using SISB.Entities
+@model SISB.Web.UI.ViewModels.SaleViewModel
+
+@{
+    Layout = "_PrivateLayout";
+    ViewData["Title"] = "Edit Draft Sale";
+}
+
+<div class="sa">
+    <header class="sa-top">
+        <div>
+            <h2>Edit Draft Sale</h2>
+            <p>Only draft invoices can be edited.</p>
+        </div>
+        <a asp-action="Index" class="sa-btn sa-btn-ghost text-decoration-none">
+            Back
+        </a>
+    </header>
+
+    <form asp-action="Edit" asp-route-id="@Model.SaleId"
+          method="post" class="sa-card">
+        @Html.AntiForgeryToken()
+        <input asp-for="SaleId" type="hidden" />
+
+        <div asp-validation-summary="All" class="text-danger"></div>
+
+        <div class="mb-3">
+            <label asp-for="CustomerId" class="sa-field">Customer</label>
+            <select asp-for="CustomerId" asp-items="ViewBag.Customers"
+                    class="form-select">
+                <option value="">Walk-in Customer</option>
+            </select>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="PaymentMethod" class="sa-field">Payment Method</label>
+            <select asp-for="PaymentMethod"
+                    asp-items="Html.GetEnumSelectList<PaymentMethod>()"
+                    class="form-select"></select>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="Discount" class="sa-field">Discount</label>
+            <input asp-for="Discount" class="form-control"
+                   type="number" min="0" step="0.01" />
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="PaidAmount" class="sa-field">Paid Amount</label>
+            <input asp-for="PaidAmount" class="form-control"
+                   type="number" min="0" step="0.01" />
+        </div>
+
+        <button type="submit" class="sa-btn">Update Draft</button>
+    </form>
+</div>

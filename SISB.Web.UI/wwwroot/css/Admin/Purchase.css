@@ -415,3 +415,41 @@
             grid-column: 1/-1
         }
 }
+.pu .pu-filter-actions {
+    grid-column: 1 / -1;
+    display: flex;
+    gap: 10px;
+}
+
+.pu .pu-empty {
+    text-align: center;
+    padding: 30px;
+    color: var(--muted);
+}
+
+.pu .pu-actions form {
+    display: inline-flex;
+    margin: 0;
+}
+
+.pu .text-danger {
+    color: #dc4545;
+    font-size: 12px;
+}
+
+.pu .alert {
+    padding: 12px 16px;
+    border-radius: 8px;
+    margin-bottom: 16px;
+    font-size: 14px;
+}
+
+.pu .alert-success {
+    color: #0f7650;
+    background: #e2f7ed;
+}
+
+.pu .alert-danger {
+    color: #b53030;
+    background: #ffe5e5;
+}

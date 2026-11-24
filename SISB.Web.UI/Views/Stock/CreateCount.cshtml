@@ -1,0 +1,69 @@
+﻿@model SISB.Web.UI.ViewModels.Stock.StockCountViewModel
+
+@{
+    Layout = "_PrivateLayout";
+    ViewData["Title"] = "Create Stock Count";
+}
+
+<link rel="stylesheet" href="~/css/Admin/Stock.css" />
+
+<div class="st">
+    <header class="st-top">
+        <div>
+            <h2>New stock count</h2>
+            <p>Enter the physical quantity found for each product.</p>
+        </div>
+        <a asp-action="Index" class="st-btn st-btn-ghost">Back</a>
+    </header>
+
+    <section class="st-card">
+        <form asp-action="CreateCount" method="post">
+            @Html.AntiForgeryToken()
+
+            <div class="st-wrap">
+                <table class="st-table">
+                    <thead>
+                        <tr>
+                            <th>Product</th>
+                            <th class="st-num">System quantity</th>
+                            <th class="st-num">Counted quantity</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @for (int i = 0; i < Model.Items.Count; i++)
+                        {
+                            <tr>
+                                <td>
+                                    @Model.Items[i].ProductName
+                                    <input asp-for="Items[i].ProductId" type="hidden" />
+                                    <input asp-for="Items[i].ProductName" type="hidden" />
+                                    <input asp-for="Items[i].SystemQuantity" type="hidden" />
+                                </td>
+                                <td class="st-num">
+                                    @Model.Items[i].SystemQuantity
+                                </td>
+                                <td class="st-num">
+                                    <input asp-for="Items[i].CountedQuantity"
+                                           type="number" min="0" step="1"
+                                           class="form-control"
+                                           style="max-width:120px;" />
+                                    <span asp-validation-for="Items[i].CountedQuantity"
+                                          class="text-danger"></span>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <div style="padding:18px;">
+                <button type="submit" class="st-btn">Save draft count</button>
+                <a asp-action="Index" class="st-btn st-btn-ghost">Cancel</a>
+            </div>
+        </form>
+    </section>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

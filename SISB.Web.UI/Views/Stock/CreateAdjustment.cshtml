@@ -1,0 +1,71 @@
+﻿@model SISB.Web.UI.ViewModels.Stock.StockAdjustmentViewModel
+@using SISB.Entities
+
+@{
+    Layout = "_PrivateLayout";
+    ViewData["Title"] = "Create Stock Adjustment";
+    var products = ViewBag.Products as List<Product> ?? new();
+}
+
+<link rel="stylesheet" href="~/css/Admin/Stock.css" />
+
+<div class="st">
+    <header class="st-top">
+        <div>
+            <h2>Record stock adjustment</h2>
+            <p>Submit a stock increase or decrease for approval.</p>
+        </div>
+        <a asp-action="Index" class="st-btn st-btn-ghost">Back to stock</a>
+    </header>
+
+    <section class="st-card" style="padding:24px;max-width:650px;">
+        <form asp-action="CreateAdjustment" method="post">
+            @Html.AntiForgeryToken()
+
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+            <div class="mb-3">
+                <label asp-for="ProductId" class="form-label">Product</label>
+                <select asp-for="ProductId" class="form-select">
+                    <option value="">Select product</option>
+                    @foreach (var product in products)
+                    {
+                        <option value="@product.ProductId">
+                            @product.Name (@product.SKU) - Stock: @product.StockCount
+                        </option>
+                    }
+                </select>
+                <span asp-validation-for="ProductId" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Direction" class="form-label">Adjustment type</label>
+                <select asp-for="Direction" class="form-select">
+                    <option value="Decrease">Decrease stock</option>
+                    <option value="Increase">Increase stock</option>
+                </select>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Quantity" class="form-label">Quantity</label>
+                <input asp-for="Quantity" type="number" min="1" step="1"
+                       class="form-control" />
+                <span asp-validation-for="Quantity" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Reason" class="form-label">Reason</label>
+                <textarea asp-for="Reason" class="form-control" rows="3"
+                          placeholder="Explain why stock needs to be adjusted"></textarea>
+                <span asp-validation-for="Reason" class="text-danger"></span>
+            </div>
+
+            <button type="submit" class="st-btn">Submit for approval</button>
+            <a asp-action="Index" class="st-btn st-btn-ghost">Cancel</a>
+        </form>
+    </section>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

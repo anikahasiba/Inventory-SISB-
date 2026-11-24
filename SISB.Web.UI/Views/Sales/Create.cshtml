@@ -1,0 +1,218 @@
+﻿@using SISB.Entities
+@model SISB.Web.UI.ViewModels.SaleViewModel
+
+@{
+    Layout = "_PrivateLayout";
+    ViewData["Title"] = "Create Sale";
+    var products = ViewBag.Products as List<SelectListItem>
+                   ?? new List<SelectListItem>();
+}
+
+<link rel="stylesheet" href="~/css/Admin/Sales.css" asp-append-version="true" />
+
+<div class="sa">
+    <header class="sa-top">
+        <div>
+            <h2>Create New Sale</h2>
+            <p>Create an invoice and record the transaction.</p>
+        </div>
+        <a asp-action="Index" class="sa-btn sa-btn-ghost text-decoration-none">
+            Back to Sales
+        </a>
+    </header>
+
+    <form asp-action="Create" method="post" id="saleForm" class="sa-card">
+        @Html.AntiForgeryToken()
+
+        <div asp-validation-summary="All" class="text-danger mb-3"></div>
+
+        <div class="row g-3 mb-4">
+            <div class="col-md-4">
+                <label class="sa-field">Customer</label>
+                <select asp-for="CustomerId" asp-items="ViewBag.Customers"
+                        class="form-select">
+                    <option value="">Walk-in customer</option>
+                </select>
+            </div>
+
+            <div class="col-md-4">
+                <label asp-for="PaymentMethod" class="sa-field">Payment Method</label>
+                <select asp-for="PaymentMethod"
+                        asp-items="Html.GetEnumSelectList<PaymentMethod>()"
+                        class="form-select"></select>
+            </div>
+
+            <div class="col-md-4">
+                <label asp-for="Discount" class="sa-field">Discount (৳)</label>
+                <input asp-for="Discount" type="number" min="0" step="0.01"
+                       class="form-control" id="saleDiscount" />
+            </div>
+        </div>
+
+        <h5 class="mb-3">Products</h5>
+
+        <div class="table-responsive">
+            <table class="table align-middle" id="saleItems">
+                <thead>
+                    <tr>
+                        <th style="min-width:260px">Product</th>
+                        <th>Quantity</th>
+                        <th>Unit Price (৳)</th>
+                        <th class="text-end">Amount (৳)</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody id="saleItemsBody"></tbody>
+            </table>
+        </div>
+
+        <button type="button" class="btn btn-outline-success mb-4"
+                id="addSaleItem">
+            <i class="bi bi-plus-circle"></i> Add Product
+        </button>
+
+        <div class="row justify-content-end">
+            <div class="col-md-4">
+                <div class="d-flex justify-content-between mb-2">
+                    <span>Subtotal</span>
+                    <strong id="subtotalText">৳0.00</strong>
+                </div>
+                <div class="d-flex justify-content-between mb-2">
+                    <span>Discount</span>
+                    <strong id="discountText">৳0.00</strong>
+                </div>
+                <hr />
+                <div class="d-flex justify-content-between fs-5 mb-3">
+                    <strong>Total</strong>
+                    <strong id="totalText">৳0.00</strong>
+                </div>
+
+                <label asp-for="PaidAmount" class="sa-field">
+                    Paid Amount (৳)
+                </label>
+                <input asp-for="PaidAmount" type="number" min="0"
+                       step="0.01" class="form-control" />
+
+                <button type="submit" class="sa-btn w-100 mt-3">
+                    Save Sale
+                </button>
+            </div>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <script>
+        const productOptions = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(
+                            products.Select(p => new { value = p.Value, text = p.Text })));
+
+        const body = document.getElementById("saleItemsBody");
+        let rowIndex = 0;
+
+        function addRow() {
+            const tr = document.createElement("tr");
+
+            let options = '<option value="">Select product</option>';
+            productOptions.forEach(p => {
+                options += `<option value="${p.value}">${p.text}</option>`;
+            });
+
+            tr.innerHTML = `
+                    <td>
+                        <select name="Items[${rowIndex}].ProductId"
+                                class="form-select product-select" required>
+                            ${options}
+                        </select>
+                    </td>
+                    <td>
+                        <input name="Items[${rowIndex}].Quantity"
+                               type="number" min="1" step="1" value="1"
+                               class="form-control quantity-input" required />
+                    </td>
+                    <td>
+                        <input name="Items[${rowIndex}].UnitPrice"
+                               type="number" min="0.01" step="0.01"
+                               class="form-control price-input" required />
+                    </td>
+                    <td class="text-end line-total">৳0.00</td>
+                    <td>
+                        <button type="button" class="btn btn-sm btn-outline-danger remove-row">
+                            <i class="bi bi-trash"></i>
+                        </button>
+                    </td>`;
+
+            body.appendChild(tr);
+            rowIndex++;
+        }
+
+        function calculate() {
+            let subtotal = 0;
+
+            body.querySelectorAll("tr").forEach(row => {
+                const qty = Number(row.querySelector(".quantity-input").value) || 0;
+                const price = Number(row.querySelector(".price-input").value) || 0;
+                const amount = qty * price;
+
+                row.querySelector(".line-total").textContent =
+                    "৳" + amount.toFixed(2);
+
+                subtotal += amount;
+            });
+
+            const discount = Number(
+                document.getElementById("saleDiscount").value) || 0;
+
+            const total = Math.max(0, subtotal - discount);
+
+            document.getElementById("subtotalText").textContent =
+                "৳" + subtotal.toFixed(2);
+
+            document.getElementById("discountText").textContent =
+                "৳" + discount.toFixed(2);
+
+            document.getElementById("totalText").textContent =
+                "৳" + total.toFixed(2);
+        }
+
+        body.addEventListener("input", calculate);
+
+        body.addEventListener("change", function (event) {
+            if (event.target.classList.contains("product-select")) {
+                const selected = event.target.selectedOptions[0];
+                const match = selected.text.match(/৳([\d,.]+)/);
+
+                if (match) {
+                    const price = event.target.closest("tr")
+                        .querySelector(".price-input");
+
+                    price.value = match[1].replaceAll(",", "");
+                }
+                calculate();
+            }
+        });
+
+        body.addEventListener("click", function (event) {
+            const button = event.target.closest(".remove-row");
+            if (button) {
+                button.closest("tr").remove();
+                calculate();
+            }
+        });
+
+        document.getElementById("addSaleItem")
+            .addEventListener("click", addRow);
+
+        document.getElementById("saleDiscount")
+            .addEventListener("input", calculate);
+
+        document.getElementById("saleForm")
+            .addEventListener("submit", function (event) {
+                if (body.querySelectorAll("tr").length === 0) {
+                    event.preventDefault();
+                    alert("Please add at least one product.");
+                }
+            });
+
+        addRow();
+    </script>
+}

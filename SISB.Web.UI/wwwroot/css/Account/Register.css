@@ -1,0 +1,270 @@
+﻿
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Segoe UI', Arial, sans-serif;
+    background: #f4f6fb;
+    min-height: 100vh;
+}
+
+.register-wrapper {
+    min-height: 100vh;
+    display: flex;
+}
+
+.register-brand {
+    width: 43%;
+    background: linear-gradient(145deg, #102c50, #176b60);
+    color: white;
+    padding: 55px 65px;
+    display: flex;
+    flex-direction: column;
+}
+
+.brand-logo {
+    width: 58px;
+    height: 58px;
+    border-radius: 15px;
+    background: rgba(255,255,255,.15);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 27px;
+    margin-bottom: 15px;
+}
+
+.register-brand h2 {
+    font-size: 27px;
+    font-weight: 750;
+    letter-spacing: 1px;
+}
+
+.register-brand > p {
+    color: #d0e5e2;
+    font-size: 13px;
+    margin-top: 4px;
+}
+
+.brand-description {
+    margin-top: auto;
+    margin-bottom: auto;
+    max-width: 430px;
+}
+
+    .brand-description h3 {
+        font-size: 35px;
+        font-weight: 700;
+        line-height: 1.3;
+        margin-bottom: 18px;
+    }
+
+    .brand-description p {
+        color: #d6e8e5;
+        font-size: 15px;
+        line-height: 1.9;
+    }
+
+.brand-footer {
+    font-size: 13px;
+    color: #d6e8e5;
+}
+
+    .brand-footer i {
+        margin-right: 8px;
+    }
+
+.register-content {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 35px 25px;
+}
+
+.register-card {
+    width: 100%;
+    max-width: 440px;
+}
+
+.form-heading {
+    margin-bottom: 27px;
+}
+
+.welcome-text {
+    color: #16836e;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 2px;
+}
+
+.form-heading h1 {
+    font-size: 29px;
+    color: #172b43;
+    font-weight: 750;
+    margin-top: 9px;
+}
+
+.form-heading p {
+    color: #8290a1;
+    font-size: 13px;
+    margin-top: 8px;
+}
+
+.form-group {
+    margin-bottom: 17px;
+}
+
+    .form-group label {
+        display: block;
+        color: #34445a;
+        font-size: 13px;
+        font-weight: 650;
+        margin-bottom: 8px;
+    }
+
+.input-wrapper {
+    height: 48px;
+    display: flex;
+    align-items: center;
+    border: 1px solid #dce3ec;
+    border-radius: 9px;
+    background: white;
+    padding: 0 14px;
+    transition: .2s;
+}
+
+    .input-wrapper:focus-within {
+        border-color: #16836e;
+        box-shadow: 0 0 0 3px rgba(22,131,110,.10);
+    }
+
+    .input-wrapper > i {
+        color: #91a0b1;
+        font-size: 14px;
+        width: 25px;
+    }
+
+    .input-wrapper input {
+        width: 100%;
+        height: 100%;
+        border: none;
+        outline: none;
+        background: transparent;
+        color: #25364c;
+        font-size: 13px;
+    }
+
+        .input-wrapper input::placeholder {
+            color: #aab4c0;
+        }
+
+.password-toggle {
+    border: none;
+    background: transparent;
+    color: #8492a3;
+    cursor: pointer;
+    padding: 5px;
+}
+
+.register-button {
+    width: 100%;
+    height: 49px;
+    margin-top: 9px;
+    border: none;
+    border-radius: 9px;
+    background: #16836e;
+    color: white;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: .2s;
+}
+
+    .register-button:hover {
+        background: #116b5a;
+        transform: translateY(-1px);
+    }
+
+    .register-button i {
+        margin-left: 8px;
+    }
+
+.login-link {
+    text-align: center;
+    margin-top: 24px;
+    font-size: 13px;
+    color: #8290a1;
+}
+
+    .login-link a {
+        color: #16836e;
+        font-weight: 700;
+        text-decoration: none;
+        margin-left: 4px;
+    }
+
+        .login-link a:hover {
+            text-decoration: underline;
+        }
+
+.form-bottom {
+    text-align: center;
+    color: #a0aab7;
+    font-size: 11px;
+    margin-top: 35px;
+}
+
+.field-error,
+.validation-summary {
+    display: block;
+    color: #d94848;
+    font-size: 11px;
+    margin-top: 5px;
+}
+
+    .validation-summary ul {
+        padding-left: 18px;
+        margin-bottom: 12px;
+    }
+
+.mobile-logo {
+    display: none;
+}
+
+@media (max-width: 850px) {
+    .register-brand {
+        display: none;
+    }
+
+    .register-content {
+        min-height: 100vh;
+    }
+
+    .mobile-logo {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        color: #16836e;
+        font-size: 22px;
+        font-weight: 800;
+        margin-bottom: 35px;
+    }
+
+        .mobile-logo i {
+            font-size: 25px;
+        }
+}
+
+@media (max-width: 480px) {
+    .register-content {
+        padding: 25px 20px;
+    }
+
+    .form-heading h1 {
+        font-size: 25px;
+    }
+}

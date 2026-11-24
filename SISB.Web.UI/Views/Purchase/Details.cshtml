@@ -1,0 +1,125 @@
+﻿@using SISB.Entities
+@model PurchaseOrder
+
+@{
+    Layout = "_PrivateLayout";
+    ViewData["Title"] = "Purchase Details";
+}
+
+<link rel="stylesheet"
+      href="~/css/Admin/Purchase.css"
+      asp-append-version="true" />
+
+<div class="pu">
+
+    <header class="pu-top">
+        <div>
+            <h2>Purchase order details</h2>
+            <p>@Model.PoNumber</p>
+        </div>
+
+        <a asp-action="Index" class="pu-btn pu-btn-ghost">
+            Back to purchases
+        </a>
+    </header>
+
+    <section class="pu-card">
+
+        <div class="pu-fgrid">
+
+            <div>
+                <p class="pu-sub">Purchase order</p>
+                <strong>@Model.PoNumber</strong>
+            </div>
+
+            <div>
+                <p class="pu-sub">Supplier</p>
+                <strong>@Model.Supplier?.Name</strong>
+            </div>
+
+            <div>
+                <p class="pu-sub">Order date</p>
+                <strong>@Model.OrderDate.ToString("dd MMM yyyy")</strong>
+            </div>
+
+            <div>
+                <p class="pu-sub">Expected delivery</p>
+                <strong>@(Model.ExpectedDate?.ToString("dd MMM yyyy") ?? "Not specified")</strong>
+            </div>
+
+            <div>
+                <p class="pu-sub">Status</p>
+                <strong>@Model.Status</strong>
+            </div>
+
+            <div>
+                <p class="pu-sub">Total amount</p>
+                <strong>৳@Model.TotalAmount.ToString("N2")</strong>
+            </div>
+
+        </div>
+
+    </section>
+
+    <section class="pu-card">
+
+        <h3>Purchase products</h3>
+
+        <div class="pu-wrap">
+
+            <table class="pu-table">
+
+                <thead>
+                    <tr>
+                        <th>Product</th>
+                        <th>SKU</th>
+                        <th class="pu-num">Ordered</th>
+                        <th class="pu-num">Received</th>
+                        <th class="pu-num">Unit cost</th>
+                        <th class="pu-num">Line total</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    @foreach (var item in Model.Items)
+                    {
+                        <tr>
+                            <td>@item.Product?.Name</td>
+                            <td>@item.Product?.SKU</td>
+                            <td class="pu-num">@item.QtyOrdered.ToString("N3")</td>
+                            <td class="pu-num">@item.QtyReceived.ToString("N3")</td>
+                            <td class="pu-num">৳@item.UnitCost.ToString("N2")</td>
+                            <td class="pu-num">
+                                ৳@((item.QtyOrdered * item.UnitCost).ToString("N2"))
+                            </td>
+                        </tr>
+                    }
+
+                </tbody>
+
+                <tfoot>
+                    <tr>
+                        <th colspan="5" class="pu-num">Grand total</th>
+                        <th class="pu-num">৳@Model.TotalAmount.ToString("N2")</th>
+                    </tr>
+                </tfoot>
+
+            </table>
+
+        </div>
+
+        @if (Model.Status == PurchaseOrderStatus.Draft)
+        {
+            <div style="margin-top:20px">
+                <a asp-action="Edit"
+                   asp-route-id="@Model.PurchaseOrderId"
+                   class="pu-btn">
+                    Edit purchase order
+                </a>
+            </div>
+        }
+
+    </section>
+
+</div>

@@ -1,8 +1,593 @@
 ﻿@{
-    ViewData["Title"] = "Home Page";
+    ViewData["Title"] = "Smart Inventory Management";
+    Layout = "~/Views/Shared/_GuestLayout.cshtml";
 }
 
-<div class="text-center">
-    <h1 class="display-4" style="color: #0d6efd;">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
-</div>
+<!-- NAVBAR -->
+<nav class="navbar navbar-expand-lg guest-navbar">
+    <div class="container">
+
+        <a class="navbar-brand brand-logo" asp-controller="Home" asp-action="Index">
+            <span class="brand-icon">
+                <i class="bi bi-box-seam"></i>
+            </span>
+            <span>SISB<span class="brand-dot">.</span></span>
+        </a>
+
+        <button class="navbar-toggler"
+                type="button"
+                data-bs-toggle="collapse"
+                data-bs-target="#guestNavbar">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+
+        <div class="collapse navbar-collapse" id="guestNavbar">
+
+            <ul class="navbar-nav mx-auto">
+                <li class="nav-item">
+                    <a class="nav-link" href="#home">Home</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="#features">Features</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="#solutions">Solutions</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="#about">About</a>
+                </li>
+            </ul>
+
+            <div class="navbar-actions">
+                <a asp-controller="Account"
+                   asp-action="Login"
+                   class="btn btn-login">
+                    Login
+                </a>
+
+                <a asp-controller="Account"
+                   asp-action="Register"
+                   class="btn btn-primary-custom">
+                    Get Started
+                    <i class="bi bi-arrow-up-right ms-1"></i>
+                </a>
+            </div>
+
+        </div>
+    </div>
+</nav>
+
+
+<!-- HERO SECTION -->
+<section class="hero-section" id="home">
+
+    <div class="hero-background-shape shape-one"></div>
+    <div class="hero-background-shape shape-two"></div>
+
+    <div class="container position-relative">
+        <div class="row align-items-center g-5">
+
+            <div class="col-lg-6">
+
+                <div class="hero-label">
+                    <span class="pulse-dot"></span>
+                    SMARTER INVENTORY. BETTER BUSINESS.
+                </div>
+
+                <h1 class="hero-title">
+                    Take Control of
+                    Your Inventory with
+                    <span>Intelligence.</span>
+                </h1>
+
+                <p class="hero-description">
+                    Manage products, monitor stock, track purchases and sales,
+                    and make smarter inventory decisions — all from one
+                    intelligent platform.
+                </p>
+
+                <div class="hero-buttons">
+
+                    <a asp-controller="Account"
+                       asp-action="Register"
+                       class="btn btn-primary-custom btn-lg">
+                        Get Started Free
+                        <i class="bi bi-arrow-right ms-2"></i>
+                    </a>
+
+                    <a href="#features" class="btn btn-outline-custom btn-lg">
+                        Explore Features
+                    </a>
+
+                </div>
+
+                <div class="hero-trust">
+                    <div class="trust-icon">
+                        <i class="bi bi-shield-check"></i>
+                    </div>
+                    <span>Organized inventory management with smarter decisions.</span>
+                </div>
+
+            </div>
+
+
+            <!-- DASHBOARD PREVIEW -->
+            <div class="col-lg-6">
+
+                <div class="dashboard-preview">
+
+                    <div class="preview-topbar">
+                        <div class="preview-brand">
+                            <i class="bi bi-grid-fill"></i>
+                            Inventory Overview
+                        </div>
+
+                        <div class="preview-dots">
+                            <span></span>
+                            <span></span>
+                            <span></span>
+                        </div>
+                    </div>
+
+                    <div class="preview-content">
+
+                        <div class="d-flex justify-content-between align-items-center mb-4">
+                            <div>
+                                <div class="preview-small">Welcome back</div>
+                                <h5 class="fw-bold mb-0">Business Overview</h5>
+                            </div>
+
+                            <div class="preview-avatar">
+                                <i class="bi bi-person"></i>
+                            </div>
+                        </div>
+
+                        <div class="row g-3">
+
+                            <div class="col-6">
+                                <div class="preview-stat">
+                                    <div class="preview-stat-icon purple">
+                                        <i class="bi bi-box-seam"></i>
+                                    </div>
+                                    <span>Total Products</span>
+                                    <h4>Inventory</h4>
+                                    <small>Product management</small>
+                                </div>
+                            </div>
+
+                            <div class="col-6">
+                                <div class="preview-stat">
+                                    <div class="preview-stat-icon green">
+                                        <i class="bi bi-cart-check"></i>
+                                    </div>
+                                    <span>Transactions</span>
+                                    <h4>Purchases & Sales</h4>
+                                    <small>Business operations</small>
+                                </div>
+                            </div>
+
+                        </div>
+
+                        <div class="preview-chart-card mt-3">
+
+                            <div class="d-flex justify-content-between mb-3">
+                                <div>
+                                    <strong>Inventory Insights</strong>
+                                    <div class="preview-small">
+                                        Visual stock monitoring
+                                    </div>
+                                </div>
+
+                                <i class="bi bi-graph-up-arrow text-success"></i>
+                            </div>
+
+                            <div class="chart-bars">
+                                <div class="chart-column">
+                                    <span style="height:42%"></span>
+                                    <small>Mon</small>
+                                </div>
+                                <div class="chart-column">
+                                    <span style="height:70%"></span>
+                                    <small>Tue</small>
+                                </div>
+                                <div class="chart-column">
+                                    <span style="height:55%"></span>
+                                    <small>Wed</small>
+                                </div>
+                                <div class="chart-column">
+                                    <span style="height:88%"></span>
+                                    <small>Thu</small>
+                                </div>
+                                <div class="chart-column">
+                                    <span style="height:65%"></span>
+                                    <small>Fri</small>
+                                </div>
+                                <div class="chart-column">
+                                    <span style="height:95%"></span>
+                                    <small>Sat</small>
+                                </div>
+                                <div class="chart-column">
+                                    <span style="height:76%"></span>
+                                    <small>Sun</small>
+                                </div>
+                            </div>
+
+                        </div>
+
+                        <div class="preview-alert mt-3">
+                            <div class="alert-icon">
+                                <i class="bi bi-stars"></i>
+                            </div>
+                            <div>
+                                <strong>Smart Inventory Assistant</strong>
+                                <p>Get insights to support better stock decisions.</p>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+
+                <div class="floating-card floating-card-one">
+                    <i class="bi bi-lightning-charge-fill"></i>
+                    Smart Inventory
+                </div>
+
+                <div class="floating-card floating-card-two">
+                    <i class="bi bi-graph-up-arrow"></i>
+                    Better Decisions
+                </div>
+
+            </div>
+        </div>
+    </div>
+</section>
+
+
+<!-- FEATURE STRIP -->
+<section class="feature-strip">
+    <div class="container">
+        <div class="row g-4 text-center">
+
+            <div class="col-6 col-lg-3">
+                <i class="bi bi-box-seam"></i>
+                <h6>Product Management</h6>
+            </div>
+
+            <div class="col-6 col-lg-3">
+                <i class="bi bi-arrow-left-right"></i>
+                <h6>Stock Tracking</h6>
+            </div>
+
+            <div class="col-6 col-lg-3">
+                <i class="bi bi-clipboard-data"></i>
+                <h6>Business Reports</h6>
+            </div>
+
+            <div class="col-6 col-lg-3">
+                <i class="bi bi-robot"></i>
+                <h6>AI-Powered Insights</h6>
+            </div>
+
+        </div>
+    </div>
+</section>
+
+
+<!-- FEATURES -->
+<section class="section-padding" id="features">
+
+    <div class="container">
+
+        <div class="section-heading text-center">
+            <span class="section-tag">WHAT SISB OFFERS</span>
+            <h2>Everything You Need to Manage Inventory</h2>
+            <p>
+                Powerful tools to simplify daily inventory operations
+                and improve business visibility.
+            </p>
+        </div>
+
+        <div class="row g-4">
+
+            <div class="col-md-6 col-lg-4">
+                <div class="feature-card">
+                    <div class="feature-icon icon-purple">
+                        <i class="bi bi-box-seam"></i>
+                    </div>
+                    <h5>Product Management</h5>
+                    <p>
+                        Organize products, categories, suppliers and product
+                        information in one centralized system.
+                    </p>
+                    <a asp-controller="Account" asp-action="Login">
+                        Explore system <i class="bi bi-arrow-right"></i>
+                    </a>
+                </div>
+            </div>
+
+            <div class="col-md-6 col-lg-4">
+                <div class="feature-card">
+                    <div class="feature-icon icon-blue">
+                        <i class="bi bi-arrow-left-right"></i>
+                    </div>
+                    <h5>Stock Management</h5>
+                    <p>
+                        Monitor stock movements across warehouses and keep
+                        inventory records organized.
+                    </p>
+                    <a asp-controller="Account" asp-action="Login">
+                        Explore system <i class="bi bi-arrow-right"></i>
+                    </a>
+                </div>
+            </div>
+
+            <div class="col-md-6 col-lg-4">
+                <div class="feature-card">
+                    <div class="feature-icon icon-orange">
+                        <i class="bi bi-bell"></i>
+                    </div>
+                    <h5>Smart Reorder Alerts</h5>
+                    <p>
+                        Set minimum stock thresholds and identify products
+                        that need replenishment.
+                    </p>
+                    <a asp-controller="Account" asp-action="Login">
+                        Explore system <i class="bi bi-arrow-right"></i>
+                    </a>
+                </div>
+            </div>
+
+            <div class="col-md-6 col-lg-4">
+                <div class="feature-card">
+                    <div class="feature-icon icon-green">
+                        <i class="bi bi-graph-up-arrow"></i>
+                    </div>
+                    <h5>Demand Forecasting</h5>
+                    <p>
+                        Use historical sales patterns to estimate future
+                        product demand and support planning.
+                    </p>
+                    <a asp-controller="Account" asp-action="Login">
+                        Explore system <i class="bi bi-arrow-right"></i>
+                    </a>
+                </div>
+            </div>
+
+            <div class="col-md-6 col-lg-4">
+                <div class="feature-card">
+                    <div class="feature-icon icon-pink">
+                        <i class="bi bi-stars"></i>
+                    </div>
+                    <h5>AI Product Recommendations</h5>
+                    <p>
+                        Discover product suggestions and useful inventory
+                        insights with intelligent recommendations.
+                    </p>
+                    <a asp-controller="Account" asp-action="Login">
+                        Explore system <i class="bi bi-arrow-right"></i>
+                    </a>
+                </div>
+            </div>
+
+            <div class="col-md-6 col-lg-4">
+                <div class="feature-card">
+                    <div class="feature-icon icon-teal">
+                        <i class="bi bi-robot"></i>
+                    </div>
+                    <h5>AI Inventory Assistant</h5>
+                    <p>
+                        Get assistance with inventory-related questions
+                        and operational information.
+                    </p>
+                    <a asp-controller="Account" asp-action="Login">
+                        Explore system <i class="bi bi-arrow-right"></i>
+                    </a>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</section>
+
+
+<!-- SOLUTIONS / WORKFLOW -->
+<section class="solutions-section" id="solutions">
+
+    <div class="container">
+
+        <div class="row align-items-center g-5">
+
+            <div class="col-lg-5">
+                <span class="section-tag">SIMPLE WORKFLOW</span>
+
+                <h2 class="solutions-title">
+                    Manage Your Entire Inventory Workflow.
+                </h2>
+
+                <p class="text-muted">
+                    From adding products to receiving purchases and monitoring
+                    stock, SISB brings your daily operations together.
+                </p>
+
+                <a asp-controller="Account"
+                   asp-action="Register"
+                   class="btn btn-primary-custom mt-3">
+                    Get Started
+                    <i class="bi bi-arrow-right ms-2"></i>
+                </a>
+            </div>
+
+            <div class="col-lg-7">
+
+                <div class="workflow-list">
+
+                    <div class="workflow-item">
+                        <div class="workflow-number">01</div>
+                        <div>
+                            <h5>Manage Products</h5>
+                            <p>Add products, categories and supplier details.</p>
+                        </div>
+                        <i class="bi bi-box-seam workflow-symbol"></i>
+                    </div>
+
+                    <div class="workflow-item">
+                        <div class="workflow-number">02</div>
+                        <div>
+                            <h5>Record Purchases</h5>
+                            <p>Manage purchase orders and incoming goods.</p>
+                        </div>
+                        <i class="bi bi-cart-plus workflow-symbol"></i>
+                    </div>
+
+                    <div class="workflow-item">
+                        <div class="workflow-number">03</div>
+                        <div>
+                            <h5>Track Sales & Stock</h5>
+                            <p>Keep stock quantities updated as transactions occur.</p>
+                        </div>
+                        <i class="bi bi-clipboard-check workflow-symbol"></i>
+                    </div>
+
+                    <div class="workflow-item">
+                        <div class="workflow-number">04</div>
+                        <div>
+                            <h5>Analyze & Replenish</h5>
+                            <p>Monitor stock alerts and use insights for planning.</p>
+                        </div>
+                        <i class="bi bi-graph-up-arrow workflow-symbol"></i>
+                    </div>
+
+                </div>
+            </div>
+
+        </div>
+    </div>
+</section>
+
+
+<!-- ABOUT -->
+<section class="section-padding" id="about">
+
+    <div class="container">
+
+        <div class="about-card">
+
+            <div class="row align-items-center g-4">
+
+                <div class="col-lg-8">
+                    <span class="section-tag">ABOUT SISB</span>
+
+                    <h2>
+                        Inventory Management, Made Smarter.
+                    </h2>
+
+                    <p>
+                        SISB is designed to help businesses organize inventory
+                        operations, manage stock movement, monitor replenishment
+                        needs and make informed decisions with intelligent tools.
+                    </p>
+                </div>
+
+                <div class="col-lg-4 text-lg-end">
+                    <div class="about-icon">
+                        <i class="bi bi-boxes"></i>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+    </div>
+</section>
+
+
+<!-- CTA -->
+<section class="cta-section">
+
+    <div class="container text-center">
+
+        <span class="cta-tag">START WITH SISB</span>
+
+        <h2>Ready to Manage Your Inventory Smarter?</h2>
+
+        <p>
+            Bring your products, stock and business operations
+            together in one place.
+        </p>
+
+        <div class="d-flex justify-content-center gap-3 flex-wrap">
+
+            <a asp-controller="Account"
+               asp-action="Register"
+               class="btn btn-light btn-lg">
+                Create an Account
+                <i class="bi bi-arrow-right ms-2"></i>
+            </a>
+
+            <a asp-controller="Account"
+               asp-action="Login"
+               class="btn btn-cta-outline btn-lg">
+                Login
+            </a>
+
+        </div>
+
+    </div>
+</section>
+
+
+<!-- FOOTER -->
+<footer class="guest-footer">
+
+    <div class="container">
+
+        <div class="row g-4">
+
+            <div class="col-lg-5">
+                <a class="navbar-brand brand-logo footer-logo"
+                   asp-controller="Home"
+                   asp-action="Index">
+                    <span class="brand-icon">
+                        <i class="bi bi-box-seam"></i>
+                    </span>
+                    <span>SISB<span class="brand-dot">.</span></span>
+                </a>
+
+                <p class="footer-description">
+                    Smart inventory management for organized operations
+                    and better business decisions.
+                </p>
+            </div>
+
+            <div class="col-6 col-lg-2">
+                <h6>Explore</h6>
+                <a href="#home">Home</a>
+                <a href="#features">Features</a>
+                <a href="#solutions">Solutions</a>
+                <a href="#about">About</a>
+            </div>
+
+            <div class="col-6 col-lg-2">
+                <h6>Account</h6>
+                <a asp-controller="Account" asp-action="Login">Login</a>
+                <a asp-controller="Account" asp-action="Register">Register</a>
+            </div>
+
+            <div class="col-lg-3">
+                <h6>Our Platform</h6>
+                <p class="footer-description">
+                    Product management<br />
+                    Stock monitoring<br />
+                    Smart inventory tools
+                </p>
+            </div>
+
+        </div>
+
+        <div class="footer-bottom">
+            <span>© @DateTime.Now.Year SISB. All rights reserved.</span>
+            <span>Smart Inventory Management System</span>
+        </div>
+
+    </div>
+</footer>

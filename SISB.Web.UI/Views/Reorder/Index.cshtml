@@ -1,0 +1,497 @@
+﻿@model SISB.Web.UI.ViewModels.Reorder.ReorderIndexViewModel
+
+@using SISB.Entities
+
+@{
+    Layout = "_PrivateLayout";
+    ViewData["Title"] = "Smart Reorder";
+
+    bool canManage =
+        User.IsInRole("Owner") ||
+        User.IsInRole("Manager") ||
+        User.IsInRole("Admin");
+}
+
+<link rel="stylesheet"
+      href="~/css/Admin/Report.css"
+      asp-append-version="true" />
+
+<style>
+    .reorder-page {
+        padding: 24px;
+    }
+
+    .reorder-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 15px;
+        margin-bottom: 24px;
+    }
+
+        .reorder-header h2 {
+            font-size: 25px;
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+
+        .reorder-header p {
+            color: #858b94;
+            margin: 0;
+        }
+
+    .reorder-stat {
+        background: #fff;
+        border: 1px solid #e9ecef;
+        border-radius: 12px;
+        padding: 18px;
+        height: 100%;
+    }
+
+        .reorder-stat span {
+            display: block;
+            font-size: 13px;
+            color: #858b94;
+            margin-bottom: 10px;
+        }
+
+        .reorder-stat strong {
+            font-size: 25px;
+            font-weight: 700;
+        }
+
+    .reorder-card {
+        background: #fff;
+        border: 1px solid #e9ecef;
+        border-radius: 12px;
+        padding: 20px;
+        margin-top: 22px;
+    }
+
+    .reorder-card-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-bottom: 18px;
+    }
+
+        .reorder-card-header h5 {
+            font-size: 17px;
+            font-weight: 700;
+            margin: 0;
+        }
+
+    .reorder-table {
+        width: 100%;
+        min-width: 900px;
+        border-collapse: collapse;
+    }
+
+        .reorder-table th {
+            background: #f7f8fa;
+            color: #68707c;
+            font-size: 12px;
+            padding: 13px 12px;
+            white-space: nowrap;
+        }
+
+        .reorder-table td {
+            border-bottom: 1px solid #f0f1f3;
+            padding: 13px 12px;
+            font-size: 13px;
+            vertical-align: middle;
+        }
+
+        .reorder-table tbody tr:hover {
+            background: #fafbfc;
+        }
+
+        .reorder-table .product-name {
+            font-weight: 600;
+            color: #252b36;
+        }
+
+    .reorder-filter {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        align-items: end;
+    }
+
+        .reorder-filter .form-control,
+        .reorder-filter .form-select {
+            min-height: 39px;
+            font-size: 13px;
+        }
+
+    .reorder-actions {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+    }
+
+        .reorder-actions .btn {
+            font-size: 12px;
+        }
+
+    .reorder-empty {
+        padding: 45px !important;
+        text-align: center;
+        color: #9298a2;
+    }
+
+    @@media(max-width: 768px) {
+        .reorder-page {
+            padding: 12px;
+        }
+
+        .reorder-card {
+            padding: 14px;
+        }
+    }
+</style>
+
+<div class="reorder-page">
+
+    <!-- Header -->
+    <div class="reorder-header">
+        <div>
+            <h2>Smart Reorder</h2>
+            <p>Manage stock replenishment suggestions and reorder priorities.</p>
+        </div>
+
+        @if (canManage)
+        {
+            <a asp-action="Create" class="btn btn-primary">
+                <i class="bi bi-plus-lg me-1"></i>
+                Create Suggestion
+            </a>
+        }
+    </div>
+
+    <!-- Messages -->
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show">
+            <i class="bi bi-check-circle me-2"></i>
+            @TempData["Success"]
+            <button type="button" class="btn-close"
+                    data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show">
+            @TempData["Error"]
+            <button type="button" class="btn-close"
+                    data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <!-- Statistics -->
+    <div class="row g-3">
+
+        <div class="col-xl-3 col-md-6">
+            <div class="reorder-stat">
+                <span>Total Suggestions</span>
+                <strong>@Model.TotalSuggestions</strong>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6">
+            <div class="reorder-stat">
+                <span>Open Suggestions</span>
+                <strong class="text-warning">
+                    @Model.OpenSuggestions
+                </strong>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6">
+            <div class="reorder-stat">
+                <span>Converted</span>
+                <strong class="text-success">
+                    @Model.ConvertedSuggestions
+                </strong>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6">
+            <div class="reorder-stat">
+                <span>Dismissed</span>
+                <strong class="text-secondary">
+                    @Model.DismissedSuggestions
+                </strong>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Suggestions Table -->
+    <div class="reorder-card">
+
+        <div class="reorder-card-header">
+            <h5>
+                <i class="bi bi-box-seam me-2"></i>
+                Reorder Suggestions
+            </h5>
+
+            <form asp-action="Index"
+                  method="get"
+                  class="reorder-filter">
+
+                <div>
+                    <label class="form-label small">Search</label>
+                    <input type="text"
+                           name="search"
+                           value="@Model.Search"
+                           class="form-control"
+                           placeholder="Product or supplier..." />
+                </div>
+
+                <div>
+                    <label class="form-label small">Status</label>
+                    <select name="status" class="form-select">
+                        <option value="">All Status</option>
+
+                        @foreach (var status in Enum.GetValues<ReorderSuggestionStatus>())
+                        {
+                            <option value="@status"
+                                    selected="@(Model.StatusFilter == status.ToString())">
+                                @status
+                            </option>
+                        }
+                    </select>
+                </div>
+
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-search"></i> Filter
+                </button>
+
+                <a asp-action="Index"
+                   class="btn btn-outline-secondary">
+                    Reset
+                </a>
+
+            </form>
+        </div>
+
+        <div class="table-responsive">
+
+            <table class="reorder-table">
+
+                <thead>
+                    <tr>
+                        <th>Product</th>
+                        <th>Supplier</th>
+                        <th>Current Stock</th>
+                        <th>Reorder Point</th>
+                        <th>Suggested Qty</th>
+                        <th>Days Left</th>
+                        <th>Generated</th>
+                        <th>Status</th>
+                        @if (canManage)
+                        {
+                            <th>Actions</th>
+                        }
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    @if (Model.Suggestions.Any())
+                    {
+                        foreach (var item in Model.Suggestions)
+                        {
+                            <tr>
+                                <td>
+                                    <div class="product-name">
+                                        @item.Product.Name
+                                    </div>
+                                    <small class="text-muted">
+                                        @item.Product.SKU
+                                    </small>
+                                </td>
+
+                                <td>
+                                    @(item.Supplier?.Name ?? "Not assigned")
+                                </td>
+
+                                <td>
+                                    <strong>@item.Product.StockCount</strong>
+                                    <small class="text-muted">
+                                        @item.Product.Unit
+                                    </small>
+                                </td>
+
+                                <td>@item.ROP.ToString("N2")</td>
+
+                                <td>
+                                    <strong>
+                                        @item.SuggestedQty.ToString("N2")
+                                    </strong>
+                                    <small class="text-muted">
+                                        @item.Product.Unit
+                                    </small>
+                                </td>
+
+                                <td>
+                                    @if (item.DaysOfStockLeft <= 3)
+                                    {
+                                        <span class="badge bg-danger">
+                                            @item.DaysOfStockLeft.ToString("N1") days
+                                        </span>
+                                    }
+                                    else if (item.DaysOfStockLeft <= 7)
+                                    {
+                                        <span class="badge bg-warning text-dark">
+                                            @item.DaysOfStockLeft.ToString("N1") days
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-light text-dark">
+                                            @item.DaysOfStockLeft.ToString("N1") days
+                                        </span>
+                                    }
+                                </td>
+
+                                <td>
+                                    @item.GeneratedAt.ToLocalTime().ToString("dd MMM yyyy")
+                                </td>
+
+                                <td>
+                                    @if (item.Status == ReorderSuggestionStatus.Open)
+                                    {
+                                        <span class="badge bg-warning text-dark">
+                                            Open
+                                        </span>
+                                    }
+                                    else if (item.Status == ReorderSuggestionStatus.Converted)
+                                    {
+                                        <span class="badge bg-success">
+                                            Converted
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-secondary">
+                                            Dismissed
+                                        </span>
+                                    }
+                                </td>
+
+                                @if (canManage)
+                                {
+                                    <td>
+                                        <div class="reorder-actions">
+
+                                            @if (item.Status == ReorderSuggestionStatus.Open)
+                                            {
+                                                <a asp-action="Edit"
+                                                   asp-route-id="@item.ReorderSuggestionId"
+                                                   class="btn btn-sm btn-outline-primary"
+                                                   title="Edit">
+                                                    <i class="bi bi-pencil"></i>
+                                                </a>
+
+                                                <form asp-action="UpdateStatus"
+                                                      method="post"
+                                                      onsubmit="return confirm('Mark this suggestion as converted?');">
+                                                    @Html.AntiForgeryToken()
+
+                                                    <input type="hidden"
+                                                           name="id"
+                                                           value="@item.ReorderSuggestionId" />
+
+                                                    <input type="hidden"
+                                                           name="status"
+                                                           value="@ReorderSuggestionStatus.Converted" />
+
+                                                    <button type="submit"
+                                                            class="btn btn-sm btn-outline-success"
+                                                            title="Mark converted">
+                                                        <i class="bi bi-check-lg"></i>
+                                                    </button>
+                                                </form>
+
+                                                <form asp-action="UpdateStatus"
+                                                      method="post"
+                                                      onsubmit="return confirm('Dismiss this suggestion?');">
+                                                    @Html.AntiForgeryToken()
+
+                                                    <input type="hidden"
+                                                           name="id"
+                                                           value="@item.ReorderSuggestionId" />
+
+                                                    <input type="hidden"
+                                                           name="status"
+                                                           value="@ReorderSuggestionStatus.Dismissed" />
+
+                                                    <button type="submit"
+                                                            class="btn btn-sm btn-outline-warning"
+                                                            title="Dismiss">
+                                                        <i class="bi bi-x-lg"></i>
+                                                    </button>
+                                                </form>
+
+                                                <form asp-action="Delete"
+                                                      method="post"
+                                                      onsubmit="return confirm('Are you sure you want to delete this suggestion?');">
+                                                    @Html.AntiForgeryToken()
+
+                                                    <input type="hidden"
+                                                           name="id"
+                                                           value="@item.ReorderSuggestionId" />
+
+                                                    <button type="submit"
+                                                            class="btn btn-sm btn-outline-danger"
+                                                            title="Delete">
+                                                        <i class="bi bi-trash"></i>
+                                                    </button>
+                                                </form>
+                                            }
+                                            else
+                                            {
+                                                <span class="text-muted small">
+                                                    Processed
+                                                </span>
+                                            }
+
+                                        </div>
+                                    </td>
+                                }
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="9" class="reorder-empty">
+                                <i class="bi bi-inbox fs-2 d-block mb-2"></i>
+                                No reorder suggestions found.
+                            </td>
+                        </tr>
+                    }
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+        <div class="d-flex justify-content-between mt-3">
+            <small class="text-muted">
+                Showing @Model.Suggestions.Count suggestions
+            </small>
+            <small class="text-muted">
+                Smart Inventory Management System
+            </small>
+        </div>
+
+    </div>
+</div>

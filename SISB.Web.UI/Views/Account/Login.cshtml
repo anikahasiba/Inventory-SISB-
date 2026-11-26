@@ -1,6 +1,6 @@
 ﻿@{
     Layout = null;
-    ViewData["Title"] = "Login";
+    ViewData["Title"] = "Sign In";
 }
 
 <!DOCTYPE html>
@@ -9,7 +9,16 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
-    <title>SISB | Login</title>
+    <title>SISB | Sign In</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+          rel="stylesheet" />
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
+          rel="stylesheet" />
 
     <link rel="stylesheet"
           href="~/css/Login.css"
@@ -21,67 +30,139 @@
     <div class="login-page">
 
         <!-- LEFT SIDE -->
-        <section class="login-visual">
+        <section class="login-left">
 
-            <div class="visual-overlay"></div>
+            <div class="background-glow glow-one"></div>
+            <div class="background-glow glow-two"></div>
 
-            <div class="visual-content">
+            <div class="left-content">
 
-                <div class="brand">
-                    <div class="brand-icon">
-                        <span>✦</span>
+                <!-- BRAND -->
+                <a href="/" class="brand">
+                    <div class="brand-logo">
+                        <i class="bi bi-box-seam"></i>
                     </div>
 
-                    <div>
-                        <h1>SISB</h1>
-                        <p>Smart Inventory System</p>
+                    <div class="brand-details">
+                        <h1>SISB<span>.</span></h1>
+                        <p>SMART INVENTORY SYSTEM</p>
                     </div>
-                </div>
+                </a>
 
-                <div class="visual-text">
-                    <span class="eyebrow">SMART INVENTORY MANAGEMENT</span>
+                <!-- MAIN CONTENT -->
+                <div class="hero-content">
+
+                    <div class="hero-label">
+                        <span class="live-dot"></span>
+                        INTELLIGENT INVENTORY MANAGEMENT
+                    </div>
 
                     <h2>
-                        Manage your inventory.
-                        <span>Grow your business.</span>
+                        Manage smarter.
+                        <br />
+                        <span>Operate better.</span>
                     </h2>
 
-                    <p>
-                        Take control of your inventory, suppliers, sales,
-                        warehouses and business insights from one intelligent platform.
+                    <p class="hero-description">
+                        A unified platform to manage products, inventory,
+                        suppliers, purchases and sales — powered by
+                        intelligent insights.
                     </p>
+
+                    <!-- FEATURE ITEMS -->
+                    <div class="feature-list">
+
+                        <div class="feature-item">
+                            <div class="feature-icon">
+                                <i class="bi bi-boxes"></i>
+                            </div>
+
+                            <div>
+                                <h4>Inventory Management</h4>
+                                <p>Keep products and stock organized.</p>
+                            </div>
+                        </div>
+
+                        <div class="feature-item">
+                            <div class="feature-icon">
+                                <i class="bi bi-graph-up-arrow"></i>
+                            </div>
+
+                            <div>
+                                <h4>Smart Forecasting</h4>
+                                <p>Make better replenishment decisions.</p>
+                            </div>
+                        </div>
+
+                        <div class="feature-item">
+                            <div class="feature-icon">
+                                <i class="bi bi-robot"></i>
+                            </div>
+
+                            <div>
+                                <h4>AI Inventory Assistant</h4>
+                                <p>Get intelligent inventory insights.</p>
+                            </div>
+                        </div>
+
+                    </div>
+
                 </div>
 
-                <div class="visual-stats">
+                <!-- DASHBOARD PREVIEW -->
+                <div class="dashboard-preview">
 
-                    <div class="stat-item">
-                        <div class="stat-icon">📦</div>
+                    <div class="dashboard-top">
                         <div>
-                            <strong>Inventory</strong>
-                            <span>Complete stock visibility</span>
+                            <span class="dashboard-caption">WORKSPACE OVERVIEW</span>
+                            <h3>Inventory insights</h3>
+                        </div>
+
+                        <div class="dashboard-menu">
+                            <i class="bi bi-three-dots"></i>
                         </div>
                     </div>
 
-                    <div class="stat-item">
-                        <div class="stat-icon">📊</div>
-                        <div>
-                            <strong>Analytics</strong>
-                            <span>Smarter business decisions</span>
+                    <div class="dashboard-cards">
+
+                        <div class="dashboard-card">
+                            <div class="card-icon purple">
+                                <i class="bi bi-box-seam"></i>
+                            </div>
+                            <span>Products</span>
+                            <strong>Management</strong>
+                            <small>Organized inventory</small>
                         </div>
+
+                        <div class="dashboard-card">
+                            <div class="card-icon green">
+                                <i class="bi bi-activity"></i>
+                            </div>
+                            <span>Stock monitoring</span>
+                            <strong>Real-time</strong>
+                            <small>Stock visibility</small>
+                        </div>
+
                     </div>
 
-                    <div class="stat-item">
-                        <div class="stat-icon">🤖</div>
-                        <div>
-                            <strong>AI Powered</strong>
-                            <span>Intelligent forecasting</span>
+                    <div class="dashboard-bottom">
+                        <div class="insight-icon">
+                            <i class="bi bi-stars"></i>
                         </div>
+
+                        <div>
+                            <strong>Intelligent insights</strong>
+                            <p>Make informed business decisions.</p>
+                        </div>
+
+                        <i class="bi bi-arrow-up-right ms-auto"></i>
                     </div>
 
                 </div>
 
-                <div class="visual-footer">
-                    © 2026 SISB · Smart Inventory System
+                <div class="left-footer">
+                    <span>© @DateTime.Now.Year SISB</span>
+                    <span>Smart Inventory Management System</span>
                 </div>
 
             </div>
@@ -90,66 +171,62 @@
 
 
         <!-- RIGHT SIDE -->
-        <section class="login-form-section">
+        <section class="login-right">
 
-            <div class="login-container">
+            <div class="login-wrapper">
 
-                <div class="mobile-brand">
-                    <div class="brand-icon">
-                        <span>✦</span>
+                <!-- MOBILE BRAND -->
+                <a href="/" class="mobile-brand">
+                    <div class="brand-logo">
+                        <i class="bi bi-box-seam"></i>
                     </div>
 
-                    <div>
-                        <h1>SISB</h1>
-                        <p>Smart Inventory System</p>
+                    <div class="brand-details">
+                        <h1>SISB<span>.</span></h1>
+                        <p>SMART INVENTORY SYSTEM</p>
                     </div>
-                </div>
+                </a>
 
-                <div class="login-heading">
+                <!-- LOGIN HEADER -->
+                <div class="login-header">
 
-                    <div class="welcome-badge">
-                        <span class="badge-dot"></span>
-                        Secure workspace access
+                    <div class="secure-label">
+                        <i class="bi bi-shield-check"></i>
+                        SECURE WORKSPACE ACCESS
                     </div>
 
-                    <h2>Welcome back</h2>
+                    <h2>Welcome back<span>.</span></h2>
 
                     <p>
-                        Enter your credentials to access your account.
+                        Enter your account credentials to access
+                        your SISB workspace.
                     </p>
 
                 </div>
 
 
+                <!-- LOGIN FORM -->
                 <form asp-controller="Account"
                       asp-action="Login"
                       method="post"
                       class="login-form">
 
                     @Html.AntiForgeryToken()
-
+                    <input type="hidden" name="returnUrl" value="@ViewBag.ReturnUrl" />
                     <div asp-validation-summary="ModelOnly"
                          class="validation-summary"></div>
 
 
-                    <!-- USERNAME / EMAIL -->
+                    <!-- USERNAME -->
                     <div class="form-group">
 
                         <label for="UserName">
                             Email address or username
                         </label>
 
-                        <div class="input-wrapper">
+                        <div class="input-box">
 
-                            <span class="input-icon">
-                                <svg viewBox="0 0 24 24"
-                                     fill="none"
-                                     stroke="currentColor"
-                                     stroke-width="1.8">
-                                    <rect x="3" y="5" width="18" height="14" rx="3" />
-                                    <path d="m4 7 8 6 8-6" />
-                                </svg>
-                            </span>
+                            <i class="bi bi-person input-icon"></i>
 
                             <input type="text"
                                    id="UserName"
@@ -167,25 +244,19 @@
                     <div class="form-group">
 
                         <div class="label-row">
+
                             <label for="Password">Password</label>
 
-                            <a href="#" class="forgot-password">
+                            <a href="#"
+                               class="forgot-link">
                                 Forgot password?
                             </a>
+
                         </div>
 
-                        <div class="input-wrapper">
+                        <div class="input-box">
 
-                            <span class="input-icon">
-                                <svg viewBox="0 0 24 24"
-                                     fill="none"
-                                     stroke="currentColor"
-                                     stroke-width="1.8">
-                                    <rect x="4" y="10" width="16" height="11" rx="2" />
-                                    <path d="M8 10V7a4 4 0 0 1 8 0v3" />
-                                    <path d="M12 14v3" />
-                                </svg>
-                            </span>
+                            <i class="bi bi-lock input-icon"></i>
 
                             <input type="password"
                                    id="Password"
@@ -195,20 +266,11 @@
                                    required />
 
                             <button type="button"
-                                    class="password-toggle"
                                     id="togglePassword"
+                                    class="password-toggle"
                                     aria-label="Show password">
 
-                                <svg id="eyeIcon"
-                                     viewBox="0 0 24 24"
-                                     fill="none"
-                                     stroke="currentColor"
-                                     stroke-width="1.8">
-
-                                    <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
-                                    <circle cx="12" cy="12" r="3" />
-
-                                </svg>
+                                <i class="bi bi-eye" id="eyeIcon"></i>
 
                             </button>
 
@@ -221,13 +283,17 @@
                     <div class="remember-row">
 
                         <label class="remember-label">
+
                             <input type="checkbox"
                                    name="RememberMe"
                                    value="true" />
 
-                            <span class="custom-checkbox"></span>
+                            <span class="custom-checkbox">
+                                <i class="bi bi-check2"></i>
+                            </span>
 
                             <span>Remember me</span>
+
                         </label>
 
                     </div>
@@ -235,62 +301,59 @@
 
                     <!-- LOGIN BUTTON -->
                     <button type="submit" class="login-button">
-                        <div class="register-link">
-                            Don't have an account?
-                            <a asp-controller="Account" asp-action="Register">
-                                Create an account
-                            </a>
-                        </div>
 
-                        <span>Sign in</span>
+                        <span>Sign in to your account</span>
 
-                        <svg viewBox="0 0 24 24"
-                             fill="none"
-                             stroke="currentColor"
-                             stroke-width="2">
-                            <path d="M5 12h14" />
-                            <path d="m13 6 6 6-6 6" />
-                        </svg>
+                        <i class="bi bi-arrow-right"></i>
 
                     </button>
 
 
-                    <div class="login-divider">
-                        <span>Secure access</span>
+                    <!-- REGISTER LINK -->
+                    <div class="register-section">
+
+                        <span>Don't have an account?</span>
+
+                        <a asp-controller="Account"
+                           asp-action="Register">
+                            Create an account
+                        </a>
+
                     </div>
 
 
-                    <div class="security-info">
+                    <!-- DIVIDER -->
+                    <div class="divider">
+                        <span></span>
+                        <p>ACCOUNT SECURITY</p>
+                        <span></span>
+                    </div>
+
+
+                    <!-- SECURITY CARD -->
+                    <div class="security-card">
 
                         <div class="security-icon">
-                            <svg viewBox="0 0 24 24"
-                                 fill="none"
-                                 stroke="currentColor"
-                                 stroke-width="1.8">
-                                <path d="M12 3 4 6v5c0 5 3.5 8 8 10 4.5-2 8-5 8-10V6l-8-3Z" />
-                                <path d="m9 12 2 2 4-4" />
-                            </svg>
+                            <i class="bi bi-shield-lock"></i>
                         </div>
 
                         <div>
-                            <strong>Your account is protected</strong>
+                            <h4>Secure authentication</h4>
                             <p>
-                                Secure authentication keeps your business
-                                information private.
+                                Your account and business information
+                                are protected by secure sign-in.
                             </p>
                         </div>
 
-                    </div>
+                        <i class="bi bi-patch-check-fill verified-icon"></i>
 
+                    </div>
 
                 </form>
 
 
-                <div class="login-bottom">
-                    <p>
-                        Don't have access?
-                        <span>Contact your system administrator.</span>
-                    </p>
+                <div class="right-footer">
+                    <span>© @DateTime.Now.Year SISB. All rights reserved.</span>
                 </div>
 
             </div>
@@ -301,23 +364,29 @@
 
 
     <script>
+            document.addEventListener("DOMContentLoaded", function () {
 
-            const passwordInput = document.getElementById("Password");
-            const togglePassword = document.getElementById("togglePassword");
+                const passwordInput = document.getElementById("Password");
+                const togglePassword = document.getElementById("togglePassword");
+                const eyeIcon = document.getElementById("eyeIcon");
 
-            togglePassword.addEventListener("click", function () {
+                togglePassword.addEventListener("click", function () {
 
-                const isPassword = passwordInput.type === "password";
+                    const showPassword = passwordInput.type === "password";
 
-                passwordInput.type = isPassword ? "text" : "password";
+                    passwordInput.type = showPassword ? "text" : "password";
 
-                this.setAttribute(
-                    "aria-label",
-                    isPassword ? "Hide password" : "Show password"
-                );
+                    eyeIcon.classList.toggle("bi-eye", !showPassword);
+                    eyeIcon.classList.toggle("bi-eye-slash", showPassword);
+
+                    togglePassword.setAttribute(
+                        "aria-label",
+                        showPassword ? "Hide password" : "Show password"
+                    );
+
+                });
 
             });
-
     </script>
 
 </body>

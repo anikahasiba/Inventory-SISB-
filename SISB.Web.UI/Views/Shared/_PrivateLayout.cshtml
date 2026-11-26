@@ -13,6 +13,7 @@
 
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+    <link rel="stylesheet" href="~/css/Admin/Layout.css" asp-append-version="true" />
     <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
 
     
@@ -352,11 +353,7 @@
             <i class="bi bi-check2-circle"></i> Adjustment Approval
         </a>
 
-        
 
-        <a href="/Stock/Index">
-            <i class="bi bi-clipboard2-check"></i> Stock Count Approval
-        </a>
 
 
         <!-- ANALYTICS & AI -->
@@ -366,7 +363,7 @@
             <i class="bi bi-bar-chart"></i> Reports
         </a>
 
-        <a href="/Forecast/Index">
+        <a href="/Reorder/Index">
             <i class="bi bi-graph-up-arrow"></i> Smart Reorder
         </a>
 
@@ -394,9 +391,19 @@
             <i class="bi bi-gear"></i> Settings
         </a>
 
-        <a href="/Account/Logout" class="logout-link">
-            <i class="bi bi-box-arrow-right"></i> Logout
-        </a>
+        <form asp-controller="Account"
+              asp-action="Logout"
+              method="post"
+              class="logout-form">
+
+            @Html.AntiForgeryToken()
+
+            <button type="submit" class="logout-btn">
+                <i class="bi bi-box-arrow-right"></i>
+                <span>Logout</span>
+            </button>
+
+        </form>
 
     </aside>
 
@@ -426,38 +433,6 @@
 
     </main>
 
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <script>
-            const ctx = document.getElementById('salesChart');
-
-            new Chart(ctx, {
-                type: 'line',
-                data: {
-                    labels: ['Oct 7', 'Oct 10', 'Oct 13', 'Oct 16', 'Oct 19', 'Oct 22', 'Oct 25', 'Oct 28', 'Oct 31', 'Nov 3', 'Nov 5'],
-                    datasets: [{
-                        label: 'Sales (BDT)',
-                        data: [12000, 15000, 11000, 19000, 16000, 22000, 18000, 25000, 21000, 28000, 25450],
-                        borderColor: '#159568',
-                        backgroundColor: 'rgba(21,149,104,0.10)',
-                        fill: true,
-                        tension: 0.4,
-                        borderWidth: 2,
-                        pointRadius: 3
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    plugins: { legend: { display: false } },
-                    scales: {
-                        y: {
-                            beginAtZero: true,
-                            grid: { color: '#edf0f5' }
-                        },
-                        x: { grid: { display: false } }
-                    }
-                }
-            });
-    </script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

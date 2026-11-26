@@ -8,7 +8,7 @@ using System.Security.Claims;
 
 namespace SISB.Web.UI.Controllers.Admin
 {
-    [Authorize]
+    //[Authorize]
     public class StockController : Controller
     {
         private readonly ApplicationDbContext _context;

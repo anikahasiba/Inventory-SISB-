@@ -1,4 +1,6 @@
 ﻿
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using SISB.Entities;
@@ -19,10 +21,7 @@ namespace SISB.Web.UI.Controllers
             _userManager = userManager;
         }
 
-        // =========================
-        // LOGIN
-        // =========================
-
+        // LOGIN GET
         [HttpGet]
         public IActionResult Login(string? returnUrl = null)
         {
@@ -30,44 +29,50 @@ namespace SISB.Web.UI.Controllers
             return View();
         }
 
+        // LOGIN POST
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Login(
-            string email,
-            string password,
-            bool rememberMe = false,
+            [FromForm(Name = "UserName")] string? userName,
+            [FromForm(Name = "Password")] string? password,
+            [FromForm(Name = "RememberMe")] bool rememberMe = false,
             string? returnUrl = null)
         {
-            if (string.IsNullOrWhiteSpace(email) ||
+            if (string.IsNullOrWhiteSpace(userName) ||
                 string.IsNullOrWhiteSpace(password))
             {
                 ModelState.AddModelError(
                     "",
-                    "Email and password are required."
-                );
+                    "Username/email and password are required.");
 
                 ViewBag.ReturnUrl = returnUrl;
                 return View();
             }
 
-            var user = await _userManager.FindByEmailAsync(email);
+            // First, search by username.
+            var user = await _userManager.FindByNameAsync(userName.Trim());
+
+            // If not found, search by email.
+            if (user == null)
+            {
+                user = await _userManager.FindByEmailAsync(userName.Trim());
+            }
 
             if (user == null)
             {
                 ModelState.AddModelError(
                     "",
-                    "Invalid email or password."
-                );
+                    "Invalid username/email or password.");
 
                 ViewBag.ReturnUrl = returnUrl;
                 return View();
             }
 
             var result = await _signInManager.PasswordSignInAsync(
-                user.UserName!,
+                user,
                 password,
                 rememberMe,
-                lockoutOnFailure: false
+                lockoutOnFailure: true
             );
 
             if (result.Succeeded)
@@ -78,46 +83,54 @@ namespace SISB.Web.UI.Controllers
                     return Redirect(returnUrl);
                 }
 
-                return RedirectToAction("Index", "Home");
+                return RedirectToAction("Index", "Dashboard");
             }
 
-            ModelState.AddModelError(
-                "",
-                "Invalid email or password."
-            );
+            if (result.IsLockedOut)
+            {
+                ModelState.AddModelError(
+                    "",
+                    "Your account is temporarily locked. Please try again later.");
+            }
+            else if (result.IsNotAllowed)
+            {
+                ModelState.AddModelError(
+                    "",
+                    "You are not allowed to sign in. Please contact the administrator.");
+            }
+            else
+            {
+                ModelState.AddModelError(
+                    "",
+                    "Invalid username/email or password.");
+            }
 
             ViewBag.ReturnUrl = returnUrl;
             return View();
         }
 
-        // =========================
-        // REGISTER
-        // =========================
-
+        // REGISTER GET
         [HttpGet]
         public IActionResult Register()
         {
             return View();
         }
 
+        // REGISTER POST
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Register(
-            RegisterViewModel model)
+        public async Task<IActionResult> Register(RegisterViewModel model)
         {
             if (!ModelState.IsValid)
                 return View(model);
 
-            var existingUser = await _userManager.FindByEmailAsync(
-                model.Email
-            );
+            var existingUser = await _userManager.FindByEmailAsync(model.Email);
 
             if (existingUser != null)
             {
                 ModelState.AddModelError(
-                    "Email",
-                    "This email address is already registered."
-                );
+                    nameof(model.Email),
+                    "This email address is already registered.");
 
                 return View(model);
             }
@@ -129,29 +142,21 @@ namespace SISB.Web.UI.Controllers
                 Email = model.Email
             };
 
-            var result = await _userManager.CreateAsync(
-                user,
-                model.Password
-            );
+            var result = await _userManager.CreateAsync(user, model.Password);
 
             if (!result.Succeeded)
             {
                 foreach (var error in result.Errors)
                 {
-                    ModelState.AddModelError(
-                        "",
-                        error.Description
-                    );
+                    ModelState.AddModelError("", error.Description);
                 }
 
                 return View(model);
             }
 
-            // Assign default role to newly registered users.
             var roleResult = await _userManager.AddToRoleAsync(
                 user,
-                "Sales Staff"
-            );
+                "Sales Staff");
 
             if (!roleResult.Succeeded)
             {
@@ -159,44 +164,33 @@ namespace SISB.Web.UI.Controllers
 
                 foreach (var error in roleResult.Errors)
                 {
-                    ModelState.AddModelError(
-                        "",
-                        error.Description
-                    );
+                    ModelState.AddModelError("", error.Description);
                 }
 
                 return View(model);
             }
 
-            await _signInManager.SignInAsync(
-                user,
-                isPersistent: false
-            );
+            await _signInManager.SignInAsync(user, isPersistent: false);
 
             return RedirectToAction("Index", "Home");
         }
 
-        // =========================
         // LOGOUT
-        // =========================
-
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Logout()
         {
             await _signInManager.SignOutAsync();
 
-            return RedirectToAction("Login", "Account");
+            return RedirectToAction("Login","Account");
         }
 
-        // =========================
         // ACCESS DENIED
-        // =========================
-
         [HttpGet]
         public IActionResult AccessDenied()
         {
             return View();
         }
+
     }
 }

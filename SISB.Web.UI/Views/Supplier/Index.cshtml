@@ -304,6 +304,12 @@
                                        class="sp-edit-btn">
                                         Edit
                                     </a>
+                                    <form asp-controller="Supplier" asp-action="SetActive" method="post" class="d-inline" onsubmit="return confirm('Change this supplier account status?');">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@supplier.SupplierId" />
+                                        <input type="hidden" name="isActive" value="@(!supplier.IsActive)" />
+                                        <button type="submit" class="sp-edit-btn">@(supplier.IsActive ? "Deactivate" : "Reactivate")</button>
+                                    </form>
                                 </td>
 
                             </tr>

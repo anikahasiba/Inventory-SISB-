@@ -10,6 +10,12 @@
 
     var today = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(6));
 
+    string StatusLabel(PurchaseOrderStatus status) => status switch
+    {
+        PurchaseOrderStatus.PartiallyReceived => "Partially received",
+        _ => status.ToString()
+    };
+
     string StatusClass(PurchaseOrderStatus status) => status switch
     {
         PurchaseOrderStatus.Draft => "pu-draft",
@@ -186,7 +192,7 @@
 
                                 <td>
                                     <span class="pu-pill @StatusClass(order.Status)">
-                                        @order.Status
+                                        @StatusLabel(order.Status)
                                     </span>
                                 </td>
 

@@ -297,6 +297,15 @@ namespace SISB.Web.UI.Controllers.Admin
 
             // Received quantities and referenced lines are historical records.
             // They cannot be removed, re-assigned to a different product, or under-ordered.
+            if ((order.GoodsReceipts.Any() || order.Payments.Any()) &&
+                order.SupplierId != model.SupplierId)
+            {
+                ModelState.AddModelError(nameof(model.SupplierId),
+                    "Supplier cannot be changed after a receipt or payment has been recorded.");
+                await LoadDropdowns();
+                return View("Form", model);
+            }
+
             foreach (var oldItem in order.Items.Where(i => i.QtyReceived > 0))
             {
                 var submitted = items.FirstOrDefault(i =>
@@ -304,10 +313,11 @@ namespace SISB.Web.UI.Controllers.Admin
 
                 if (submitted == null ||
                     submitted.ProductId != oldItem.ProductId ||
-                    submitted.QtyOrdered < oldItem.QtyReceived)
+                    submitted.QtyOrdered < oldItem.QtyReceived ||
+                    submitted.UnitCost != oldItem.UnitCost)
                 {
                     ModelState.AddModelError("",
-                        $"Received line for {oldItem.Product.Name} must remain and cannot be reduced below the received quantity.");
+                        $"Received line for {oldItem.Product.Name} must remain; its product and unit cost are locked, and its quantity cannot be reduced below the received quantity.");
                     await LoadDropdowns();
                     return View("Form", model);
                 }

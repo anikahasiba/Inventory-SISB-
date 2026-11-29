@@ -1,4 +1,5 @@
 ﻿
+using Microsoft.AspNetCore.Authorization;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
@@ -8,6 +9,7 @@ using SISB.Web.UI.ViewModels;
 
 namespace SISB.Web.UI.Controllers.Admin
 {
+    [Authorize(Roles = "Owner,Manager,Sales Staff")]
     public class SalesController : Controller
     {
         private readonly ISaleFacade _saleFacade;

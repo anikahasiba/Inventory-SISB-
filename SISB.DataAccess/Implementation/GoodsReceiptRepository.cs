@@ -107,6 +107,16 @@ namespace SISB.DataAccess.Implementation
                 await _dbContext.SaveChangesAsync();
                 foreach (var movement in receiptMovements)
                     movement.ReferenceId = goodsReceipt.GoodsReceiptId;
+
+                _dbContext.AuditLogs.Add(new AuditLog
+                {
+                    UserId = goodsReceipt.ReceivedBy,
+                    Entity = "GoodsReceipt",
+                    Action = "Create",
+                    NewValue = $"GRN {goodsReceipt.GrnNumber}; GoodsReceiptId={goodsReceipt.GoodsReceiptId}; PO={purchaseOrder.PoNumber}; ReceivedValue={receiptValue:N2}",
+                    CreatedAt = DateTime.UtcNow
+                });
+
                 await _dbContext.SaveChangesAsync();
                 await transaction.CommitAsync();
             }

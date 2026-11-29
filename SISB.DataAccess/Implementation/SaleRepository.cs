@@ -128,6 +128,28 @@ namespace SISB.DataAccess.Implementation
                 await _dbContext.SaveChangesAsync();
                 foreach (var movement in saleMovements)
                     movement.ReferenceId = sale.SaleId;
+
+                _dbContext.AuditLogs.Add(new AuditLog
+                {
+                    UserId = sale.CreatedBy,
+                    Entity = "Sale",
+                    Action = "Create",
+                    NewValue = $"Invoice {sale.InvoiceNo}; SaleId={sale.SaleId}; Total={sale.Total:N2}; Paid={sale.PaidAmount:N2}; CustomerId={sale.CustomerId?.ToString() ?? "Walk-in"}",
+                    CreatedAt = DateTime.UtcNow
+                });
+
+                if (customer != null && sale.PaidAmount > 0)
+                {
+                    _dbContext.AuditLogs.Add(new AuditLog
+                    {
+                        UserId = sale.CreatedBy,
+                        Entity = "CustomerPayment",
+                        Action = "Create",
+                        NewValue = $"Initial receipt for invoice {sale.InvoiceNo}; Amount={sale.PaidAmount:N2}; Method={sale.PaymentMethod}",
+                        CreatedAt = DateTime.UtcNow
+                    });
+                }
+
                 await _dbContext.SaveChangesAsync();
                 await transaction.CommitAsync();
             }

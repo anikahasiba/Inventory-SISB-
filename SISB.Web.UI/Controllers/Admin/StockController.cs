@@ -252,6 +252,15 @@ namespace SISB.Web.UI.Controllers.Admin
             };
 
             _context.StockAdjustments.Add(adjustment);
+            _context.AuditLogs.Add(new AuditLog
+            {
+                UserId = CurrentUserId,
+                Entity = "StockAdjustment",
+                Action = "Create",
+                NewValue = $"ProductId={adjustment.ProductId}; Quantity={adjustment.Quantity}; Reason={adjustment.Reason}",
+                CreatedAt = DateTime.UtcNow
+            });
+
             await _context.SaveChangesAsync();
 
             TempData["Success"] =
@@ -449,6 +458,15 @@ namespace SISB.Web.UI.Controllers.Admin
                 CreatedAt = DateTime.UtcNow
             });
 
+            _context.AuditLogs.Add(new AuditLog
+            {
+                UserId = CurrentUserId,
+                Entity = "StockAdjustment",
+                Action = "Approve",
+                NewValue = $"StockAdjustmentId={adjustment.StockAdjustmentId}; ProductId={product.ProductId}; Quantity={adjustment.Quantity}; Reason={adjustment.Reason}",
+                CreatedAt = DateTime.UtcNow
+            });
+
             await _context.SaveChangesAsync();
             await transaction.CommitAsync();
 
@@ -480,6 +498,15 @@ namespace SISB.Web.UI.Controllers.Admin
             adjustment.Status = StockAdjustmentStatus.Rejected;
             adjustment.ApprovedBy = CurrentUserId;
             adjustment.ApprovedAt = DateTime.UtcNow;
+
+            _context.AuditLogs.Add(new AuditLog
+            {
+                UserId = CurrentUserId,
+                Entity = "StockAdjustment",
+                Action = "Reject",
+                NewValue = $"StockAdjustmentId={adjustment.StockAdjustmentId}; ProductId={adjustment.ProductId}; Quantity={adjustment.Quantity}; Reason={adjustment.Reason}",
+                CreatedAt = DateTime.UtcNow
+            });
 
             await _context.SaveChangesAsync();
 
@@ -659,6 +686,14 @@ namespace SISB.Web.UI.Controllers.Admin
                 return BadRequest("Only draft counts can be submitted.");
 
             count.Status = StockCountStatus.Submitted;
+            _context.AuditLogs.Add(new AuditLog
+            {
+                UserId = CurrentUserId,
+                Entity = "StockCount",
+                Action = "Submit",
+                NewValue = $"StockCountId={count.StockCountId}; CountNumber={count.CountNumber}; Items={count.Items.Count}",
+                CreatedAt = DateTime.UtcNow
+            });
 
             await _context.SaveChangesAsync();
 
@@ -725,6 +760,14 @@ namespace SISB.Web.UI.Controllers.Admin
             count.Status = StockCountStatus.Approved;
             count.ApprovedBy = CurrentUserId;
             count.ApprovedAt = DateTime.UtcNow;
+            _context.AuditLogs.Add(new AuditLog
+            {
+                UserId = CurrentUserId,
+                Entity = "StockCount",
+                Action = "Approve",
+                NewValue = $"StockCountId={count.StockCountId}; CountNumber={count.CountNumber}; ItemCount={count.Items.Count}",
+                CreatedAt = DateTime.UtcNow
+            });
 
             await _context.SaveChangesAsync();
             await transaction.CommitAsync();
@@ -757,6 +800,14 @@ namespace SISB.Web.UI.Controllers.Admin
             count.Status = StockCountStatus.Rejected;
             count.ApprovedBy = CurrentUserId;
             count.ApprovedAt = DateTime.UtcNow;
+            _context.AuditLogs.Add(new AuditLog
+            {
+                UserId = CurrentUserId,
+                Entity = "StockCount",
+                Action = "Reject",
+                NewValue = $"StockCountId={count.StockCountId}; CountNumber={count.CountNumber}",
+                CreatedAt = DateTime.UtcNow
+            });
 
             await _context.SaveChangesAsync();
 

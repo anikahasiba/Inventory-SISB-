@@ -51,6 +51,17 @@ namespace SISB.DataAccess.Implementation
 
                 await _dbContext.CustomerPayments.AddAsync(customerPayment);
                 await _dbContext.SaveChangesAsync();
+
+                _dbContext.AuditLogs.Add(new AuditLog
+                {
+                    UserId = customerPayment.ReceivedBy,
+                    Entity = "CustomerPayment",
+                    Action = "Create",
+                    NewValue = $"CustomerPaymentId={customerPayment.CustomerPaymentId}; CustomerId={customer.CustomerId}; Invoice={sale.InvoiceNo}; Amount={customerPayment.Amount:N2}; Method={customerPayment.PaymentMethod}",
+                    CreatedAt = DateTime.UtcNow
+                });
+
+                await _dbContext.SaveChangesAsync();
                 await transaction.CommitAsync();
             }
             catch

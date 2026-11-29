@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 ﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using SISB.Entities;
@@ -7,6 +8,8 @@ using System.Security.Claims;
 
 namespace SISB.Web.UI.Controllers.Admin
 {
+    [Authorize(Roles = "Owner,Manager")]
+
     public class PurchaseController : Controller
     {
         private readonly IPurchaseOrderFacade _purchaseFacade;

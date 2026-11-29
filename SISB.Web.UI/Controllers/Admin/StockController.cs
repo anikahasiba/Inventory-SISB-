@@ -88,7 +88,13 @@ namespace SISB.Web.UI.Controllers.Admin
             ViewBag.Search = search;
             ViewBag.Status = status;
             ViewBag.MovementType = movementType;
-            ViewBag.ActiveTab = activeTab == "ledger" ? "ledger" : "levels";
+            ViewBag.ActiveTab = activeTab switch
+            {
+                "ledger" => "ledger",
+                "adjustments" => "adjustments",
+                "counts" => "counts",
+                _ => "levels"
+            };
 
             var products = await productsQuery
                 .AsNoTracking()

@@ -91,11 +91,8 @@ namespace SISB.Facade.Implementation
             if (existing == null)
                 return false;
 
-            if (existing.StockCount != 0)
-                throw new InvalidOperationException(
-                    "Products with remaining stock cannot be deleted.");
-
-            // Products with transaction history are retained as inactive records.
+            // Keep the product and its stock balance for valuation and audit history.
+            // Inactive products are excluded from new sales and normal product selection.
             existing.IsActive = false;
             await _productRepository.UpdateAsync(existing);
             return true;

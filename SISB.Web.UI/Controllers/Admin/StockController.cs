@@ -358,7 +358,7 @@ namespace SISB.Web.UI.Controllers.Admin
                     "Quantity",
                     "The adjustment must keep stock between zero and the maximum supported quantity.");
 
-                await LoadProducts();
+                await LoadProducts(model.ProductId);
                 return View(model);
             }
 

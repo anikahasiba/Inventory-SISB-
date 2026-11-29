@@ -1,4 +1,3 @@
-using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 using SISB.DataAccess;
 
@@ -6,8 +5,6 @@ using SISB.DataAccess;
 
 namespace SISB.DataAccess.Migrations
 {
-    [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20261129130000_LinkReorderSuggestionToPurchaseOrder")]
     public partial class LinkReorderSuggestionToPurchaseOrder : Migration
     {
         protected override void Up(MigrationBuilder migrationBuilder)

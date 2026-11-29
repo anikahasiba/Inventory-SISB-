@@ -23,8 +23,7 @@ namespace SISB.Web.UI.Controllers.Admin
 
         private bool CanManage =>
             User.IsInRole("Owner") ||
-            User.IsInRole("Manager") ||
-            User.IsInRole("Admin");
+            User.IsInRole("Manager");
 
         // -------------------------------------------------
         // INDEX

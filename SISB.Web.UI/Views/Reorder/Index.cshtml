@@ -358,7 +358,7 @@
                                 </td>
 
                                 <td>
-                                    @item.GeneratedAt.ToLocalTime().ToString("dd MMM yyyy")
+                                    @item.GeneratedAt.AddHours(6).ToString("dd MMM yyyy")
                                 </td>
 
                                 <td>

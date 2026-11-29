@@ -9,7 +9,7 @@ using System.Security.Claims;
 namespace SISB.Web.UI.Controllers.Admin
 {
     //[Authorize]
-    [Authorize(Roles = "Owner,Manager,Storekeeper")]
+    [Authorize(Roles = "Owner,Manager,Storekeeper,Sales Staff")]
     public class StockController : Controller
     {
         private readonly ApplicationDbContext _context;
@@ -75,7 +75,16 @@ namespace SISB.Web.UI.Controllers.Admin
                 movementsQuery = movementsQuery.Where(m => m.Type == type);
             }
 
+            if (!string.IsNullOrWhiteSpace(search))
+                movementsQuery = movementsQuery.Where(m =>
+                    m.Product.Name.Contains(search) || m.Product.SKU.Contains(search));
+
+            ViewBag.Search = search;
+            ViewBag.Status = status;
+            ViewBag.MovementType = movementType;
+
             var products = await productsQuery
+                .AsNoTracking()
                 .OrderBy(p => p.Name)
                 .ToListAsync();
 
@@ -100,6 +109,7 @@ namespace SISB.Web.UI.Controllers.Admin
                 .ToListAsync();
 
             var allProducts = await _context.Products
+                .AsNoTracking()
                 .ToListAsync();
 
             var model = new StockIndexViewModel
@@ -148,6 +158,9 @@ namespace SISB.Web.UI.Controllers.Admin
         public async Task<IActionResult> CreateAdjustment(
             StockAdjustmentViewModel model)
         {
+            if (model.Direction != "Increase" && model.Direction != "Decrease")
+                ModelState.AddModelError(nameof(model.Direction), "Select Increase or Decrease.");
+
             if (!ModelState.IsValid)
             {
                 await LoadProducts();
@@ -466,6 +479,9 @@ namespace SISB.Web.UI.Controllers.Admin
             if (!CanManageCounts)
                 return Forbid();
 
+            if (model.Items == null || model.Items.Count == 0)
+                ModelState.AddModelError(nameof(model.Items), "Add at least one product to the count.");
+
             if (!ModelState.IsValid)
                 return View(model);
 
@@ -475,8 +491,13 @@ namespace SISB.Web.UI.Controllers.Admin
                 .Where(p => productIds.Contains(p.ProductId) && p.IsActive)
                 .ToListAsync();
 
-            if (products.Count != productIds.Distinct().Count())
-                return BadRequest("One or more products are invalid.");
+            if (products.Count != productIds.Distinct().Count() ||
+                productIds.Count != productIds.Distinct().Count())
+                return BadRequest("One or more products are invalid or duplicated.");
+
+            if (model.Items.Any(i => i.CountedQuantity < 0 ||
+                i.CountedQuantity != decimal.Truncate(i.CountedQuantity)))
+                return BadRequest("Counted quantities must be non-negative whole numbers.");
 
             var count = new StockCount
             {
@@ -561,14 +582,19 @@ namespace SISB.Web.UI.Controllers.Admin
             if (count.Status != StockCountStatus.Draft)
                 return BadRequest("Only draft counts can be edited.");
 
+            if (model.Items == null ||
+                model.Items.Count != count.Items.Count ||
+                model.Items.Select(i => i.ProductId).Distinct().Count() != model.Items.Count ||
+                model.Items.Any(i => !count.Items.Any(existing => existing.ProductId == i.ProductId)))
+                return BadRequest("The submitted stock-count lines do not match this count.");
+
+            if (model.Items.Any(i => i.CountedQuantity < 0 ||
+                i.CountedQuantity != decimal.Truncate(i.CountedQuantity)))
+                return BadRequest("Counted quantities must be non-negative whole numbers.");
+
             foreach (var item in model.Items)
             {
-                var existing = count.Items.FirstOrDefault(i =>
-                    i.ProductId == item.ProductId);
-
-                if (existing == null)
-                    continue;
-
+                var existing = count.Items.First(i => i.ProductId == item.ProductId);
                 existing.CountedQuantity = item.CountedQuantity;
             }
 
@@ -620,7 +646,7 @@ namespace SISB.Web.UI.Controllers.Admin
                 return Forbid();
 
             await using var transaction =
-                await _context.Database.BeginTransactionAsync();
+                await _context.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
 
             var count = await _context.StockCounts
                 .Include(c => c.Items)

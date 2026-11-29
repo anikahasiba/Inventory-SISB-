@@ -17,5 +17,6 @@ namespace SISB.Web.UI.ViewModels.Stock
 
         public bool CanApprove { get; set; }
         public bool CanManageCounts { get; set; }
+        public string CurrentUserId { get; set; } = string.Empty;
     }
 }

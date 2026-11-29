@@ -10,6 +10,7 @@ namespace SISB.Entities
 
         public int ProductId { get; set; }
         public int? SupplierId { get; set; }
+        public int? PurchaseOrderId { get; set; }
 
         [Column(TypeName = "decimal(18, 3)")]
         public decimal SuggestedQty { get; set; }
@@ -28,5 +29,7 @@ namespace SISB.Entities
 
         [ForeignKey(nameof(SupplierId))]
         public virtual Supplier? Supplier { get; set; }
+        [ForeignKey(nameof(PurchaseOrderId))]
+        public virtual PurchaseOrder? PurchaseOrder { get; set; }
     }
 }

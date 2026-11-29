@@ -23,6 +23,7 @@ namespace SISB.DataAccess.Implementation
                 .Include(po => po.GoodsReceipts)
                     .ThenInclude(gr => gr.Items)
                 .Include(po => po.Payments)
+                .Include(po => po.ReorderSuggestions)
                 .OrderByDescending(po => po.PurchaseOrderId)
                 .ToListAsync();
         }
@@ -35,6 +36,7 @@ namespace SISB.DataAccess.Implementation
                     .ThenInclude(i => i.Product)
                 .Include(po => po.GoodsReceipts)
                 .Include(po => po.Payments)
+                .Include(po => po.ReorderSuggestions)
                 .FirstOrDefaultAsync(po => po.PurchaseOrderId == id);
         }
 

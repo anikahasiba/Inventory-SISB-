@@ -12,8 +12,8 @@ using SISB.DataAccess;
 namespace SISB.DataAccess.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20261129130000_LinkReorderSuggestionToPurchaseOrder")]
-    partial class LinkReorderSuggestionToPurchaseOrder
+    [Migration("20261118091749_SeedCourses")]
+    partial class SeedCourses
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -870,9 +870,6 @@ namespace SISB.DataAccess.Migrations
                     b.Property<DateTime>("GeneratedAt")
                         .HasColumnType("datetime2");
 
-                    b.Property<int?>("PurchaseOrderId")
-                        .HasColumnType("int");
-
                     b.Property<int>("ProductId")
                         .HasColumnType("int");
 
@@ -894,8 +891,6 @@ namespace SISB.DataAccess.Migrations
                     b.HasIndex("ProductId");
 
                     b.HasIndex("SupplierId");
-
-                    b.HasIndex("PurchaseOrderId");
 
                     b.ToTable("ReorderSuggestions");
                 });
@@ -1674,16 +1669,9 @@ namespace SISB.DataAccess.Migrations
                         .HasForeignKey("SupplierId")
                         .OnDelete(DeleteBehavior.SetNull);
 
-                    b.HasOne("SISB.Entities.PurchaseOrder", "PurchaseOrder")
-                        .WithMany("ReorderSuggestions")
-                        .HasForeignKey("PurchaseOrderId")
-                        .OnDelete(DeleteBehavior.SetNull);
-
                     b.Navigation("Product");
 
                     b.Navigation("Supplier");
-
-                    b.Navigation("PurchaseOrder");
                 });
 
             modelBuilder.Entity("SISB.Entities.Sale", b =>

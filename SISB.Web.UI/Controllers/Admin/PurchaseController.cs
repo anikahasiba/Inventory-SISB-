@@ -505,10 +505,23 @@ namespace SISB.Web.UI.Controllers.Admin
                 return RedirectToAction(nameof(Index));
             }
 
+            // If this was generated from Smart Reorder, reopening the suggestion
+            // prevents a converted row from pointing to a deleted purchase order.
+            foreach (var suggestion in order.ReorderSuggestions.ToList())
+            {
+                suggestion.Status = ReorderSuggestionStatus.Open;
+                suggestion.PurchaseOrderId = null;
+                suggestion.PurchaseOrder = null;
+                order.ReorderSuggestions.Remove(suggestion);
+            }
+
+            if (order.ReorderSuggestions.Count == 0)
+                await _purchaseFacade.UpdatePurchaseOrderAsync(order);
+
             await _purchaseFacade.DeletePurchaseOrderAsync(id);
 
             TempData["Success"] =
-                "Purchase order deleted successfully.";
+                "Purchase order deleted successfully. Any linked reorder suggestion has been reopened.";
 
             return RedirectToAction(nameof(Index));
         }

@@ -357,6 +357,20 @@
             <i class="bi bi-check2-circle"></i> Adjustments
         </a>
 
+        @if (User.IsInRole("Owner"))
+        {
+            <div class="menu-title">SYSTEM</div>
+            <a asp-controller="User" asp-action="Index" class="@(currentController == "User" ? "active" : "")">
+                <i class="bi bi-person-gear"></i> User management
+            </a>
+            <a asp-controller="AuditLog" asp-action="Index" class="@(currentController == "AuditLog" ? "active" : "")">
+                <i class="bi bi-clock-history"></i> Audit log
+            </a>
+            <a asp-controller="Settings" asp-action="Index" class="@(currentController == "Settings" ? "active" : "")">
+                <i class="bi bi-gear"></i> Settings
+            </a>
+        }
+
         @if (User.IsInRole("Owner") || User.IsInRole("Manager"))
         {
             <div class="menu-title">ANALYTICS</div>

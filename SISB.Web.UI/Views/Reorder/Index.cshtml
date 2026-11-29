@@ -9,7 +9,7 @@
     bool canManage =
         User.IsInRole("Owner") ||
         User.IsInRole("Manager") ||
-        User.IsInRole("Admin");
+        false;
 }
 
 <link rel="stylesheet"
@@ -374,8 +374,15 @@
                                     else if (item.Status == ReorderSuggestionStatus.Converted)
                                     {
                                         <span class="badge bg-success">
-                                            Converted
+                                            Purchase order created
                                         </span>
+                                        @if (item.PurchaseOrder != null)
+                                        {
+                                            <a asp-controller="Purchase" asp-action="Details"
+                                               asp-route-id="@item.PurchaseOrder.PurchaseOrderId">
+                                                @item.PurchaseOrder.PoNumber
+                                            </a>
+                                        }
                                     }
                                     else
                                     {
@@ -399,25 +406,24 @@
                                                     <i class="bi bi-pencil"></i>
                                                 </a>
 
-                                                <form asp-action="UpdateStatus"
-                                                      method="post"
-                                                      onsubmit="return confirm('Mark this suggestion as converted?');">
-                                                    @Html.AntiForgeryToken()
-
-                                                    <input type="hidden"
-                                                           name="id"
-                                                           value="@item.ReorderSuggestionId" />
-
-                                                    <input type="hidden"
-                                                           name="status"
-                                                           value="@ReorderSuggestionStatus.Converted" />
-
-                                                    <button type="submit"
-                                                            class="btn btn-sm btn-outline-success"
-                                                            title="Mark converted">
-                                                        <i class="bi bi-check-lg"></i>
-                                                    </button>
-                                                </form>
+                                                @if (item.Supplier != null)
+                                                {
+                                                    <form asp-action="CreatePurchaseOrder"
+                                                          asp-route-id="@item.ReorderSuggestionId"
+                                                          method="post"
+                                                          onsubmit="return confirm('Create a draft purchase order for this suggested quantity?');">
+                                                        @Html.AntiForgeryToken()
+                                                        <button type="submit"
+                                                                class="btn btn-sm btn-outline-success"
+                                                                title="Create linked purchase order">
+                                                            <i class="bi bi-cart-plus"></i>
+                                                        </button>
+                                                    </form>
+                                                }
+                                                else
+                                                {
+                                                    <span class="text-muted small">Assign supplier to order</span>
+                                                }
 
                                                 <form asp-action="UpdateStatus"
                                                       method="post"

@@ -1,9 +1,12 @@
+using Microsoft.AspNetCore.Authorization;
 ﻿using Microsoft.AspNetCore.Mvc;
 using SISB.Entities;
 using SISB.Facade.Interface;
 
 namespace SISB.Web.UI.Controllers.Admin
 {
+    [Authorize(Roles = "Owner,Manager,Sales Staff")]
+
     public class CustomerController : Controller
     {
         private readonly ICustomerFacade _customerFacade;
@@ -80,6 +83,8 @@ namespace SISB.Web.UI.Controllers.Admin
         public async Task<IActionResult> Create(Customer customer)
         {
             ModelState.Remove(nameof(customer.DueBalance));
+            if (customer.CreditLimit < 0)
+                ModelState.AddModelError(nameof(customer.CreditLimit), "Credit limit cannot be negative.");
 
             if (!ModelState.IsValid)
                 return View(customer);

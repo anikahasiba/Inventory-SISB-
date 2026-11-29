@@ -168,7 +168,7 @@
 
                             var statusClass = sale.Status switch
                             {
-                                SaleStatus.Confirmed => "sa-paid",
+                                SaleStatus.Confirmed => due > 0 ? "sa-owing" : "sa-paid",
                                 SaleStatus.Draft => "sa-owing",
                                 SaleStatus.PartiallyReturned => "sa-ret",
                                 SaleStatus.Returned => "sa-ret",
@@ -289,7 +289,7 @@
 
         <p class="sa-foot">
             Confirmed invoices cannot be directly edited or deleted.
-            Use the sale return workflow to correct confirmed transactions.
+            Posted invoices are immutable. Use a recorded return or correction transaction rather than editing the original sale.
         </p>
 
     </section>

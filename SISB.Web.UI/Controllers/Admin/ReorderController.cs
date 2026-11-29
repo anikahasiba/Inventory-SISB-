@@ -9,7 +9,8 @@ using SISB.Web.UI.ViewModels.Reorder;
 
 namespace SISB.Web.UI.Controllers.Admin
 {
-    //[Authorize(Roles = "Owner,Manager")]    public class ReorderController : Controller
+    [Authorize(Roles = "Owner,Manager")]
+    public class ReorderController : Controller
     {
         private readonly ApplicationDbContext _context;
 
@@ -20,8 +21,7 @@ namespace SISB.Web.UI.Controllers.Admin
 
         private bool CanManage =>
             User.IsInRole("Owner") ||
-            User.IsInRole("Manager") ||
-            User.IsInRole("Admin");
+            User.IsInRole("Manager");
 
         // -------------------------------------------------
         // INDEX

@@ -20,7 +20,9 @@ namespace SISB.DataAccess.Implementation
         public async Task<List<AuditLog>> GetAllAsync()
         {
             return await _dbContext.AuditLogs
-                .OrderByDescending(x => x.AuditLogId)
+                .AsNoTracking()
+                .Include(x => x.User)
+                .OrderByDescending(x => x.CreatedAt)
                 .ToListAsync();
         }
 

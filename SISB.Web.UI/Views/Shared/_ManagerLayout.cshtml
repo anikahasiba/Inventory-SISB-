@@ -207,17 +207,17 @@
 
         <nav aria-label="Main menu">
             <div class="menu-title">MAIN MENU</div>
-            <a href="/MDashboard/Index" class="nav-item @(Is("Dashboard") ? "active" : "")" title="Dashboard" aria-current="@(Is("Dashboard") ? "page" : null)"><i class="bi bi-grid"></i> Dashboard</a>
+            <a href="/Dashboard/Index" class="nav-item @(Is("Dashboard") ? "active" : "")" title="Dashboard" aria-current="@(Is("Dashboard") ? "page" : null)"><i class="bi bi-grid"></i> Dashboard</a>
 
             <div class="menu-title">PRODUCTS</div>
-            <a href="/MProduct/Index" class="nav-item @(Is("Product") ? "active" : "")" title="Products" aria-current="@(Is("Product") ? "page" : null)"><i class="bi bi-box-seam"></i> Products</a>
+            <a href="/Product/Index" class="nav-item @(Is("Product") ? "active" : "")" title="Products" aria-current="@(Is("Product") ? "page" : null)"><i class="bi bi-box-seam"></i> Products</a>
 
             <div class="menu-title">PURCHASING</div>
-            <a href="/MPurchase/Index" class="nav-item @(Is("Purchase") && !IsAction("Receive") ? "active" : "")" title="Purchase Orders" aria-current="@(Is("Purchase") && !IsAction("Receive") ? "page" : null)"><i class="bi bi-cart-plus"></i> Purchase Orders</a>
-            <a href="/MReceive/Index" class="nav-item @(Is("Purchase") && IsAction("Receive") ? "active" : "")" title="Receive Goods" aria-current="@(Is("Purchase") && IsAction("Receive") ? "page" : null)"><i class="bi bi-box-arrow-in-down"></i> Receive Goods</a>
+            <a href="/Purchase/Index" class="nav-item @(Is("Purchase") ? "active" : "")" title="Purchase Orders" aria-current="@(Is("Purchase") && !IsAction("Receive") ? "page" : null)"><i class="bi bi-cart-plus"></i> Purchase Orders</a>
+            <a href="/MReceive/Index" class="nav-item @(Is("MReceive") ? "active" : "")" title="Receive Goods" aria-current="@(Is("Purchase") && IsAction("Receive") ? "page" : null)"><i class="bi bi-box-arrow-in-down"></i> Receive Goods</a>
 
             <div class="menu-title">STOCK</div>
-            <a href="/MAdjustment/Index" class="nav-item @(Is("Stock") ? "active" : "")" title="Adjustments and Counts" aria-current="@(Is("Stock") ? "page" : null)">
+            <a href="/Stock/Index#panel-adj" class="nav-item @(Is("Stock") ? "active" : "")" title="Adjustments and Counts" aria-current="@(Is("Stock") ? "page" : null)">
                 <i class="bi bi-clipboard-check"></i> Adjustments &amp; Counts
                 @if (pendingStock > 0)
                 {
@@ -226,9 +226,10 @@
             </a>
 
             <div class="menu-title">REPORTS &amp; AI</div>
-            <a href="/MReport/Index" class="nav-item @(Is("Report") ? "active" : "")" title="Reports" aria-current="@(Is("Report") ? "page" : null)"><i class="bi bi-bar-chart"></i> Reports</a>
-            <a href="/MForecast/Index" class="nav-item @(Is("Forecast") ? "active" : "")" title="Smart Reorder" aria-current="@(Is("Forecast") ? "page" : null)"><i class="bi bi-graph-up-arrow"></i> Smart Reorder</a>
-            <a href="/MAssistant/Index" class="nav-item @(Is("Assistant") ? "active" : "")" title="AI Assistant" aria-current="@(Is("Assistant") ? "page" : null)"><i class="bi bi-robot"></i> AI Assistant</a>
+            <a href="/Report/Index" class="nav-item @(Is("Report") ? "active" : "")" title="Reports" aria-current="@(Is("Report") ? "page" : null)"><i class="bi bi-bar-chart"></i> Reports</a>
+            <a href="/Forecast/Index" class="nav-item @(Is("Forecast") ? "active" : "")" title="Demand Forecasts" aria-current="@(Is("Forecast") ? "page" : null)"><i class="bi bi-graph-up-arrow"></i> Demand Forecasts</a>
+            <a href="/Reorder/Index" class="nav-item @(Is("Reorder") ? "active" : "")" title="Smart Reorder" aria-current="@(Is("Reorder") ? "page" : null)"><i class="bi bi-box-seam"></i> Smart Reorder</a>
+<!-- AI assistant UI is hidden until its backend integration is configured. -->
 
             @*
                 Not in the Manager row of SRS 2.3, so they are left out. Un-comment a line only if you decide to allow it:
@@ -257,7 +258,7 @@
                 }
             </div>
             <div class="profile">
-                <a class="bell" href="/Dashboard/Manager#md-approvals" aria-label="@(pending > 0 ? pending + " requests waiting for approval" : "No requests waiting")">
+                <a class="bell" href="/Stock/Index#panel-adj" aria-label="@(pending > 0 ? pending + " requests waiting for approval" : "No requests waiting")">
                     <i class="bi bi-bell"></i>
                     @if (pending > 0)
                     {
@@ -274,7 +275,7 @@
 
         @RenderBody()
 
-        <footer>© 2026 SmartStock. All Rights Reserved.</footer>
+        <footer>© @DateTime.Now.Year SmartStock. All Rights Reserved.</footer>
     </main>
 
     @await RenderSectionAsync("Scripts", required: false)

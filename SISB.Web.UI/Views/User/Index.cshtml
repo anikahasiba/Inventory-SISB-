@@ -80,7 +80,7 @@
                             <form asp-action="ChangeRole" method="post" class="d-flex gap-2 align-items-center">
                                 @Html.AntiForgeryToken()
                                 <input type="hidden" name="userId" value="@item.UserId" />
-                                <select name="role" class="form-select form-select-sm" aria-label="Role for @item.FullName">
+                                <select name="role" class="form-select form-select-sm" aria-label="Role for @item.FullName" required>
                                     @if (item.Role == "Unassigned")
                                     {
                                         <option value="" selected disabled>Select role</option>
@@ -101,7 +101,7 @@
                             else if (item.IsLocked)
                             {
                                 <span class="um-pill um-lockd">Locked</span>
-                                <small class="d-block">Until @(item.LockoutEnd?.ToLocalTime().ToString("dd MMM HH:mm") ?? "cleared")</small>
+                                <small class="d-block">Until @(item.LockoutEnd?.AddHours(6).ToString("dd MMM HH:mm") ?? "cleared")</small>
                             }
                             else
                             {

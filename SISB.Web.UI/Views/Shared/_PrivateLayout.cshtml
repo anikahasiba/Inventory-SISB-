@@ -297,7 +297,6 @@
     <!-- SIDEBAR -->
     @{
         var currentController = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
-        var currentAction = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
         var displayName = User.Identity?.Name ?? "Signed-in user";
         var initials = string.IsNullOrWhiteSpace(displayName) ? "U" : displayName.Trim().Substring(0, 1).ToUpperInvariant();
         var currentRole = new[] { "Owner", "Manager", "Sales Staff", "Storekeeper" }

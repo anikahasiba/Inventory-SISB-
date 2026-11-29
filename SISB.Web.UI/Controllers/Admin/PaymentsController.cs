@@ -54,9 +54,13 @@ namespace SISB.Web.UI.Controllers.Admin
         }
 
         [HttpGet]
-        public async Task<IActionResult> CreateCustomer()
+        public async Task<IActionResult> CreateCustomer(int? customerId, int? saleId)
         {
-            var model = new CustomerPaymentViewModel();
+            var model = new CustomerPaymentViewModel
+            {
+                CustomerId = customerId ?? 0,
+                SaleId = saleId
+            };
             await LoadCustomerOptions(model);
             return View(model);
         }

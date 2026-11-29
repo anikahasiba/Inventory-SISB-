@@ -1,12 +1,10 @@
-﻿using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using SISB.Entities;
 using SISB.Facade.Interface;
 
 namespace SISB.Web.UI.Controllers.Admin
 {
-    [Authorize(Roles = "Owner,Manager")]
     public class CategoryController : Controller
     {
         private readonly ICategoryFacade _categoryFacade;

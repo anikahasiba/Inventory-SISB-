@@ -1,5 +1,4 @@
 ﻿
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using SISB.DataAccess;
@@ -8,7 +7,6 @@ using SISB.Web.UI.ViewModels.Report;
 
 namespace SISB.Web.UI.Controllers.Admin
 {
-    [Authorize(Roles = "Owner,Manager")]
     public class ReportController : Controller
     {
         private readonly ApplicationDbContext _context;

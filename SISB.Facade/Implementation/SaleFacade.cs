@@ -7,12 +7,21 @@ namespace SISB.Facade.Implementation
     public class SaleFacade : ISaleFacade
     {
         private readonly ISaleRepository _saleRepository;
-        public SaleFacade(ISaleRepository saleRepository) => _saleRepository = saleRepository;
 
-        public Task<List<Sale>> GetSalesAsync() => _saleRepository.GetAllAsync();
-        public Task<Sale?> GetSaleByIdAsync(int id) => _saleRepository.GetByIdAsync(id);
-        public Task<List<Sale>> GetUnpaidSalesByCustomerIdAsync(int customerId) =>
-            _saleRepository.GetUnpaidByCustomerIdAsync(customerId);
+        public SaleFacade(ISaleRepository saleRepository)
+        {
+            _saleRepository = saleRepository;
+        }
+
+        public async Task<List<Sale>> GetSalesAsync()
+        {
+            return await _saleRepository.GetAllAsync();
+        }
+
+        public async Task<Sale?> GetSaleByIdAsync(int id)
+        {
+            return await _saleRepository.GetByIdAsync(id);
+        }
 
         public async Task AddSaleAsync(Sale sale)
         {
@@ -23,14 +32,21 @@ namespace SISB.Facade.Implementation
         public async Task<bool> UpdateSaleAsync(Sale sale)
         {
             ArgumentNullException.ThrowIfNull(sale);
-            if (await _saleRepository.GetByIdAsync(sale.SaleId) == null) return false;
+
+            var existing = await _saleRepository.GetByIdAsync(sale.SaleId);
+            if (existing == null)
+                return false;
+
             await _saleRepository.UpdateAsync(sale);
             return true;
         }
 
         public async Task<bool> DeleteSaleAsync(int id)
         {
-            if (await _saleRepository.GetByIdAsync(id) == null) return false;
+            var existing = await _saleRepository.GetByIdAsync(id);
+            if (existing == null)
+                return false;
+
             await _saleRepository.DeleteAsync(id);
             return true;
         }

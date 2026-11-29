@@ -9,7 +9,7 @@ using SISB.Web.UI.ViewModels.Reorder;
 
 namespace SISB.Web.UI.Controllers.Admin
 {
-    //[Authorize(Roles = "Owner,Manager")]
+    //[Authorize]
     public class ReorderController : Controller
     {
         private readonly ApplicationDbContext _context;

@@ -34,7 +34,8 @@ namespace SISB.Web.UI.Controllers.Admin
             string? status,
             int? supplierId)
         {
-            var orders = await _purchaseFacade.GetPurchaseOrdersAsync();
+            var allOrders = await _purchaseFacade.GetPurchaseOrdersAsync();
+            var orders = allOrders;
 
             if (!string.IsNullOrWhiteSpace(search))
             {
@@ -68,21 +69,21 @@ namespace SISB.Web.UI.Controllers.Admin
 
             var today = DateOnly.FromDateTime(DateTime.Today);
 
-            ViewBag.TotalOrders = orders.Count;
+            ViewBag.TotalOrders = allOrders.Count;
 
-            ViewBag.AwaitingAmount = orders
+            ViewBag.AwaitingAmount = allOrders
                 .Where(x => x.Status == PurchaseOrderStatus.Approved ||
                             x.Status == PurchaseOrderStatus.PartiallyReceived)
                 .Sum(x => x.TotalAmount);
 
-            ViewBag.LateOrders = orders.Count(x =>
+            ViewBag.LateOrders = allOrders.Count(x =>
                 (x.Status == PurchaseOrderStatus.Approved ||
                  x.Status == PurchaseOrderStatus.PartiallyReceived) &&
                 x.ExpectedDate.HasValue &&
                 x.ExpectedDate.Value < today);
 
             // This is the value of received goods, not the actual unpaid balance.
-            ViewBag.ReceivedOrderValue = orders
+            ViewBag.ReceivedOrderValue = allOrders
                 .Where(x => x.Status == PurchaseOrderStatus.Received ||
                             x.Status == PurchaseOrderStatus.PartiallyReceived)
                 .Sum(x => x.TotalAmount);
@@ -280,25 +281,15 @@ namespace SISB.Web.UI.Controllers.Admin
                 return View("Form", model);
             }
 
-            foreach (var newItem in items)
+            var update = new PurchaseOrder
             {
-                var oldItem = order.Items.FirstOrDefault(x =>
-                    x.PurchaseOrderItemId == newItem.PurchaseOrderItemId &&
-                    newItem.PurchaseOrderItemId > 0);
+                PurchaseOrderId = order.PurchaseOrderId,
+                SupplierId = model.SupplierId,
+                ExpectedDate = model.ExpectedDate,
+                Items = items
+            };
 
-                if (oldItem != null)
-                {
-                    newItem.QtyReceived = oldItem.QtyReceived;
-                }
-            }
-
-            order.SupplierId = model.SupplierId;
-            order.ExpectedDate = model.ExpectedDate;
-            order.TotalAmount = items.Sum(x =>
-                x.QtyOrdered * x.UnitCost);
-            order.Items = items;
-
-            await _purchaseFacade.UpdatePurchaseOrderAsync(order);
+            await _purchaseFacade.UpdatePurchaseOrderAsync(update);
 
             TempData["Success"] =
                 "Purchase order updated successfully.";
@@ -463,6 +454,12 @@ namespace SISB.Web.UI.Controllers.Admin
 
             foreach (var item in model.Items)
             {
+                if (item.QtyOrdered <= 0 || item.QtyOrdered != decimal.Truncate(item.QtyOrdered))
+                {
+                    ModelState.AddModelError(string.Empty, "Purchase quantity must be a positive whole number.");
+                    return null;
+                }
+
                 var product = await _productFacade
                     .GetProductByIdAsync(item.ProductId);
 
@@ -503,15 +500,10 @@ namespace SISB.Web.UI.Controllers.Admin
         // =========================================
         // GENERATE PURCHASE ORDER NUMBER
         // =========================================
-        private async Task<string> GeneratePoNumber()
+        private Task<string> GeneratePoNumber()
         {
-            var orders = await _purchaseFacade.GetPurchaseOrdersAsync();
-
-            var nextNumber = orders.Count == 0
-                ? 1
-                : orders.Max(x => x.PurchaseOrderId) + 1;
-
-            return $"PO-{DateTime.Today:yyyy}-{nextNumber:D4}";
+            var number = $"PO-{DateTime.UtcNow:yyyyMMddHHmmssfff}-{Guid.NewGuid().ToString("N")[..5].ToUpperInvariant()}";
+            return Task.FromResult(number);
         }
     }
 }

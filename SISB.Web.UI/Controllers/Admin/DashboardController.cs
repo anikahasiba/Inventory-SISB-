@@ -8,7 +8,7 @@ using SISB.Web.UI.ViewModels.Dashboard;
 
 namespace SISB.Web.UI.Controllers.Admin
 {
-    [Authorize(Roles = "Owner,Manager")]
+    [Authorize]
     public class DashboardController : Controller
     {
         private readonly ApplicationDbContext _context;

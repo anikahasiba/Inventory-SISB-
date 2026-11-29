@@ -1,10 +1,7 @@
+using System.Data;
+using Microsoft.EntityFrameworkCore;
 using SISB.DataAccess.Interface;
 using SISB.Entities;
-using System;
-using System.Collections.Generic;
-using System.Text;
-using Microsoft.EntityFrameworkCore;
-using System.Linq;
 
 namespace SISB.DataAccess.Implementation
 {
@@ -20,36 +17,79 @@ namespace SISB.DataAccess.Implementation
         public async Task<List<CustomerPayment>> GetAllAsync()
         {
             return await _dbContext.CustomerPayments
-                .OrderByDescending(x => x.CustomerPaymentId)
+                .AsNoTracking()
+                .Include(p => p.Customer)
+                .Include(p => p.Sale)
+                .Include(p => p.ReceivedByUser)
+                .OrderByDescending(p => p.PaymentDate)
                 .ToListAsync();
         }
 
         public async Task<CustomerPayment?> GetByIdAsync(int id)
         {
-            return await _dbContext.CustomerPayments.FindAsync(id);
+            return await _dbContext.CustomerPayments
+                .Include(p => p.Customer)
+                .Include(p => p.Sale)
+                .Include(p => p.ReceivedByUser)
+                .FirstOrDefaultAsync(p => p.CustomerPaymentId == id);
         }
 
         public async Task AddAsync(CustomerPayment customerPayment)
         {
-            await _dbContext.CustomerPayments.AddAsync(customerPayment);
-            await _dbContext.SaveChangesAsync();
+            ArgumentNullException.ThrowIfNull(customerPayment);
+            await using var transaction = await _dbContext.Database
+                .BeginTransactionAsync(IsolationLevel.Serializable);
+
+            try
+            {
+                if (customerPayment.Amount <= 0)
+                    throw new InvalidOperationException("Payment amount must be greater than zero.");
+                if (string.IsNullOrWhiteSpace(customerPayment.ReceivedBy))
+                    throw new InvalidOperationException("A signed-in user is required to record a payment.");
+
+                var customer = await _dbContext.Customers
+                    .FirstOrDefaultAsync(c => c.CustomerId == customerPayment.CustomerId);
+                if (customer == null)
+                    throw new InvalidOperationException("Customer not found.");
+
+                if (customerPayment.Amount > customer.DueBalance)
+                    throw new InvalidOperationException("Payment cannot exceed the customer's outstanding balance.");
+
+                Sale? sale = null;
+                if (customerPayment.SaleId.HasValue)
+                {
+                    sale = await _dbContext.Sales.FirstOrDefaultAsync(s =>
+                        s.SaleId == customerPayment.SaleId.Value);
+                    if (sale == null || sale.CustomerId != customer.CustomerId ||
+                        sale.Status != SaleStatus.Confirmed)
+                        throw new InvalidOperationException("The selected invoice does not belong to this customer.");
+
+                    if (sale.PaidAmount + customerPayment.Amount > sale.Total)
+                        throw new InvalidOperationException("Payment exceeds the invoice's outstanding amount.");
+
+                    sale.PaidAmount += customerPayment.Amount;
+                }
+
+                customer.DueBalance -= customerPayment.Amount;
+                customerPayment.PaymentDate = DateTime.UtcNow;
+
+                await _dbContext.CustomerPayments.AddAsync(customerPayment);
+                await _dbContext.SaveChangesAsync();
+                await transaction.CommitAsync();
+            }
+            catch
+            {
+                await transaction.RollbackAsync();
+                throw;
+            }
         }
 
-        public async Task UpdateAsync(CustomerPayment customerPayment)
-        {
-            _dbContext.CustomerPayments.Update(customerPayment);
-            await _dbContext.SaveChangesAsync();
-        }
+        // Payment records are immutable accounting entries. Correct mistakes with
+        // a reversing payment rather than modifying the original transaction.
+        public Task UpdateAsync(CustomerPayment customerPayment)
+            => throw new InvalidOperationException("Customer payments are immutable. Record a reversing payment to correct an entry.");
 
-        public async Task DeleteAsync(int id)
-        {
-            var customerPayment = await _dbContext.CustomerPayments.FindAsync(id);
-
-            if (customerPayment == null)
-                return;
-
-            _dbContext.CustomerPayments.Remove(customerPayment);
-            await _dbContext.SaveChangesAsync();
-        }
+        public Task DeleteAsync(int id)
+            => throw new InvalidOperationException("Customer payments cannot be deleted because they affect customer balances.");
     }
 }

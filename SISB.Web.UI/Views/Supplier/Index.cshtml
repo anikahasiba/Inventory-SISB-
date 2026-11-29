@@ -298,12 +298,26 @@
 
                                 <!-- ACTION -->
                                 <td class="sp-right">
-                                    <a asp-controller="Supplier"
-                                       asp-action="Edit"
-                                       asp-route-id="@supplier.SupplierId"
-                                       class="sp-edit-btn">
-                                        Edit
-                                    </a>
+                                    <div class="d-flex gap-2 justify-content-end">
+                                        <a asp-controller="Supplier"
+                                           asp-action="Edit"
+                                           asp-route-id="@supplier.SupplierId"
+                                           class="sp-edit-btn">
+                                            Edit
+                                        </a>
+                                        @if (supplier.IsActive)
+                                        {
+                                            <form asp-controller="Supplier"
+                                                  asp-action="Deactivate"
+                                                  asp-route-id="@supplier.SupplierId"
+                                                  method="post"
+                                                  class="d-inline"
+                                                  onsubmit="return confirm('Deactivate this supplier? Existing purchase and payment history will be preserved.');">
+                                                @Html.AntiForgeryToken()
+                                                <button type="submit" class="sp-edit-btn">Deactivate</button>
+                                            </form>
+                                        }
+                                    </div>
                                 </td>
 
                             </tr>

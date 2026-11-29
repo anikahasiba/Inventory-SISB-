@@ -4,6 +4,7 @@
 @{
     Layout = "_PrivateLayout";
     ViewData["Title"] = "Purchase Details";
+    var statusLabel = Model.Status == PurchaseOrderStatus.PartiallyReceived ? "Partially received" : Model.Status.ToString();
 }
 
 <link rel="stylesheet"
@@ -49,7 +50,7 @@
 
             <div>
                 <p class="pu-sub">Status</p>
-                <strong>@Model.Status</strong>
+                <strong>@statusLabel</strong>
             </div>
 
             <div>

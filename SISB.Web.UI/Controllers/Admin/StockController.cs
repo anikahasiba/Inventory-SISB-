@@ -39,9 +39,11 @@ namespace SISB.Web.UI.Controllers.Admin
         public async Task<IActionResult> Index(
             string? search,
             string? status,
-            string? movementType)
+            string? movementType,
+            string? activeTab = null)
         {
             var productsQuery = _context.Products
+                .Where(p => p.IsActive)
                 .Include(p => p.Category)
                 .AsQueryable();
 
@@ -82,6 +84,7 @@ namespace SISB.Web.UI.Controllers.Admin
             ViewBag.Search = search;
             ViewBag.Status = status;
             ViewBag.MovementType = movementType;
+            ViewBag.ActiveTab = activeTab == "ledger" ? "ledger" : "levels";
 
             var products = await productsQuery
                 .AsNoTracking()
@@ -110,6 +113,7 @@ namespace SISB.Web.UI.Controllers.Admin
 
             var allProducts = await _context.Products
                 .AsNoTracking()
+                .Where(p => p.IsActive)
                 .ToListAsync();
 
             var model = new StockIndexViewModel

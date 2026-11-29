@@ -26,7 +26,10 @@ namespace SISB.Web.UI.Controllers.Admin
             User.IsInRole("Owner") || User.IsInRole("Admin") ||
             User.IsInRole("Manager");
 
-        private bool CanManageCounts => CanApprove;
+        private bool CanManageCounts =>
+            User.IsInRole("Owner") ||
+            User.IsInRole("Manager") ||
+            User.IsInRole("Storekeeper");
 
         // ----------------------------------------------------
         // STOCK DASHBOARD
@@ -346,7 +349,7 @@ namespace SISB.Web.UI.Controllers.Admin
                 return Forbid();
 
             await using var transaction =
-                await _context.Database.BeginTransactionAsync();
+                await _context.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
 
             var adjustment = await _context.StockAdjustments
                 .FirstOrDefaultAsync(a => a.StockAdjustmentId == id);

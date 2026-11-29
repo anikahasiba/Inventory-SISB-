@@ -95,6 +95,13 @@ namespace SISB.Web.UI.Controllers.Admin
             if (string.IsNullOrWhiteSpace(userId) || !ManagedRoles.Contains(role))
                 return BadRequest();
 
+            var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (userId == currentUserId)
+            {
+                TempData["Error"] = "You cannot change your own role.";
+                return RedirectToAction(nameof(Index));
+            }
+
             var user = await _userManager.FindByIdAsync(userId);
             if (user == null)
                 return NotFound();
@@ -108,21 +115,30 @@ namespace SISB.Web.UI.Controllers.Admin
                 return RedirectToAction(nameof(Index));
             }
 
-            if (currentRoles.Count > 0)
+            // Add the new role first so a failed assignment never leaves the account roleless.
+            if (!currentRoles.Contains(role))
             {
-                var removed = await _userManager.RemoveFromRolesAsync(user, currentRoles);
-                if (!removed.Succeeded)
+                var added = await _userManager.AddToRoleAsync(user, role);
+                if (!added.Succeeded)
                 {
-                    TempData["Error"] = string.Join("; ", removed.Errors.Select(e => e.Description));
+                    TempData["Error"] = string.Join("; ", added.Errors.Select(e => e.Description));
                     return RedirectToAction(nameof(Index));
                 }
             }
 
-            var added = await _userManager.AddToRoleAsync(user, role);
-            if (!added.Succeeded)
+            var rolesToRemove = currentRoles.Where(existing => existing != role).ToList();
+            if (rolesToRemove.Count > 0)
             {
-                TempData["Error"] = string.Join("; ", added.Errors.Select(e => e.Description));
-                return RedirectToAction(nameof(Index));
+                var removed = await _userManager.RemoveFromRolesAsync(user, rolesToRemove);
+                if (!removed.Succeeded)
+                {
+                    // Roll back the newly added role if the old assignment could not be removed.
+                    if (!currentRoles.Contains(role))
+                        await _userManager.RemoveFromRoleAsync(user, role);
+
+                    TempData["Error"] = string.Join("; ", removed.Errors.Select(e => e.Description));
+                    return RedirectToAction(nameof(Index));
+                }
             }
 
             await _userManager.UpdateSecurityStampAsync(user);

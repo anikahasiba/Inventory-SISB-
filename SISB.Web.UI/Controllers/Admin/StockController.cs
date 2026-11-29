@@ -282,7 +282,7 @@ namespace SISB.Web.UI.Controllers.Admin
             if (adjustment.CreatedBy != CurrentUserId && !CanApprove)
                 return Forbid();
 
-            await LoadProducts();
+            await LoadProducts(adjustment.ProductId);
 
             return View(new StockAdjustmentViewModel
             {
@@ -419,6 +419,9 @@ namespace SISB.Web.UI.Controllers.Admin
             if (adjustment.Status != StockAdjustmentStatus.Pending)
                 return BadRequest("This adjustment has already been processed.");
 
+            if (adjustment.CreatedBy == CurrentUserId)
+                return Forbid();
+
             var product = await _context.Products
                 .FirstOrDefaultAsync(p => p.ProductId == adjustment.ProductId);
 
@@ -477,6 +480,9 @@ namespace SISB.Web.UI.Controllers.Admin
 
             if (adjustment.Status != StockAdjustmentStatus.Pending)
                 return BadRequest("This adjustment has already been processed.");
+
+            if (adjustment.CreatedBy == CurrentUserId)
+                return Forbid();
 
             adjustment.Status = StockAdjustmentStatus.Rejected;
             adjustment.ApprovedBy = CurrentUserId;

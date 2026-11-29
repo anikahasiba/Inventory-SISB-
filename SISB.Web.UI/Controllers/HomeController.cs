@@ -1,10 +1,12 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 using SISB.Web.UI.Models;
 using System.Diagnostics;
 
 namespace SISB.Web.UI.Controllers
 {
+    [AllowAnonymous]
     [AllowAnonymous]
     public class HomeController : Controller
     {

@@ -1,6 +1,24 @@
-﻿@{
+@{
+    Layout = "~/Views/Shared/_GuestLayout.cshtml";
     ViewData["Title"] = "Privacy Policy";
 }
-<h1>@ViewData["Title"]</h1>
 
-<p>Use this page to detail your site's privacy policy.</p>
+<main class="container py-5" style="max-width: 860px;">
+    <p class="text-uppercase small fw-semibold text-success mb-2">SISB</p>
+    <h1 class="fw-bold mb-3">Privacy information</h1>
+    <p class="text-secondary">This page describes how the Smart Inventory Management System handles account and business information.</p>
+
+    <section class="mt-4">
+        <h2 class="h5">Account information</h2>
+        <p>Account names, email addresses, roles and sign-in security information are used to identify staff and enforce workspace permissions.</p>
+    </section>
+    <section class="mt-4">
+        <h2 class="h5">Business records</h2>
+        <p>Products, stock movements, purchases, sales, customer balances and supplier balances are used to operate the inventory system and maintain transaction history.</p>
+    </section>
+    <section class="mt-4">
+        <h2 class="h5">Access and retention</h2>
+        <p>Access is restricted by role. Transaction history is retained to support operational review and accounting reconciliation.</p>
+    </section>
+    <a asp-controller="Home" asp-action="Index" class="btn btn-outline-secondary mt-3">Back to home</a>
+</main>

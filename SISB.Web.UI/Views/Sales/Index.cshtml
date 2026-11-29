@@ -6,16 +6,10 @@
     ViewData["Title"] = "Sales";
 
     var sales = Model ?? new List<Sale>();
-    var today = DateTime.Today;
-
-    var todaySales = sales
-        .Where(s => s.SaleDate.Date == today &&
-                    s.Status != SaleStatus.Voided)
-        .ToList();
-
-    var todayTotal = todaySales.Sum(s => s.Total);
-    var todayPaid = todaySales.Sum(s => s.PaidAmount);
-    var todayDue = todaySales.Sum(s => s.Total - s.PaidAmount);
+    var todayTotal = Convert.ToDecimal(ViewBag.TodayTotal ?? 0m);
+    var todayPaid = Convert.ToDecimal(ViewBag.TodayPaid ?? 0m);
+    var todayDue = Convert.ToDecimal(ViewBag.TodayDue ?? 0m);
+    var todayInvoices = Convert.ToInt32(ViewBag.TodayInvoices ?? 0);
 }
 
 <link rel="stylesheet"
@@ -63,7 +57,7 @@
         <div class="sa-card sa-stat">
             <span>Today's Sales</span>
             <strong>৳@todayTotal.ToString("N2")</strong>
-            <em>@todaySales.Count invoices today</em>
+            <em>@todayInvoices invoices today</em>
         </div>
 
         <div class="sa-card sa-stat">
@@ -185,16 +179,16 @@
                             <tr class="sale-row"
                                 data-payment="@sale.PaymentMethod"
                                 data-status="@sale.Status"
-                                data-date="@sale.SaleDate.ToString("yyyy-MM-dd")">
+                                data-date="@sale.SaleDate.AddHours(6).ToString("yyyy-MM-dd")">
 
                                 <td class="sa-inv">
                                     @sale.InvoiceNo
                                 </td>
 
                                 <td class="sa-when">
-                                    @sale.SaleDate.ToString("dd MMM yyyy")
+                                    @sale.SaleDate.AddHours(6).ToString("dd MMM yyyy")
                                     <small>
-                                        @sale.SaleDate.ToString("hh:mm tt")
+                                        @sale.SaleDate.AddHours(6).ToString("hh:mm tt")
                                     </small>
                                 </td>
 
@@ -256,30 +250,7 @@
                                             View
                                         </a>
 
-                                        @if (sale.Status == SaleStatus.Draft)
-                                        {
-                                            <a asp-controller="Sales"
-                                               asp-action="Edit"
-                                               asp-route-id="@sale.SaleId"
-                                               class="sa-link">
-                                                Edit
-                                            </a>
-
-                                            <form asp-controller="Sales"
-                                                  asp-action="Delete"
-                                                  asp-route-id="@sale.SaleId"
-                                                  method="post"
-                                                  class="d-inline"
-                                                  onsubmit="return confirm('Delete this draft sale?');">
-
-                                                @Html.AntiForgeryToken()
-
-                                                <button type="submit"
-                                                        class="sa-link sa-danger">
-                                                    Delete
-                                                </button>
-                                            </form>
-                                        }
+                                        @* Sales are posted immediately; posted invoices are immutable. *@
 
                                     </div>
                                 </td>

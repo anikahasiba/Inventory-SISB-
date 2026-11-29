@@ -28,7 +28,8 @@ namespace SISB.Web.UI.Controllers
         [HttpGet]
         public async Task<IActionResult> Index(string? search, int? categoryId, bool showInactive = false)
         {
-            var products = await _productFacade.GetProductsAsync();
+            var allProducts = await _productFacade.GetProductsAsync();
+            var products = allProducts.ToList();
 
             if (!showInactive)
                 products = products.Where(p => p.IsActive).ToList();
@@ -59,8 +60,8 @@ namespace SISB.Web.UI.Controllers
             ViewBag.Search = search;
             ViewBag.CategoryId = categoryId;
             ViewBag.ShowInactive = showInactive;
-            ViewBag.ActiveProductCount = products.Count(p => p.IsActive);
-            ViewBag.NeedAttentions = products.Count(p =>
+            ViewBag.ActiveProductCount = allProducts.Count(p => p.IsActive);
+            ViewBag.NeedAttentions = allProducts.Count(p =>
                 p.IsActive && p.StockCount <= p.ReorderLevel);
             ViewBag.Categories = new SelectList(categories, "CategoryId", "Name", categoryId);
 

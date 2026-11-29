@@ -38,6 +38,7 @@ namespace SISB.Web.UI.Controllers.Admin
             var query = _context.ReorderSuggestions
                 .Include(r => r.Product)
                 .Include(r => r.Supplier)
+                .Include(r => r.PurchaseOrder)
                 .AsQueryable();
 
             if (!string.IsNullOrWhiteSpace(search))
@@ -319,22 +320,105 @@ namespace SISB.Web.UI.Controllers.Admin
                 return RedirectToAction(nameof(Index));
             }
 
-            if (status != ReorderSuggestionStatus.Dismissed &&
-                status != ReorderSuggestionStatus.Converted)
-            {
-                return BadRequest("Invalid status.");
-            }
+            if (status != ReorderSuggestionStatus.Dismissed)
+                return BadRequest("Create a purchase order to convert a reorder suggestion.");
 
             suggestion.Status = status;
 
             await _context.SaveChangesAsync();
 
-            TempData["Success"] =
-                status == ReorderSuggestionStatus.Converted
-                    ? "Suggestion marked as converted."
-                    : "Suggestion dismissed successfully.";
+            TempData["Success"] = "Reorder suggestion dismissed successfully.";
 
             return RedirectToAction(nameof(Index));
+        }
+
+        // -------------------------------------------------
+        // CREATE A LINKED PURCHASE ORDER FROM A REORDER SUGGESTION
+        // -------------------------------------------------
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> CreatePurchaseOrder(int id)
+        {
+            if (!CanManage)
+                return Forbid();
+
+            var userId = User.FindFirstValue(System.Security.Claims.ClaimTypes.NameIdentifier);
+            if (string.IsNullOrWhiteSpace(userId))
+                return Unauthorized();
+
+            await using var transaction = await _context.Database
+                .BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+
+            var suggestion = await _context.ReorderSuggestions
+                .Include(r => r.Product)
+                .Include(r => r.Supplier)
+                .Include(r => r.PurchaseOrder)
+                .FirstOrDefaultAsync(r => r.ReorderSuggestionId == id);
+
+            if (suggestion == null)
+                return NotFound();
+
+            if (suggestion.Status != ReorderSuggestionStatus.Open)
+            {
+                TempData["Error"] = "Only open reorder suggestions can create a purchase order.";
+                return RedirectToAction(nameof(Index));
+            }
+
+            if (suggestion.Supplier == null || !suggestion.Supplier.IsActive)
+            {
+                TempData["Error"] = "Assign an active supplier before creating a purchase order.";
+                return RedirectToAction(nameof(Edit), new { id });
+            }
+
+            if (!suggestion.Product.IsActive || suggestion.SuggestedQty <= 0)
+            {
+                TempData["Error"] = "The suggested product or quantity is no longer valid.";
+                return RedirectToAction(nameof(Index));
+            }
+
+            var quantity = decimal.Ceiling(suggestion.SuggestedQty);
+            var unitCost = suggestion.Product.PurchasePrice > 0
+                ? suggestion.Product.PurchasePrice
+                : suggestion.Product.WAC;
+
+            if (unitCost <= 0)
+            {
+                TempData["Error"] = "Set a valid purchase price for this product before creating its order.";
+                return RedirectToAction(nameof(Index));
+            }
+
+            var purchaseOrder = new PurchaseOrder
+            {
+                PoNumber = $"PO-AI-{DateTime.UtcNow:yyyyMMdd}-{Guid.NewGuid():N}"[..35],
+                SupplierId = suggestion.SupplierId.Value,
+                CreatedBy = userId,
+                OrderDate = DateTime.UtcNow,
+                ExpectedDate = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(
+                    Math.Max(0, suggestion.Supplier.LeadTimeDays))),
+                Status = PurchaseOrderStatus.Draft,
+                Items = new List<PurchaseOrderItem>
+                {
+                    new()
+                    {
+                        ProductId = suggestion.ProductId,
+                        QtyOrdered = quantity,
+                        QtyReceived = 0,
+                        UnitCost = unitCost
+                    }
+                }
+            };
+
+            purchaseOrder.TotalAmount = quantity * unitCost;
+            _context.PurchaseOrders.Add(purchaseOrder);
+            suggestion.Status = ReorderSuggestionStatus.Converted;
+            suggestion.PurchaseOrder = purchaseOrder;
+
+            await _context.SaveChangesAsync();
+            await transaction.CommitAsync();
+
+            TempData["Success"] = $"Draft purchase order {purchaseOrder.PoNumber} created from this suggestion.";
+            return RedirectToAction("Details", "Purchase", new { id = purchaseOrder.PurchaseOrderId });
         }
 
         // -------------------------------------------------

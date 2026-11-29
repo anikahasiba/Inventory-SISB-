@@ -7,6 +7,8 @@
     var selectedStatus = ViewBag.Status as string ?? "";
     var selectedMovement = ViewBag.MovementType as string ?? "";
     var search = ViewBag.Search as string ?? "";
+    var adjustmentSearch = ViewBag.AdjustmentSearch as string ?? "";
+    var adjustmentStatus = ViewBag.AdjustmentStatus as string ?? "";
 }
 
 <link rel="stylesheet" href="~/css/Admin/Stock.css" asp-append-version="true" />
@@ -196,25 +198,78 @@
     </section>
 
     <section role="tabpanel" id="panel-adj" aria-labelledby="tab-adj" hidden>
-        <section class="st-card">
+        <div class="st-card">
+            <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
+                <div>
+                    <h3>Stock adjustment requests</h3>
+                    <p class="st-sub mb-0">Requests do not change on-hand stock until an authorized reviewer approves them.</p>
+                </div>
+                <a asp-action="CreateAdjustment" class="st-btn">New adjustment</a>
+            </div>
+
+            <form asp-controller="Stock" asp-action="Index" method="get" class="st-adjustment-filters" role="search">
+                <input type="hidden" name="activeTab" value="adjustments" />
+                <label class="st-field">
+                    Search requests
+                    <input type="search" name="adjustmentSearch" value="@adjustmentSearch" placeholder="Product, SKU or reason" />
+                </label>
+                <label class="st-field">
+                    Status
+                    <select name="adjustmentStatus">
+                        <option value="">All statuses</option>
+                        @foreach (StockAdjustmentStatus status in Enum.GetValues(typeof(StockAdjustmentStatus)))
+                        {
+                            <option value="@status" selected="@(adjustmentStatus == status.ToString())">@status</option>
+                        }
+                    </select>
+                </label>
+                <button type="submit" class="st-btn">Filter</button>
+                <a asp-controller="Stock" asp-action="Index" asp-route-activeTab="adjustments" class="st-btn st-btn-ghost">Clear</a>
+            </form>
+
+            <div class="st-adjustment-guide">
+                <span><b>Pending</b> Awaiting review</span>
+                <span><b>Approved</b> Stock has been updated</span>
+                <span><b>Rejected</b> No stock change was made</span>
+            </div>
+
             <div class="st-wrap">
                 <table class="st-table">
                     <thead>
-                        <tr><th>Date</th><th>Product</th><th>Reason</th><th class="st-num">Quantity</th><th>Requested by</th><th>Approved by</th><th>Status</th><th>Actions</th></tr>
+                        <tr>
+                            <th>Requested</th>
+                            <th>Product</th>
+                            <th>Reason</th>
+                            <th class="st-num">Quantity change</th>
+                            <th>Requested by</th>
+                            <th>Reviewed by</th>
+                            <th>Status</th>
+                            <th class="st-actions-head">Actions</th>
+                        </tr>
                     </thead>
                     <tbody>
                     @if (Model.Adjustments.Count == 0)
                     {
-                        <tr><td colspan="8" class="text-center py-4">No stock adjustments recorded.</td></tr>
+                        <tr><td colspan="8" class="text-center py-4">No stock adjustment requests match these filters.</td></tr>
                     }
                     @foreach (var adjustment in Model.Adjustments)
                     {
+                        var isPending = adjustment.Status == StockAdjustmentStatus.Pending;
+                        var isOwnerRequest = adjustment.CreatedBy == Model.CurrentUserId;
+                        var canManageRequest = Model.CanApprove || isOwnerRequest;
+                        var canReviewRequest = Model.CanApprove && !isOwnerRequest;
                         <tr>
-                            <td>@adjustment.CreatedAt.AddHours(6).ToString("dd MMM yyyy")</td>
-                            <td class="st-strong">@adjustment.Product?.Name</td>
-                            <td>@adjustment.Reason</td>
+                            <td class="st-when">
+                                @adjustment.CreatedAt.AddHours(6).ToString("dd MMM yyyy")
+                                <small>@adjustment.CreatedAt.AddHours(6).ToString("hh:mm tt")</small>
+                            </td>
+                            <td class="st-strong">
+                                @adjustment.Product?.Name
+                                <small class="d-block text-secondary">@adjustment.Product?.SKU</small>
+                            </td>
+                            <td class="st-reason">@adjustment.Reason</td>
                             <td class="st-num">
-                                @if (adjustment.Quantity >= 0)
+                                @if (adjustment.Quantity > 0)
                                 {
                                     <span class="st-qty-in">+@adjustment.Quantity.ToString("0.###")</span>
                                 }
@@ -222,29 +277,43 @@
                                 {
                                     <span class="st-qty-out">@adjustment.Quantity.ToString("0.###")</span>
                                 }
+                                <small class="d-block text-secondary">@(adjustment.Product?.Unit ?? "")</small>
                             </td>
                             <td>@(adjustment.CreatedByUser?.FullName ?? adjustment.CreatedByUser?.UserName ?? "Unknown")</td>
                             <td>@(adjustment.ApprovedByUser?.FullName ?? adjustment.ApprovedByUser?.UserName ?? "—")</td>
-                            <td><span class="st-pill @(adjustment.Status == StockAdjustmentStatus.Pending ? "st-warn" : adjustment.Status == StockAdjustmentStatus.Approved ? "st-ok" : "st-grey")">@adjustment.Status</span></td>
                             <td>
-                                @if (adjustment.Status == StockAdjustmentStatus.Pending && Model.CanApprove)
+                                <span class="st-pill @(adjustment.Status == StockAdjustmentStatus.Pending ? "st-warn" : adjustment.Status == StockAdjustmentStatus.Approved || adjustment.Status == StockAdjustmentStatus.Posted ? "st-ok" : "st-grey")">
+                                    @adjustment.Status
+                                </span>
+                            </td>
+                            <td>
+                                @if (isPending && canManageRequest)
                                 {
-                                    <div class="st-actions">
-                                        <form asp-action="ApproveAdjustment" method="post" class="d-inline">
+                                    <div class="st-adjustment-actions">
+                                        <a asp-action="EditAdjustment" asp-route-id="@adjustment.StockAdjustmentId" class="st-link">Edit</a>
+                                        <form asp-action="DeleteAdjustment" method="post" class="d-inline" onsubmit="return confirm('Delete this pending adjustment request?');">
                                             @Html.AntiForgeryToken()
                                             <input type="hidden" name="id" value="@adjustment.StockAdjustmentId" />
-                                            <button type="submit" class="st-link">Approve</button>
+                                            <button type="submit" class="st-link st-danger">Delete</button>
                                         </form>
-                                        <form asp-action="RejectAdjustment" method="post" class="d-inline">
-                                            @Html.AntiForgeryToken()
-                                            <input type="hidden" name="id" value="@adjustment.StockAdjustmentId" />
-                                            <button type="submit" class="st-link st-danger">Reject</button>
-                                        </form>
+                                        @if (canReviewRequest)
+                                        {
+                                            <form asp-action="ApproveAdjustment" method="post" class="d-inline" onsubmit="return confirm('Approve this request and apply the stock change?');">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="id" value="@adjustment.StockAdjustmentId" />
+                                                <button type="submit" class="st-link">Approve</button>
+                                            </form>
+                                            <form asp-action="RejectAdjustment" method="post" class="d-inline" onsubmit="return confirm('Reject this request? Stock will not change.');">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="id" value="@adjustment.StockAdjustmentId" />
+                                                <button type="submit" class="st-link st-danger">Reject</button>
+                                            </form>
+                                        }
                                     </div>
                                 }
-                                else if (adjustment.Status == StockAdjustmentStatus.Pending)
+                                else if (isPending && Model.CanApprove && isOwnerRequest)
                                 {
-                                    <a asp-action="EditAdjustment" asp-route-id="@adjustment.StockAdjustmentId" class="st-link">Edit</a>
+                                    <span class="text-secondary small">Awaiting another reviewer</span>
                                 }
                                 else
                                 {
@@ -256,7 +325,8 @@
                     </tbody>
                 </table>
             </div>
-        </section>
+            <p class="st-foot">A requester can edit or delete their own pending request. An Owner or Manager can manage another user's request, but cannot approve their own submission. Approved and rejected requests remain as audit history.</p>
+        </div>
     </section>
 
     <section role="tabpanel" id="panel-counts" aria-labelledby="tab-counts" hidden>
@@ -339,7 +409,9 @@
         }
         var requestedTab = '@(ViewBag.ActiveTab ?? "levels")';
         var requested = tabs.find(function (tab) {
-            return requestedTab === "ledger" && tab.id === "tab-ledger";
+            return (requestedTab === "ledger" && tab.id === "tab-ledger") ||
+                   (requestedTab === "adjustments" && tab.id === "tab-adj") ||
+                   (requestedTab === "counts" && tab.id === "tab-counts");
         });
         if (requested) select(requested);
 

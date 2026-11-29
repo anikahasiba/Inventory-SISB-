@@ -1,0 +1,91 @@
+@model List<SISB.Entities.StockAdjustment>
+@using SISB.Entities
+@using System.Security.Claims
+@{
+    Layout = User.IsInRole("Manager") ? "_ManagerLayout" : "_PrivateLayout";
+    ViewData["Title"] = "Stock Adjustment Approval";
+    var canApprove = (bool)(ViewBag.CanApprove ?? false);
+    var search = ViewBag.Search as string ?? string.Empty;
+    var selectedStatus = ViewBag.Status as string ?? string.Empty;
+    var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+}
+<link rel="stylesheet" href="~/css/Admin/Adjustments.css" asp-append-version="true" />
+<div class="adj-page">
+    <header class="adj-heading">
+        <div><span class="adj-eyebrow">INVENTORY MANAGEMENT</span><h1>Adjustment approval</h1><p>Review stock correction requests and maintain a complete adjustment history.</p></div>
+        <a asp-controller="Stock" asp-action="CreateAdjustment" class="adj-primary"><i class="bi bi-plus-lg"></i> New adjustment</a>
+    </header>
+    @if (TempData["Success"] is string successMessage) { <div class="adj-alert adj-success"><i class="bi bi-check-circle"></i> @successMessage</div> }
+    @if (TempData["Error"] is string errorMessage) { <div class="adj-alert adj-error"><i class="bi bi-exclamation-circle"></i> @errorMessage</div> }
+    <section class="adj-stats" aria-label="Adjustment summary">
+        <article class="adj-stat"><span>Total requests</span><strong>@ViewBag.TotalCount</strong><small>All recorded requests</small></article>
+        <article class="adj-stat adj-stat-pending"><span>Pending</span><strong>@ViewBag.PendingCount</strong><small>Waiting for review</small></article>
+        <article class="adj-stat adj-stat-approved"><span>Approved</span><strong>@ViewBag.ApprovedCount</strong><small>Stock has been updated</small></article>
+        <article class="adj-stat adj-stat-rejected"><span>Rejected</span><strong>@ViewBag.RejectedCount</strong><small>Stock remains unchanged</small></article>
+    </section>
+    <section class="adj-panel">
+        <div class="adj-panel-head">
+            <div><h2>Adjustment requests</h2><p>Only pending requests can be edited or deleted. Approval changes stock.</p></div>
+            <form method="get" asp-controller="Stock" asp-action="Adjustments" class="adj-filters">
+                <label class="adj-search"><i class="bi bi-search" aria-hidden="true"></i><input type="search" name="search" value="@search" placeholder="Search product, SKU or reason" /></label>
+                <select name="status" aria-label="Filter by status">
+                    <option value="">All statuses</option>
+                    @foreach (var statusOption in new[] { "Pending", "Approved", "Rejected" })
+                    {
+                        if (selectedStatus == statusOption) { <option value="@statusOption" selected>@statusOption</option> }
+                        else { <option value="@statusOption">@statusOption</option> }
+                    }
+                </select>
+                <button type="submit" class="adj-filter-btn">Filter</button>
+                <a asp-controller="Stock" asp-action="Adjustments" class="adj-reset">Reset</a>
+            </form>
+        </div>
+        <div class="adj-table-wrap">
+            <table class="adj-table">
+                <thead><tr><th>Reference</th><th>Product</th><th>Reason</th><th>Quantity change</th><th>Requested by</th><th>Requested on</th><th>Status / reviewer</th><th>Actions</th></tr></thead>
+                <tbody>
+                @if (Model == null || Model.Count == 0)
+                {
+                    <tr><td colspan="8"><div class="adj-empty"><i class="bi bi-inbox"></i><strong>No adjustment requests found</strong><span>Change the filters or submit a new adjustment.</span></div></td></tr>
+                }
+                else
+                {
+                    @foreach (var item in Model)
+                    {
+                        var isIncrease = item.Quantity >= 0;
+                        var canManageThisRequest = item.CreatedBy == currentUserId || canApprove;
+                        <tr>
+                            <td><strong class="adj-reference">ADJ-@item.StockAdjustmentId.ToString("D5")</strong><small class="adj-subline">Request #@item.StockAdjustmentId</small></td>
+                            <td><strong>@item.Product?.Name</strong><small class="adj-subline">SKU: @item.Product?.SKU</small></td>
+                            <td class="adj-reason">@item.Reason</td>
+                            <td><span class="@(isIncrease ? "adj-qty-in" : "adj-qty-out")">@(isIncrease ? "+" : "−")@Math.Abs(item.Quantity).ToString("0.###")</span><small class="adj-subline">@item.Product?.Unit</small></td>
+                            <td><strong>@(item.CreatedByUser?.FullName ?? "Unknown")</strong></td>
+                            <td><strong>@item.CreatedAt.ToLocalTime().ToString("dd MMM yyyy")</strong><small class="adj-subline">@item.CreatedAt.ToLocalTime().ToString("hh:mm tt")</small></td>
+                            <td><span class="adj-status adj-status-@item.Status.ToString().ToLowerInvariant()">@item.Status</span>
+                                @if (item.ApprovedAt.HasValue) { <small class="adj-subline">Reviewed @item.ApprovedAt.Value.ToLocalTime().ToString("dd MMM yyyy")</small><small class="adj-subline">By @(item.ApprovedByUser?.FullName ?? "Unknown")</small> }
+                            </td>
+                            <td><div class="adj-row-actions">
+                                @if (item.Status == StockAdjustmentStatus.Pending)
+                                {
+                                    @if (canApprove)
+                                    {
+                                        <form asp-action="ApproveAdjustment" method="post" onsubmit="return confirm('Approve this adjustment and update stock?');">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@item.StockAdjustmentId" /><button type="submit" class="adj-action adj-approve"><i class="bi bi-check2"></i> Approve</button></form>
+                                        <form asp-action="RejectAdjustment" method="post" onsubmit="return confirm('Reject this adjustment request?');">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@item.StockAdjustmentId" /><button type="submit" class="adj-action adj-reject"><i class="bi bi-x-lg"></i> Reject</button></form>
+                                    }
+                                    @if (canManageThisRequest)
+                                    {
+                                        <a asp-action="EditAdjustment" asp-route-id="@item.StockAdjustmentId" class="adj-icon-action" title="Edit request" aria-label="Edit request"><i class="bi bi-pencil"></i></a>
+                                        <form asp-action="DeleteAdjustment" method="post" onsubmit="return confirm('Delete this pending adjustment?');">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@item.StockAdjustmentId" /><button type="submit" class="adj-icon-action adj-icon-delete" title="Delete request" aria-label="Delete request"><i class="bi bi-trash3"></i></button></form>
+                                    }
+                                }
+                                else { <span class="adj-reviewed-by">Closed</span> }
+                            </div></td>
+                        </tr>
+                    }
+                }
+                </tbody>
+            </table>
+        </div>
+        <footer class="adj-panel-foot"><span>Showing @Model.Count request(s) for the selected filter.</span><span>Approved adjustments update on-hand stock and create a stock movement.</span></footer>
+    </section>
+</div>

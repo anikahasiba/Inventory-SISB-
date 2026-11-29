@@ -77,21 +77,29 @@
                             </div>
                         </td>
                         <td>
-                            <form asp-action="ChangeRole" method="post" class="d-flex gap-2 align-items-center">
-                                @Html.AntiForgeryToken()
-                                <input type="hidden" name="userId" value="@item.UserId" />
-                                <select name="role" class="form-select form-select-sm" aria-label="Role for @item.FullName" required>
-                                    @if (item.Role == "Unassigned")
-                                    {
-                                        <option value="" selected disabled>Select role</option>
-                                    }
-                                    @foreach (var role in roles)
-                                    {
-                                        <option value="@role" selected="@(item.Role == role)">@role</option>
-                                    }
-                                </select>
-                                <button type="submit" class="um-link">Save</button>
-                            </form>
+                            @if (item.IsCurrentUser)
+                            {
+                                <span class="um-pill um-owner">@item.Role</span>
+                                <small class="d-block text-secondary">Your own role cannot be changed here.</small>
+                            }
+                            else
+                            {
+                                <form asp-action="ChangeRole" method="post" class="d-flex gap-2 align-items-center">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="userId" value="@item.UserId" />
+                                    <select name="role" class="form-select form-select-sm" aria-label="Role for @item.FullName" required>
+                                        @if (item.Role == "Unassigned")
+                                        {
+                                            <option value="" selected disabled>Select role</option>
+                                        }
+                                        @foreach (var role in roles)
+                                        {
+                                            <option value="@role" selected="@(item.Role == role)">@role</option>
+                                        }
+                                    </select>
+                                    <button type="submit" class="um-link">Save</button>
+                                </form>
+                            }
                         </td>
                         <td>
                             @if (!item.IsActive)

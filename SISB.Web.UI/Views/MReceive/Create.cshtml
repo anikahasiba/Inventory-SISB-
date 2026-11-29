@@ -91,7 +91,7 @@
 
             <div class="col-md-4">
                 <div class="grn-label">Receipt Date</div>
-                <div class="grn-value">@DateTime.Now.ToString("dd MMM yyyy")</div>
+                <div class="grn-value">@DateTime.UtcNow.AddHours(6).ToString("dd MMM yyyy")</div>
             </div>
         </div>
     </div>

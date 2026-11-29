@@ -309,6 +309,10 @@
                                                 <button type="submit" class="st-link st-danger">Reject</button>
                                             </form>
                                         }
+                                        @if (canReviewRequest == false && Model.CanApprove)
+                                        {
+                                            <small class="text-secondary">Awaiting another reviewer</small>
+                                        }
                                     </div>
                                 }
                                 else if (isPending && Model.CanApprove && isOwnerRequest)

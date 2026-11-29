@@ -68,7 +68,7 @@ namespace SISB.Web.UI.Controllers.Admin
                     .ToList();
             }
 
-            var today = DateOnly.FromDateTime(DateTime.Today);
+            var today = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(6));
 
             // KPI cards describe the complete purchase book, not only the filtered table.
             ViewBag.TotalOrders = allOrders.Count;
@@ -108,7 +108,7 @@ namespace SISB.Web.UI.Controllers.Admin
             return View("Form", new PurchaseOrderViewModel
             {
                 ExpectedDate = DateOnly.FromDateTime(
-                    DateTime.Today.AddDays(7)),
+                    DateTime.UtcNow.AddHours(6).Date.AddDays(7)),
                 Items = new List<PurchaseOrderItemViewModel>
                 {
                     new()
@@ -170,7 +170,7 @@ namespace SISB.Web.UI.Controllers.Admin
             {
                 PoNumber = await GeneratePoNumber(),
                 SupplierId = model.SupplierId,
-                OrderDate = DateTime.Now,
+                OrderDate = DateTime.UtcNow,
                 ExpectedDate = model.ExpectedDate,
                 CreatedBy = userId,
                 Status = model.ActionType == "Approve"

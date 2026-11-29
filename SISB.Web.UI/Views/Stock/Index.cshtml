@@ -343,6 +343,10 @@
         });
         if (requested) select(requested);
 
+        if (window.location.hash === "#panel-adj") {
+            select(document.getElementById("tab-adj"));
+        }
+
         tabs.forEach(function (tab, index) {
             tab.addEventListener('click', function () { select(tab); });
             tab.addEventListener('keydown', function (event) {

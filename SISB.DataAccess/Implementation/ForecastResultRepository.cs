@@ -20,7 +20,9 @@ namespace SISB.DataAccess.Implementation
         public async Task<List<ForecastResult>> GetAllAsync()
         {
             return await _dbContext.ForecastResults
-                .OrderByDescending(x => x.ForecastResultId)
+                .AsNoTracking()
+                .Include(x => x.Product)
+                .OrderByDescending(x => x.GeneratedAt)
                 .ToListAsync();
         }
 

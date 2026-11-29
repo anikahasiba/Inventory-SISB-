@@ -1,0 +1,57 @@
+/* SISB stock adjustment approval page */
+.adj-page{padding:0 0 24px;color:#182230}
+.adj-heading{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;margin:0 0 22px}
+.adj-eyebrow{font-size:10px;font-weight:800;letter-spacing:.15em;color:#718096}
+.adj-heading h1{font-size:28px;font-weight:750;letter-spacing:-.035em;margin:7px 0}
+.adj-heading p,.adj-panel-head p{margin:0;color:#748094;font-size:13px}
+.adj-primary{display:inline-flex;align-items:center;gap:9px;padding:11px 16px;border:0;border-radius:9px;background:#5145e5;color:#fff;text-decoration:none;font-size:13px;font-weight:700}
+.adj-primary:hover{background:#4035c9;color:#fff}
+.adj-alert{padding:12px 15px;border-radius:9px;margin-bottom:16px;font-size:13px;font-weight:600}
+.adj-success{background:#eaf8f0;color:#177647;border:1px solid #cdebd9}
+.adj-error{background:#fff0f0;color:#b42318;border:1px solid #f6d4d2}
+.adj-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin-bottom:20px}
+.adj-stat{background:#fff;border:1px solid #e9edf3;border-radius:12px;padding:16px 18px;box-shadow:0 3px 12px #1e293b06}
+.adj-stat span,.adj-stat small{display:block;color:#798497;font-size:11px}
+.adj-stat strong{display:block;font-size:27px;line-height:1.3;margin:5px 0;color:#202b3a}
+.adj-stat small{font-size:10px}
+.adj-stat-pending strong{color:#b7791f}.adj-stat-approved strong{color:#168454}.adj-stat-rejected strong{color:#bd4545}
+.adj-panel{background:#fff;border:1px solid #e8edf3;border-radius:13px;overflow:hidden;box-shadow:0 5px 20px #1e293b08}
+.adj-panel-head{padding:20px 21px;display:flex;justify-content:space-between;align-items:center;gap:18px;border-bottom:1px solid #edf0f4}
+.adj-panel-head h2{font-size:16px;font-weight:750;margin:0 0 5px;color:#1d2939}
+.adj-filters{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.adj-search{display:flex;align-items:center;gap:8px;height:36px;padding:0 10px;border:1px solid #e1e6ed;border-radius:8px;color:#8691a2}
+.adj-search input{border:0;outline:0;width:190px;font-size:12px;color:#344054}
+.adj-filters select{height:36px;border:1px solid #e1e6ed;border-radius:8px;padding:0 10px;background:#fff;color:#475467;font-size:12px}
+.adj-filter-btn{height:36px;border:0;border-radius:8px;padding:0 14px;background:#eff0ff;color:#5145d8;font-size:12px;font-weight:700;cursor:pointer}
+.adj-reset{font-size:12px;color:#697586;text-decoration:none;padding:8px}
+.adj-table-wrap{overflow-x:auto}
+.adj-table{width:100%;border-collapse:collapse;min-width:1120px}
+.adj-table th{padding:12px 14px;background:#f8fafc;color:#7a8698;text-align:left;text-transform:uppercase;letter-spacing:.055em;font-size:9px;font-weight:800;white-space:nowrap}
+.adj-table td{padding:13px 14px;border-top:1px solid #f0f2f5;font-size:12px;color:#475467;vertical-align:middle}
+.adj-table tbody tr:hover{background:#fcfcff}
+.adj-table td strong{display:block;color:#263244;font-size:11px;font-weight:700}
+.adj-subline{display:block;color:#98a2b3;font-size:10px;margin-top:4px}
+.adj-reference{color:#5145d8!important}
+.adj-reason{max-width:190px;line-height:1.5}
+.adj-qty-in,.adj-qty-out{font-weight:800;font-size:13px;white-space:nowrap}
+.adj-qty-in{color:#168454}.adj-qty-out{color:#c04444}
+.adj-status{display:inline-flex;padding:5px 9px;border-radius:30px;font-size:10px;font-weight:750;white-space:nowrap}
+.adj-status-pending{background:#fff5dd;color:#a66b0b}.adj-status-approved{background:#e8f7ef;color:#168454}.adj-status-rejected{background:#fff0ef;color:#bd4545}.adj-status-posted{background:#eef2ff;color:#5145d8}
+.adj-row-actions{display:flex;align-items:center;gap:5px;white-space:nowrap}
+.adj-row-actions form{display:inline-flex;margin:0}
+.adj-action,.adj-icon-action{display:inline-flex;align-items:center;justify-content:center;gap:5px;border:0;border-radius:7px;padding:7px 9px;font-size:10px;font-weight:700;text-decoration:none;cursor:pointer}
+.adj-approve{background:#e9f8ef;color:#168454}.adj-reject{background:#fff0ef;color:#bd4545}
+.adj-icon-action{width:29px;height:29px;padding:0;background:#f2f4f7;color:#667085}
+.adj-icon-delete{color:#bd4545;background:#fff0ef}
+.adj-reviewed-by{font-size:10px;color:#8a94a4;white-space:nowrap}
+.adj-empty{padding:52px 15px;display:flex;flex-direction:column;align-items:center;gap:8px;color:#98a2b3}
+.adj-empty i{font-size:29px}.adj-empty strong{font-size:13px;color:#475467}.adj-empty span{font-size:11px}
+.adj-panel-foot{padding:12px 19px;border-top:1px solid #edf0f4;display:flex;justify-content:space-between;gap:15px;color:#8993a2;font-size:10px}
+@media(max-width:950px){.adj-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.adj-panel-head{align-items:flex-start;flex-direction:column}.adj-filters{width:100%}}
+@media(max-width:600px){.adj-heading{align-items:flex-start;flex-direction:column}.adj-stats{gap:9px}.adj-stat{padding:13px}.adj-stat strong{font-size:23px}.adj-search{flex:1}.adj-search input{width:100px}.adj-panel-foot{flex-direction:column}}
+.adj-form-panel{max-width:720px;padding:24px}
+.adj-form-panel form{max-width:600px}
+.adj-form-panel .form-label{font-size:12px;font-weight:700;color:#344054}
+.adj-form-panel .form-control,.adj-form-panel .form-select{font-size:13px;border-color:#dfe5ed;border-radius:8px;min-height:40px}
+.adj-form-panel textarea.form-control{min-height:110px}
+.adj-form-actions{display:flex;align-items:center;gap:14px;margin-top:20px}

@@ -1,0 +1,44 @@
+@model SISB.Web.UI.ViewModels.Payments.PaymentsIndexViewModel
+@{
+    Layout = User.IsInRole("Manager") ? "_ManagerLayout" : "_PrivateLayout";
+    ViewData["Title"] = "Payments";
+    var canPaySupplier = User.IsInRole("Owner") || User.IsInRole("Manager");
+}
+<link rel="stylesheet" href="~/css/Admin/Payments.css" asp-append-version="true" />
+<div class="pay-page">
+    <header class="pay-header">
+        <div><span class="pay-eyebrow">FINANCE &amp; ACCOUNTING</span><h1>Payment records</h1><p>Record customer collections and supplier payments. Posted payments update account balances.</p></div>
+        <div class="pay-header-actions">
+            <a asp-action="CreateCustomer" class="pay-btn"><i class="bi bi-wallet2"></i> Receive customer payment</a>
+            @if (canPaySupplier) { <a asp-action="CreateSupplier" class="pay-btn pay-btn-secondary"><i class="bi bi-bank"></i> Pay supplier</a> }
+        </div>
+    </header>
+
+    @if (TempData["Success"] is string success) { <div class="pay-alert">@success</div> }
+
+    <section class="pay-stats">
+        <article><span>Customer collections</span><strong>৳@Model.CustomerCollection.ToString("N2")</strong><small>Recorded incoming payments</small></article>
+        @if (canPaySupplier) { <article><span>Supplier payments</span><strong>৳@Model.SupplierDisbursement.ToString("N2")</strong><small>Recorded outgoing payments</small></article> }
+        <article><span>Customer payment records</span><strong>@Model.CustomerPayments.Count</strong><small>Receipt transactions</small></article>
+        @if (canPaySupplier) { <article><span>Supplier payment records</span><strong>@Model.SupplierPayments.Count</strong><small>Payment transactions</small></article> }
+    </section>
+
+    <section class="pay-panel">
+        <div class="pay-panel-head"><div><h2>Customer receipts</h2><p>Payments decrease customer due. Invoice-linked receipts also increase that invoice's Paid amount.</p></div></div>
+        <div class="pay-table-wrap"><table class="pay-table"><thead><tr><th>Receipt</th><th>Customer</th><th>Invoice</th><th>Date</th><th>Method</th><th>Reference</th><th class="pay-right">Amount</th></tr></thead><tbody>
+        @if (!Model.CustomerPayments.Any()) { <tr><td colspan="7" class="pay-empty">No customer receipts recorded.</td></tr> }
+        else { @foreach (var payment in Model.CustomerPayments) { <tr><td><strong>CR-@payment.CustomerPaymentId.ToString("D5")</strong></td><td>@payment.Customer?.Name</td><td>@(payment.Sale?.InvoiceNo ?? "On-account")</td><td>@payment.PaymentDate.ToLocalTime().ToString("dd MMM yyyy, hh:mm tt")</td><td>@payment.PaymentMethod</td><td>@(payment.ReferenceNumber ?? "—")</td><td class="pay-right pay-amount">৳@payment.Amount.ToString("N2")</td></tr> } }
+        </tbody></table></div>
+    </section>
+
+    @if (canPaySupplier)
+    {
+        <section class="pay-panel">
+            <div class="pay-panel-head"><div><h2>Supplier payments</h2><p>Payments reduce the payable balance created by received goods.</p></div></div>
+            <div class="pay-table-wrap"><table class="pay-table"><thead><tr><th>Payment</th><th>Supplier</th><th>Purchase order</th><th>Date</th><th>Method</th><th>Reference</th><th class="pay-right">Amount</th></tr></thead><tbody>
+            @if (!Model.SupplierPayments.Any()) { <tr><td colspan="7" class="pay-empty">No supplier payments recorded.</td></tr> }
+            else { @foreach (var payment in Model.SupplierPayments) { <tr><td><strong>SP-@payment.SupplierPaymentId.ToString("D5")</strong></td><td>@payment.Supplier?.Name</td><td>@(payment.PurchaseOrder?.PoNumber ?? "General payment")</td><td>@payment.PaymentDate.ToLocalTime().ToString("dd MMM yyyy, hh:mm tt")</td><td>@payment.PaymentMethod</td><td>@(payment.ReferenceNumber ?? "—")</td><td class="pay-right pay-amount">৳@payment.Amount.ToString("N2")</td></tr> } }
+            </tbody></table></div>
+        </section>
+    }
+</div>

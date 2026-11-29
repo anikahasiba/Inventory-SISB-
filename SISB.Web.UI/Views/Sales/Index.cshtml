@@ -2,14 +2,15 @@
 @model List<Sale>
 
 @{
-    Layout = "_PrivateLayout";
+    Layout = User.IsInRole("Manager") ? "_ManagerLayout" : "_PrivateLayout";
     ViewData["Title"] = "Sales";
 
     var sales = Model ?? new List<Sale>();
-    var today = DateTime.Today;
+    // Sales are stored in UTC. Dashboard date boundaries follow Bangladesh time (UTC+6).
+    var today = DateTime.UtcNow.AddHours(6).Date;
 
     var todaySales = sales
-        .Where(s => s.SaleDate.Date == today &&
+        .Where(s => s.SaleDate.AddHours(6).Date == today &&
                     s.Status != SaleStatus.Voided)
         .ToList();
 
@@ -185,16 +186,16 @@
                             <tr class="sale-row"
                                 data-payment="@sale.PaymentMethod"
                                 data-status="@sale.Status"
-                                data-date="@sale.SaleDate.ToString("yyyy-MM-dd")">
+                                data-date="@sale.SaleDate.AddHours(6).ToString("yyyy-MM-dd")">
 
                                 <td class="sa-inv">
                                     @sale.InvoiceNo
                                 </td>
 
                                 <td class="sa-when">
-                                    @sale.SaleDate.ToString("dd MMM yyyy")
+                                    @sale.SaleDate.AddHours(6).ToString("dd MMM yyyy")
                                     <small>
-                                        @sale.SaleDate.ToString("hh:mm tt")
+                                        @sale.SaleDate.AddHours(6).ToString("hh:mm tt")
                                     </small>
                                 </td>
 
@@ -256,29 +257,15 @@
                                             View
                                         </a>
 
-                                        @if (sale.Status == SaleStatus.Draft)
+                                        @if (sale.Total > sale.PaidAmount && sale.CustomerId.HasValue && sale.Status == SaleStatus.Confirmed)
                                         {
-                                            <a asp-controller="Sales"
-                                               asp-action="Edit"
-                                               asp-route-id="@sale.SaleId"
+                                            <a asp-controller="Payments"
+                                               asp-action="CreateCustomer"
+                                               asp-route-customerId="@sale.CustomerId"
+                                               asp-route-saleId="@sale.SaleId"
                                                class="sa-link">
-                                                Edit
+                                                Receive payment
                                             </a>
-
-                                            <form asp-controller="Sales"
-                                                  asp-action="Delete"
-                                                  asp-route-id="@sale.SaleId"
-                                                  method="post"
-                                                  class="d-inline"
-                                                  onsubmit="return confirm('Delete this draft sale?');">
-
-                                                @Html.AntiForgeryToken()
-
-                                                <button type="submit"
-                                                        class="sa-link sa-danger">
-                                                    Delete
-                                                </button>
-                                            </form>
                                         }
 
                                     </div>
@@ -317,8 +304,7 @@
         </div>
 
         <p class="sa-foot">
-            Confirmed invoices cannot be directly edited or deleted.
-            Use the sale return workflow to correct confirmed transactions.
+            Confirmed invoices are immutable. Collect outstanding amounts from Payments; corrections should be recorded as a separate return/reversal transaction.
         </p>
 
     </section>

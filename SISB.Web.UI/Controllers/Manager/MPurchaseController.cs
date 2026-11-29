@@ -1,7 +1,9 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 
 namespace SISB.Web.UI.Controllers.Manager
 {
+    [Authorize(Roles = "Manager")]
     public class MPurchaseController : Controller
     {
         public IActionResult Index()

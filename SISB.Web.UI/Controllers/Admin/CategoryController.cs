@@ -1,17 +1,22 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using System.Security.Claims;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using SISB.Entities;
 using SISB.Facade.Interface;
 
 namespace SISB.Web.UI.Controllers.Admin
 {
+    [Authorize(Roles = "Owner,Manager")]
     public class CategoryController : Controller
     {
+        private readonly IAuditLogFacade _auditLogFacade;
         private readonly ICategoryFacade _categoryFacade;
 
-        public CategoryController(ICategoryFacade categoryFacade)
+        public CategoryController(ICategoryFacade categoryFacade, IAuditLogFacade auditLogFacade)
         {
             _categoryFacade = categoryFacade;
+            _auditLogFacade = auditLogFacade;
         }
 
         // READ ALL
@@ -81,6 +86,7 @@ namespace SISB.Web.UI.Controllers.Admin
                 return View(category);
             }
 
+            await WriteAuditAsync("Create", null, $"CategoryId={category.CategoryId}; Name={category.Name}; ParentCategoryId={category.ParentCategoryId}");
             TempData["Success"] = "Category added successfully!";
 
             return RedirectToAction(nameof(Index));
@@ -115,6 +121,7 @@ namespace SISB.Web.UI.Controllers.Admin
                 return View(category);
             }
 
+            await WriteAuditAsync("Update", $"CategoryId={category.CategoryId}; Name={category.Name}", $"CategoryId={category.CategoryId}; Name={category.Name}; ParentCategoryId={category.ParentCategoryId}");
             TempData["Success"] = "Category updated successfully!";
 
             return RedirectToAction(nameof(Index));
@@ -138,5 +145,23 @@ namespace SISB.Web.UI.Controllers.Admin
                 "CategoryId",
                 "Name");
         }
+
+        private Task WriteAuditAsync(string action, string? oldValue, string? newValue)
+        {
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (string.IsNullOrWhiteSpace(userId))
+                return Task.CompletedTask;
+
+            return _auditLogFacade.AddAuditLogAsync(new AuditLog
+            {
+                UserId = userId,
+                Entity = "Category",
+                Action = action,
+                OldValue = oldValue,
+                NewValue = newValue,
+                CreatedAt = DateTime.UtcNow
+            });
+        }
+
     }
 }

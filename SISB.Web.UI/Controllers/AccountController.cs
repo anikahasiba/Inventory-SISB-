@@ -1,4 +1,5 @@
 ﻿
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Identity;
@@ -22,6 +23,7 @@ namespace SISB.Web.UI.Controllers
         }
 
         // LOGIN GET
+        [AllowAnonymous]
         [HttpGet]
         public IActionResult Login(string? returnUrl = null)
         {
@@ -30,6 +32,7 @@ namespace SISB.Web.UI.Controllers
         }
 
         // LOGIN POST
+        [AllowAnonymous]
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Login(
@@ -64,6 +67,13 @@ namespace SISB.Web.UI.Controllers
                     "",
                     "Invalid username/email or password.");
 
+                ViewBag.ReturnUrl = returnUrl;
+                return View();
+            }
+
+            if (!user.IsActive)
+            {
+                ModelState.AddModelError("", "This account has been deactivated. Please contact the Owner.");
                 ViewBag.ReturnUrl = returnUrl;
                 return View();
             }
@@ -110,6 +120,7 @@ namespace SISB.Web.UI.Controllers
         }
 
         // REGISTER GET
+        [Authorize(Roles = "Owner")]
         [HttpGet]
         public IActionResult Register()
         {
@@ -117,6 +128,7 @@ namespace SISB.Web.UI.Controllers
         }
 
         // REGISTER POST
+        [Authorize(Roles = "Owner")]
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Register(RegisterViewModel model)
@@ -170,12 +182,12 @@ namespace SISB.Web.UI.Controllers
                 return View(model);
             }
 
-            await _signInManager.SignInAsync(user, isPersistent: false);
-
-            return RedirectToAction("Index", "Home");
+            TempData["SuccessMessage"] = "User account created successfully.";
+            return RedirectToAction("Index", "User");
         }
 
         // LOGOUT
+        [Authorize]
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Logout()
@@ -186,6 +198,7 @@ namespace SISB.Web.UI.Controllers
         }
 
         // ACCESS DENIED
+        [AllowAnonymous]
         [HttpGet]
         public IActionResult AccessDenied()
         {

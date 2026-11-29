@@ -3,7 +3,7 @@
 @model Product
 
 @{
-    Layout = "_PrivateLayout";
+    Layout = User.IsInRole("Manager") ? "_ManagerLayout" : "_PrivateLayout";
     ViewData["Title"] = "Edit Product";
 }
 
@@ -163,10 +163,7 @@
                 <label class="pr-field">
                     Weighted Average Cost (WAC)
 
-                    <input asp-for="WAC"
-                           type="number"
-                           min="0"
-                           step="0.01" />
+                    <input asp-for="WAC" type="text" readonly="readonly" aria-readonly="true" />
 
                     <span asp-validation-for="WAC"
                           class="text-danger"></span>

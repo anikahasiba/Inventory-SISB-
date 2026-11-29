@@ -1,68 +1,54 @@
-﻿@model SISB.Web.UI.ViewModels.Stock.StockAdjustmentViewModel
+@model SISB.Web.UI.ViewModels.Stock.StockAdjustmentViewModel
 @using SISB.Entities
-
 @{
-    Layout = "_PrivateLayout";
+    Layout = User.IsInRole("Manager") ? "_ManagerLayout" : "_PrivateLayout";
     ViewData["Title"] = "Edit Stock Adjustment";
     var products = ViewBag.Products as List<Product> ?? new();
 }
-
-<link rel="stylesheet" href="~/css/Admin/Stock.css" />
-
-<div class="st">
-    <header class="st-top">
-        <div>
-            <h2>Edit stock adjustment</h2>
-            <p>Only pending adjustment requests can be edited.</p>
-        </div>
-        <a asp-action="Index" class="st-btn st-btn-ghost">Back</a>
+<link rel="stylesheet" href="~/css/Admin/Adjustments.css" asp-append-version="true" />
+<div class="adj-page">
+    <header class="adj-heading">
+        <div><span class="adj-eyebrow">INVENTORY MANAGEMENT</span><h1>Edit adjustment request</h1><p>Only pending adjustment requests can be edited.</p></div>
+        <a asp-action="Adjustments" class="adj-reset">Back to adjustments</a>
     </header>
-
-    <section class="st-card" style="padding:24px;max-width:650px;">
+    <section class="adj-panel adj-form-panel">
         <form asp-action="EditAdjustment" method="post">
             @Html.AntiForgeryToken()
             <input asp-for="StockAdjustmentId" type="hidden" />
-
-            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
-
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
             <div class="mb-3">
                 <label asp-for="ProductId" class="form-label">Product</label>
                 <select asp-for="ProductId" class="form-select">
                     @foreach (var product in products)
                     {
-                        <option value="@product.ProductId">@product.Name</option>
+                        <option value="@product.ProductId">@product.Name (@product.SKU) — Stock: @product.StockCount @product.Unit</option>
                     }
                 </select>
                 <span asp-validation-for="ProductId" class="text-danger"></span>
             </div>
-
             <div class="mb-3">
-                <label asp-for="Direction" class="form-label">Adjustment type</label>
+                <label asp-for="Direction" class="form-label">Adjustment direction</label>
                 <select asp-for="Direction" class="form-select">
                     <option value="Decrease">Decrease stock</option>
                     <option value="Increase">Increase stock</option>
                 </select>
+                <span asp-validation-for="Direction" class="text-danger"></span>
             </div>
-
             <div class="mb-3">
                 <label asp-for="Quantity" class="form-label">Quantity</label>
-                <input asp-for="Quantity" type="number" min="1" step="1"
-                       class="form-control" />
+                <input asp-for="Quantity" type="number" min="1" step="1" class="form-control" />
                 <span asp-validation-for="Quantity" class="text-danger"></span>
             </div>
-
             <div class="mb-3">
-                <label asp-for="Reason" class="form-label">Reason</label>
-                <textarea asp-for="Reason" class="form-control" rows="3"></textarea>
+                <label asp-for="Reason" class="form-label">Reason / notes</label>
+                <textarea asp-for="Reason" rows="4" class="form-control"></textarea>
                 <span asp-validation-for="Reason" class="text-danger"></span>
             </div>
-
-            <button type="submit" class="st-btn">Save changes</button>
-            <a asp-action="Index" class="st-btn st-btn-ghost">Cancel</a>
+            <div class="adj-form-actions">
+                <button type="submit" class="adj-primary">Save changes</button>
+                <a asp-action="Adjustments" class="adj-reset">Cancel</a>
+            </div>
         </form>
     </section>
 </div>
-
-@section Scripts {
-    <partial name="_ValidationScriptsPartial" />
-}
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

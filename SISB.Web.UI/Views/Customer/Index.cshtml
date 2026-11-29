@@ -2,7 +2,7 @@
 @model List<Customer>
 
 @{
-    Layout = "_PrivateLayout";
+    Layout = User.IsInRole("Manager") ? "_ManagerLayout" : "_PrivateLayout";
     ViewData["Title"] = "Customers";
 }
 
@@ -231,6 +231,15 @@
                                            class="cu-action-edit">
                                             Edit
                                         </a>
+                                        @if (!User.IsInRole("Sales Staff"))
+                                        {
+                                            <form asp-controller="Customer" asp-action="SetActive" method="post" class="d-inline" onsubmit="return confirm('Change this customer account status?');">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="id" value="@customer.CustomerId" />
+                                                <input type="hidden" name="isActive" value="@(!customer.IsActive)" />
+                                                <button type="submit" class="cu-action-edit">@(customer.IsActive ? "Deactivate" : "Reactivate")</button>
+                                            </form>
+                                        }
 
                                     </div>
                                 </td>

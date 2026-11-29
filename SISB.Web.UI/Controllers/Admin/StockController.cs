@@ -8,7 +8,7 @@ using System.Security.Claims;
 
 namespace SISB.Web.UI.Controllers.Admin
 {
-    //[Authorize]
+    [Authorize(Roles = "Owner,Manager,Sales Staff")]
     public class StockController : Controller
     {
         private readonly ApplicationDbContext _context;
@@ -22,10 +22,13 @@ namespace SISB.Web.UI.Controllers.Admin
             User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty;
 
         private bool CanApprove =>
-            User.IsInRole("Owner") || User.IsInRole("Admin") ||
-            User.IsInRole("Manager");
+            User.IsInRole("Owner") || User.IsInRole("Manager");
 
         private bool CanManageCounts => CanApprove;
+
+        private bool CanSubmitAdjustment =>
+            User.IsInRole("Sales Staff") || User.IsInRole("Manager") ||
+            User.IsInRole("Owner");
 
         // ----------------------------------------------------
         // STOCK DASHBOARD
@@ -64,6 +67,13 @@ namespace SISB.Web.UI.Controllers.Admin
                 .Include(m => m.Product)
                 .Include(m => m.CreatedByUser)
                 .AsQueryable();
+
+            if (!string.IsNullOrWhiteSpace(search))
+            {
+                var term = search.Trim();
+                movementsQuery = movementsQuery.Where(m =>
+                    m.Product.Name.Contains(term) || m.Product.SKU.Contains(term));
+            }
 
             if (!string.IsNullOrWhiteSpace(movementType) &&
                 Enum.TryParse<StockMovementType>(movementType, true, out var type))
@@ -128,6 +138,43 @@ namespace SISB.Web.UI.Controllers.Admin
         }
 
         // ----------------------------------------------------
+        // LIST STOCK ADJUSTMENTS
+        // ----------------------------------------------------
+        [HttpGet]
+        public async Task<IActionResult> Adjustments(string? search, string? status)
+        {
+            var query = _context.StockAdjustments.AsNoTracking()
+                .Include(a => a.Product)
+                .Include(a => a.CreatedByUser)
+                .Include(a => a.ApprovedByUser)
+                .AsQueryable();
+
+            if (!string.IsNullOrWhiteSpace(search))
+            {
+                var term = search.Trim();
+                query = query.Where(a => a.Product.Name.Contains(term) ||
+                    a.Product.SKU.Contains(term) || a.Reason.Contains(term) ||
+                    a.CreatedByUser.FullName.Contains(term));
+            }
+
+            if (!string.IsNullOrWhiteSpace(status))
+            {
+                if (!Enum.TryParse<StockAdjustmentStatus>(status, true, out var parsed))
+                    return BadRequest("Invalid adjustment status.");
+                query = query.Where(a => a.Status == parsed);
+            }
+
+            var model = await query.OrderByDescending(a => a.CreatedAt).ToListAsync();
+            ViewBag.TotalCount = await _context.StockAdjustments.CountAsync();
+            ViewBag.PendingCount = await _context.StockAdjustments.CountAsync(a => a.Status == StockAdjustmentStatus.Pending);
+            ViewBag.ApprovedCount = await _context.StockAdjustments.CountAsync(a => a.Status == StockAdjustmentStatus.Approved);
+            ViewBag.RejectedCount = await _context.StockAdjustments.CountAsync(a => a.Status == StockAdjustmentStatus.Rejected);
+            ViewBag.Search = search;
+            ViewBag.Status = status;
+            ViewBag.CanApprove = CanApprove;
+            return View(model);
+        }
+
         // CREATE STOCK ADJUSTMENT
         // Sales Staff, Manager and Owner/Admin can submit.
         // ----------------------------------------------------
@@ -135,6 +182,7 @@ namespace SISB.Web.UI.Controllers.Admin
         [HttpGet]
         public async Task<IActionResult> CreateAdjustment()
         {
+            if (!CanSubmitAdjustment) return Forbid();
             await LoadProducts();
             return View(new StockAdjustmentViewModel());
         }
@@ -144,6 +192,7 @@ namespace SISB.Web.UI.Controllers.Admin
         public async Task<IActionResult> CreateAdjustment(
             StockAdjustmentViewModel model)
         {
+            if (!CanSubmitAdjustment) return Forbid();
             if (!ModelState.IsValid)
             {
                 await LoadProducts();
@@ -151,7 +200,7 @@ namespace SISB.Web.UI.Controllers.Admin
             }
 
             var product = await _context.Products
-                .FirstOrDefaultAsync(p => p.ProductId == model.ProductId);
+                .FirstOrDefaultAsync(p => p.ProductId == model.ProductId && p.IsActive);
 
             if (product == null)
             {
@@ -166,6 +215,13 @@ namespace SISB.Web.UI.Controllers.Admin
                     "Quantity",
                     "This product currently uses whole-number stock quantities.");
 
+                await LoadProducts();
+                return View(model);
+            }
+
+            if (model.Direction != "Increase" && model.Direction != "Decrease")
+            {
+                ModelState.AddModelError(nameof(model.Direction), "Select a valid adjustment direction.");
                 await LoadProducts();
                 return View(model);
             }
@@ -196,12 +252,21 @@ namespace SISB.Web.UI.Controllers.Admin
             };
 
             _context.StockAdjustments.Add(adjustment);
+            _context.AuditLogs.Add(new AuditLog
+            {
+                UserId = CurrentUserId,
+                Entity = "StockAdjustment",
+                Action = "Create",
+                NewValue = $"ProductId={adjustment.ProductId}; Quantity={adjustment.Quantity}; Reason={adjustment.Reason}",
+                CreatedAt = DateTime.UtcNow
+            });
+
             await _context.SaveChangesAsync();
 
             TempData["Success"] =
                 "Stock adjustment submitted for approval.";
 
-            return RedirectToAction(nameof(Index));
+            return RedirectToAction(nameof(Adjustments));
         }
 
         // ----------------------------------------------------
@@ -270,11 +335,18 @@ namespace SISB.Web.UI.Controllers.Admin
             }
 
             var product = await _context.Products
-                .FirstOrDefaultAsync(p => p.ProductId == model.ProductId);
+                .FirstOrDefaultAsync(p => p.ProductId == model.ProductId && p.IsActive);
 
             if (product == null)
             {
                 ModelState.AddModelError("ProductId", "Product not found.");
+                await LoadProducts();
+                return View(model);
+            }
+
+            if (model.Direction != "Increase" && model.Direction != "Decrease")
+            {
+                ModelState.AddModelError(nameof(model.Direction), "Select a valid adjustment direction.");
                 await LoadProducts();
                 return View(model);
             }
@@ -301,7 +373,7 @@ namespace SISB.Web.UI.Controllers.Admin
 
             TempData["Success"] = "Adjustment updated successfully.";
 
-            return RedirectToAction(nameof(Index));
+            return RedirectToAction(nameof(Adjustments));
         }
 
         // ----------------------------------------------------
@@ -329,7 +401,7 @@ namespace SISB.Web.UI.Controllers.Admin
 
             TempData["Success"] = "Adjustment deleted.";
 
-            return RedirectToAction(nameof(Index));
+            return RedirectToAction(nameof(Adjustments));
         }
 
         // ----------------------------------------------------
@@ -345,7 +417,7 @@ namespace SISB.Web.UI.Controllers.Admin
                 return Forbid();
 
             await using var transaction =
-                await _context.Database.BeginTransactionAsync();
+                await _context.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
 
             var adjustment = await _context.StockAdjustments
                 .FirstOrDefaultAsync(a => a.StockAdjustmentId == id);
@@ -386,12 +458,21 @@ namespace SISB.Web.UI.Controllers.Admin
                 CreatedAt = DateTime.UtcNow
             });
 
+            _context.AuditLogs.Add(new AuditLog
+            {
+                UserId = CurrentUserId,
+                Entity = "StockAdjustment",
+                Action = "Approve",
+                NewValue = $"StockAdjustmentId={adjustment.StockAdjustmentId}; ProductId={product.ProductId}; Quantity={adjustment.Quantity}; Reason={adjustment.Reason}",
+                CreatedAt = DateTime.UtcNow
+            });
+
             await _context.SaveChangesAsync();
             await transaction.CommitAsync();
 
             TempData["Success"] = "Adjustment approved and stock updated.";
 
-            return RedirectToAction(nameof(Index));
+            return RedirectToAction(nameof(Adjustments));
         }
 
         // ----------------------------------------------------
@@ -418,11 +499,20 @@ namespace SISB.Web.UI.Controllers.Admin
             adjustment.ApprovedBy = CurrentUserId;
             adjustment.ApprovedAt = DateTime.UtcNow;
 
+            _context.AuditLogs.Add(new AuditLog
+            {
+                UserId = CurrentUserId,
+                Entity = "StockAdjustment",
+                Action = "Reject",
+                NewValue = $"StockAdjustmentId={adjustment.StockAdjustmentId}; ProductId={adjustment.ProductId}; Quantity={adjustment.Quantity}; Reason={adjustment.Reason}",
+                CreatedAt = DateTime.UtcNow
+            });
+
             await _context.SaveChangesAsync();
 
             TempData["Success"] = "Adjustment rejected.";
 
-            return RedirectToAction(nameof(Index));
+            return RedirectToAction(nameof(Adjustments));
         }
 
         // ----------------------------------------------------
@@ -596,6 +686,14 @@ namespace SISB.Web.UI.Controllers.Admin
                 return BadRequest("Only draft counts can be submitted.");
 
             count.Status = StockCountStatus.Submitted;
+            _context.AuditLogs.Add(new AuditLog
+            {
+                UserId = CurrentUserId,
+                Entity = "StockCount",
+                Action = "Submit",
+                NewValue = $"StockCountId={count.StockCountId}; CountNumber={count.CountNumber}; Items={count.Items.Count}",
+                CreatedAt = DateTime.UtcNow
+            });
 
             await _context.SaveChangesAsync();
 
@@ -616,7 +714,7 @@ namespace SISB.Web.UI.Controllers.Admin
                 return Forbid();
 
             await using var transaction =
-                await _context.Database.BeginTransactionAsync();
+                await _context.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
 
             var count = await _context.StockCounts
                 .Include(c => c.Items)
@@ -662,6 +760,14 @@ namespace SISB.Web.UI.Controllers.Admin
             count.Status = StockCountStatus.Approved;
             count.ApprovedBy = CurrentUserId;
             count.ApprovedAt = DateTime.UtcNow;
+            _context.AuditLogs.Add(new AuditLog
+            {
+                UserId = CurrentUserId,
+                Entity = "StockCount",
+                Action = "Approve",
+                NewValue = $"StockCountId={count.StockCountId}; CountNumber={count.CountNumber}; ItemCount={count.Items.Count}",
+                CreatedAt = DateTime.UtcNow
+            });
 
             await _context.SaveChangesAsync();
             await transaction.CommitAsync();
@@ -694,6 +800,14 @@ namespace SISB.Web.UI.Controllers.Admin
             count.Status = StockCountStatus.Rejected;
             count.ApprovedBy = CurrentUserId;
             count.ApprovedAt = DateTime.UtcNow;
+            _context.AuditLogs.Add(new AuditLog
+            {
+                UserId = CurrentUserId,
+                Entity = "StockCount",
+                Action = "Reject",
+                NewValue = $"StockCountId={count.StockCountId}; CountNumber={count.CountNumber}",
+                CreatedAt = DateTime.UtcNow
+            });
 
             await _context.SaveChangesAsync();
 

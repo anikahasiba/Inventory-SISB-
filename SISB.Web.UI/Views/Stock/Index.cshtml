@@ -62,6 +62,7 @@
 
     <section role="tabpanel" id="panel-levels" aria-labelledby="tab-levels">
         <form asp-controller="Stock" asp-action="Index" method="get" class="st-filters" role="search">
+            <input type="hidden" name="activeTab" value="levels" />
             <label class="st-field">
                 Search products
                 <input type="search" name="search" value="@search" placeholder="Name, SKU or barcode" />
@@ -137,6 +138,7 @@
 
     <section role="tabpanel" id="panel-ledger" aria-labelledby="tab-ledger" hidden>
         <form asp-controller="Stock" asp-action="Index" method="get" class="st-filters" role="search">
+            <input type="hidden" name="activeTab" value="ledger" />
             <label class="st-field">
                 Search product
                 <input type="search" name="search" value="@search" placeholder="Product name or SKU" />
@@ -335,6 +337,12 @@
                 document.getElementById(t.getAttribute('aria-controls')).hidden = !active;
             });
         }
+        var requestedTab = '@(ViewBag.ActiveTab ?? "levels")';
+        var requested = tabs.find(function (tab) {
+            return requestedTab === "ledger" && tab.id === "tab-ledger";
+        });
+        if (requested) select(requested);
+
         tabs.forEach(function (tab, index) {
             tab.addEventListener('click', function () { select(tab); });
             tab.addEventListener('keydown', function (event) {

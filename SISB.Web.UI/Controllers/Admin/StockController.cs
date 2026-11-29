@@ -30,6 +30,9 @@ namespace SISB.Web.UI.Controllers.Admin
             User.IsInRole("Manager") ||
             User.IsInRole("Storekeeper");
 
+        private IActionResult AdjustmentsRedirect() =>
+            RedirectToAction(nameof(Index), new { activeTab = "adjustments" });
+
         // ----------------------------------------------------
         // STOCK DASHBOARD
         // ----------------------------------------------------
@@ -39,7 +42,9 @@ namespace SISB.Web.UI.Controllers.Admin
             string? search,
             string? status,
             string? movementType,
-            string? activeTab = null)
+            string? activeTab = null,
+            string? adjustmentSearch = null,
+            string? adjustmentStatus = null)
         {
             var productsQuery = _context.Products
                 .Where(p => p.IsActive)
@@ -90,12 +95,35 @@ namespace SISB.Web.UI.Controllers.Admin
                 .OrderBy(p => p.Name)
                 .ToListAsync();
 
-            var adjustments = await _context.StockAdjustments
+            var adjustmentsQuery = _context.StockAdjustments
+                .AsNoTracking()
                 .Include(a => a.Product)
                 .Include(a => a.CreatedByUser)
                 .Include(a => a.ApprovedByUser)
+                .AsQueryable();
+
+            if (!string.IsNullOrWhiteSpace(adjustmentSearch))
+            {
+                var term = adjustmentSearch.Trim();
+                adjustmentsQuery = adjustmentsQuery.Where(a =>
+                    a.Product.Name.Contains(term) ||
+                    a.Product.SKU.Contains(term) ||
+                    a.Reason.Contains(term) ||
+                    a.CreatedByUser.FullName.Contains(term));
+            }
+
+            if (!string.IsNullOrWhiteSpace(adjustmentStatus) &&
+                Enum.TryParse<StockAdjustmentStatus>(adjustmentStatus, true, out var parsedAdjustmentStatus))
+            {
+                adjustmentsQuery = adjustmentsQuery.Where(a => a.Status == parsedAdjustmentStatus);
+            }
+
+            var adjustments = await adjustmentsQuery
                 .OrderByDescending(a => a.CreatedAt)
                 .ToListAsync();
+
+            ViewBag.AdjustmentSearch = adjustmentSearch;
+            ViewBag.AdjustmentStatus = adjustmentStatus;
 
             var counts = await _context.StockCounts
                 .Include(c => c.StartedByUser)
@@ -138,7 +166,8 @@ namespace SISB.Web.UI.Controllers.Admin
                     c.Status == StockCountStatus.Submitted),
 
                 CanApprove = CanApprove,
-                CanManageCounts = CanManageCounts
+                CanManageCounts = CanManageCounts,
+                CurrentUserId = CurrentUserId
             };
 
             return View(model);
@@ -153,7 +182,11 @@ namespace SISB.Web.UI.Controllers.Admin
         public async Task<IActionResult> CreateAdjustment()
         {
             await LoadProducts();
-            return View(new StockAdjustmentViewModel());
+            return View(new StockAdjustmentViewModel
+            {
+                Direction = "Decrease",
+                Quantity = 1
+            });
         }
 
         [HttpPost]
@@ -163,6 +196,9 @@ namespace SISB.Web.UI.Controllers.Admin
         {
             if (model.Direction != "Increase" && model.Direction != "Decrease")
                 ModelState.AddModelError(nameof(model.Direction), "Select Increase or Decrease.");
+
+            if (string.IsNullOrWhiteSpace(CurrentUserId))
+                return Unauthorized("Please sign in again before submitting an adjustment.");
 
             if (!ModelState.IsValid)
             {
@@ -195,11 +231,14 @@ namespace SISB.Web.UI.Controllers.Admin
                     ? model.Quantity
                     : -model.Quantity;
 
-            if (product.StockCount + signedQuantity < 0)
+            if (signedQuantity > int.MaxValue ||
+                signedQuantity < -int.MaxValue ||
+                product.StockCount + signedQuantity > int.MaxValue ||
+                product.StockCount + signedQuantity < 0)
             {
                 ModelState.AddModelError(
                     "Quantity",
-                    "The adjustment cannot make stock negative.");
+                    "The adjustment must keep stock between zero and the maximum supported quantity.");
 
                 await LoadProducts();
                 return View(model);
@@ -221,7 +260,7 @@ namespace SISB.Web.UI.Controllers.Admin
             TempData["Success"] =
                 "Stock adjustment submitted for approval.";
 
-            return RedirectToAction(nameof(Index));
+            return AdjustmentsRedirect();
         }
 
         // ----------------------------------------------------
@@ -260,9 +299,12 @@ namespace SISB.Web.UI.Controllers.Admin
         public async Task<IActionResult> EditAdjustment(
             StockAdjustmentViewModel model)
         {
+            if (model.Direction != "Increase" && model.Direction != "Decrease")
+                ModelState.AddModelError(nameof(model.Direction), "Select Increase or Decrease.");
+
             if (!ModelState.IsValid)
             {
-                await LoadProducts();
+                await LoadProducts(model.ProductId);
                 return View(model);
             }
 
@@ -290,11 +332,11 @@ namespace SISB.Web.UI.Controllers.Admin
             }
 
             var product = await _context.Products
-                .FirstOrDefaultAsync(p => p.ProductId == model.ProductId);
+                .FirstOrDefaultAsync(p => p.ProductId == model.ProductId && p.IsActive);
 
             if (product == null)
             {
-                ModelState.AddModelError("ProductId", "Product not found.");
+                ModelState.AddModelError("ProductId", "Select an active product.");
                 await LoadProducts();
                 return View(model);
             }
@@ -303,11 +345,12 @@ namespace SISB.Web.UI.Controllers.Admin
                 ? model.Quantity
                 : -model.Quantity;
 
-            if (product.StockCount + signedQuantity < 0)
+            if (product.StockCount + signedQuantity > int.MaxValue ||
+                product.StockCount + signedQuantity < 0)
             {
                 ModelState.AddModelError(
                     "Quantity",
-                    "The adjustment cannot make stock negative.");
+                    "The adjustment must keep stock between zero and the maximum supported quantity.");
 
                 await LoadProducts();
                 return View(model);
@@ -321,7 +364,7 @@ namespace SISB.Web.UI.Controllers.Admin
 
             TempData["Success"] = "Adjustment updated successfully.";
 
-            return RedirectToAction(nameof(Index));
+            return AdjustmentsRedirect();
         }
 
         // ----------------------------------------------------
@@ -349,7 +392,7 @@ namespace SISB.Web.UI.Controllers.Admin
 
             TempData["Success"] = "Adjustment deleted.";
 
-            return RedirectToAction(nameof(Index));
+            return AdjustmentsRedirect();
         }
 
         // ----------------------------------------------------
@@ -385,10 +428,11 @@ namespace SISB.Web.UI.Controllers.Admin
             if (adjustment.Quantity != decimal.Truncate(adjustment.Quantity))
                 return BadRequest("Stock quantity must be a whole number.");
 
-            if (product.StockCount + adjustment.Quantity < 0)
-                return BadRequest("Insufficient stock for this adjustment.");
+            if (product.StockCount + adjustment.Quantity < 0 ||
+                product.StockCount + adjustment.Quantity > int.MaxValue)
+                return BadRequest("This adjustment would move stock outside the supported quantity range.");
 
-            product.StockCount += (int)adjustment.Quantity;
+            product.StockCount = checked(product.StockCount + (int)adjustment.Quantity);
 
             adjustment.Status = StockAdjustmentStatus.Approved;
             adjustment.ApprovedBy = CurrentUserId;
@@ -411,7 +455,7 @@ namespace SISB.Web.UI.Controllers.Admin
 
             TempData["Success"] = "Adjustment approved and stock updated.";
 
-            return RedirectToAction(nameof(Index));
+            return AdjustmentsRedirect();
         }
 
         // ----------------------------------------------------
@@ -442,7 +486,7 @@ namespace SISB.Web.UI.Controllers.Admin
 
             TempData["Success"] = "Adjustment rejected.";
 
-            return RedirectToAction(nameof(Index));
+            return AdjustmentsRedirect();
         }
 
         // ----------------------------------------------------
@@ -768,10 +812,12 @@ namespace SISB.Web.UI.Controllers.Admin
         // HELPERS
         // ----------------------------------------------------
 
-        private async Task LoadProducts()
+        private async Task LoadProducts(int? selectedProductId = null)
         {
-            ViewBag.Products = await _context.Products
-                .Where(p => p.IsActive)
+            var productsQuery = _context.Products
+                .Where(p => p.IsActive || (selectedProductId.HasValue && p.ProductId == selectedProductId.Value));
+
+            ViewBag.Products = await productsQuery
                 .OrderBy(p => p.Name)
                 .ToListAsync();
         }

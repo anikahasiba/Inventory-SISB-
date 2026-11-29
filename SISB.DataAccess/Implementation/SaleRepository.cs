@@ -113,6 +113,28 @@ namespace SISB.DataAccess.Implementation
                     throw new InvalidOperationException(
                         "Paid amount must be between zero and the sale total.");
 
+                var outstanding = sale.Total - sale.PaidAmount;
+                Customer? customer = null;
+                if (sale.CustomerId.HasValue)
+                {
+                    customer = await _dbContext.Customers
+                        .FirstOrDefaultAsync(c => c.CustomerId == sale.CustomerId.Value);
+                    if (customer == null || !customer.IsActive)
+                        throw new InvalidOperationException("The selected customer is not active.");
+                }
+
+                if (outstanding > 0)
+                {
+                    if (customer == null)
+                        throw new InvalidOperationException("A customer is required for a credit sale.");
+
+                    var projectedDue = customer.DueBalance + outstanding;
+                    if (customer.CreditLimit <= 0 || projectedDue > customer.CreditLimit)
+                        throw new InvalidOperationException("The sale would exceed the customer's credit limit.");
+
+                    customer.DueBalance = projectedDue;
+                }
+
                 sale.SaleDate = DateTime.UtcNow;
                 sale.Status = SaleStatus.Confirmed;
                 sale.InvoiceNo = $"INV-{DateTime.UtcNow:yyyyMMddHHmmssfff}-{Guid.NewGuid():N}"[..30];

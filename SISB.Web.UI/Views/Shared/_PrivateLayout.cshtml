@@ -294,7 +294,7 @@
 
 <body>
 
-    <!-- SIDEBAR -->
+    <!-- SIDEBAR --><!-- SISB_ROLE_GUARDS_APPLIED -->
     <aside class="sidebar">
         <div class="brand">Smart<span>Stock.</span></div>
 
@@ -302,56 +302,81 @@
         <!-- MAIN MENU -->
         <div class="menu-title">MAIN MENU</div>
 
-        <a href="/Dashboard/Index">
+        @if (User.IsInRole("Owner") || User.IsInRole("Manager")) {
+<a href="/Dashboard/Index">
             <i class="bi bi-grid"></i> Dashboard
         </a>
+}
 
-        <a href="/Product/Index">
+        @if (User.IsInRole("Owner") || User.IsInRole("Manager")) {
+<a href="/Product/Index">
             <i class="bi bi-box-seam"></i> Products
         </a>
+}
 
-        <a href="/Category/Index">
+        @if (User.IsInRole("Owner") || User.IsInRole("Manager")) {
+<a href="/Category/Index">
             <i class="bi bi-tags"></i> Categories
         </a>
+}
 
-        <a href="/Supplier/Index">
+        @if (User.IsInRole("Owner") || User.IsInRole("Manager")) {
+<a href="/Supplier/Index">
             <i class="bi bi-truck"></i> Suppliers
         </a>
+}
 
-        <a href="/Customer/Index">
+        @if (User.IsInRole("Owner") || User.IsInRole("Manager")) {
+<a href="/Customer/Index">
             <i class="bi bi-people"></i> Customers
         </a>
+}
 
 
         <!-- TRANSACTIONS -->
         <div class="menu-title">TRANSACTIONS</div>
 
-        <a asp-controller="Purchase"
+        @if (User.IsInRole("Owner") || User.IsInRole("Manager")) {
+<a asp-controller="Purchase"
            asp-action="Index"
            class="sidebar-link">
             <i class="bi bi-cart3"></i>
             <span>Purchases</span>
         </a>
+}
 
-        <a href="/MReceive/Index">
+        @if (User.IsInRole("Owner") || User.IsInRole("Manager")) {
+<a href="/MReceive/Index">
             <i class="bi bi-box-arrow-in-down"></i> Receive Goods (GRN)
         </a>
+}
 
-        <a href="/Sales/Index">
+        @if (User.IsInRole("Owner") || User.IsInRole("Manager") || User.IsInRole("Sales Staff")) {
+<a href="/Sales/Index">
             <i class="bi bi-receipt"></i> Sales
         </a>
+}
+        @if (User.IsInRole("Owner") || User.IsInRole("Manager") || User.IsInRole("Sales Staff")) {
+<a asp-controller="Payments" asp-action="Index">
+            <i class="bi bi-cash-stack"></i> Payments
+        </a>
+}
 
 
         <!-- INVENTORY MANAGEMENT -->
         <div class="menu-title">INVENTORY MANAGEMENT</div>
 
-        <a href="/Stock/Index">
+        @if (User.IsInRole("Owner") || User.IsInRole("Manager") || User.IsInRole("Sales Staff")) {
+<a href="/Stock/Index">
             <i class="bi bi-boxes"></i> Stock Availability & Control
         </a>
+}
 
-        <a href="/MAdjustment/Index">
+        @if (User.IsInRole("Owner") || User.IsInRole("Manager") || User.IsInRole("Sales Staff")) {
+<a asp-controller="Stock" asp-action="Adjustments">
             <i class="bi bi-check2-circle"></i> Adjustment Approval
         </a>
+}
 
 
 
@@ -359,37 +384,51 @@
         <!-- ANALYTICS & AI -->
         <div class="menu-title">ANALYTICS & AI</div>
 
-        <a href="/Report/Index">
+        @if (User.IsInRole("Owner") || User.IsInRole("Manager")) {
+<a href="/Report/Index">
             <i class="bi bi-bar-chart"></i> Reports
         </a>
+}
 
-        <a href="/Reorder/Index">
+        @if (User.IsInRole("Owner") || User.IsInRole("Manager")) {
+<a href="/Reorder/Index">
             <i class="bi bi-graph-up-arrow"></i> Smart Reorder
         </a>
+}
 
-        <a href="/Assistant/Index">
+        @if (User.IsInRole("Owner") || User.IsInRole("Manager") || User.IsInRole("Sales Staff")) {
+<a href="/Assistant/Index">
             <i class="bi bi-robot"></i> AI Assistant
         </a>
+}
 
 
         <!-- SYSTEM -->
         <div class="menu-title">SYSTEM</div>
 
-        <a href="/User/Index">
+        @if (User.IsInRole("Owner")) {
+<a href="/User/Index">
             <i class="bi bi-person-gear"></i> User Management
         </a>
+}
 
-        <a href="/User/Index">
+        @if (User.IsInRole("Owner")) {
+<a href="/User/Index">
             <i class="bi bi-person-circle"></i> My Profile
         </a>
+}
 
-        <a href="/AuditLog/Index">
+        @if (User.IsInRole("Owner")) {
+<a href="/AuditLog/Index">
             <i class="bi bi-clock-history"></i> Audit Log
         </a>
+}
 
-        <a href="/Settings/Index">
+        @if (User.IsInRole("Owner")) {
+<a href="/Settings/Index">
             <i class="bi bi-gear"></i> Settings
         </a>
+}
 
         <form asp-controller="Account"
               asp-action="Logout"
@@ -412,15 +451,15 @@
 
         <div class="topbar">
             <div>
-                <h4>Dashboard Overview</h4>
+                <h4>@(ViewData["Title"] ?? "Dashboard")</h4>
                 <small class="text-secondary">Welcome back! Here's your business summary.</small>
             </div>
             <div class="profile">
                 <i class="bi bi-bell fs-5 me-2"></i>
                 <div class="avatar">A</div>
                 <div class="user-info">
-                    <strong class="d-block small">Admin</strong>
-                    <small class="text-secondary">Owner</small>
+                    <strong class="d-block small">@(User.Identity?.Name ?? "User")</strong>
+                    <small class="text-secondary">@(User.IsInRole("Owner") ? "Owner" : User.IsInRole("Manager") ? "Manager" : "Sales Staff")</small>
                 </div>
             </div>
         </div>

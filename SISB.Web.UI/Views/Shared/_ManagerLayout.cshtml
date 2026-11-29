@@ -9,7 +9,7 @@
 @{
     var controller = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
     var action = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
-    bool Is(string name) => string.Equals(controller, name, StringComparison.OrdinalIgnoreCase);
+    bool Is(string name) => string.Equals(controller, name, StringComparison.OrdinalIgnoreCase) || string.Equals(controller, "M" + name, StringComparison.OrdinalIgnoreCase);
     bool IsAction(string name) => string.Equals(action, name, StringComparison.OrdinalIgnoreCase);
 
     var fullName = User.Identity?.Name ?? "Manager";
@@ -207,28 +207,25 @@
 
         <nav aria-label="Main menu">
             <div class="menu-title">MAIN MENU</div>
-            <a href="/MDashboard/Index" class="nav-item @(Is("Dashboard") ? "active" : "")" title="Dashboard" aria-current="@(Is("Dashboard") ? "page" : null)"><i class="bi bi-grid"></i> Dashboard</a>
+            <a href="/Dashboard/Index" class="nav-item @(Is("Dashboard") ? "active" : "")" title="Dashboard" aria-current="@(Is("Dashboard") ? "page" : null)"><i class="bi bi-grid"></i> Dashboard</a>
 
             <div class="menu-title">PRODUCTS</div>
-            <a href="/MProduct/Index" class="nav-item @(Is("Product") ? "active" : "")" title="Products" aria-current="@(Is("Product") ? "page" : null)"><i class="bi bi-box-seam"></i> Products</a>
+            <a href="/Product/Index" class="nav-item @(Is("Product") ? "active" : "")" title="Products" aria-current="@(Is("Product") ? "page" : null)"><i class="bi bi-box-seam"></i> Products</a>
 
             <div class="menu-title">PURCHASING</div>
-            <a href="/MPurchase/Index" class="nav-item @(Is("Purchase") && !IsAction("Receive") ? "active" : "")" title="Purchase Orders" aria-current="@(Is("Purchase") && !IsAction("Receive") ? "page" : null)"><i class="bi bi-cart-plus"></i> Purchase Orders</a>
-            <a href="/MReceive/Index" class="nav-item @(Is("Purchase") && IsAction("Receive") ? "active" : "")" title="Receive Goods" aria-current="@(Is("Purchase") && IsAction("Receive") ? "page" : null)"><i class="bi bi-box-arrow-in-down"></i> Receive Goods</a>
+            <a href="/Purchase/Index" class="nav-item @(Is("Purchase") && !IsAction("Receive") ? "active" : "")" title="Purchase Orders" aria-current="@(Is("Purchase") && !IsAction("Receive") ? "page" : null)"><i class="bi bi-cart-plus"></i> Purchase Orders</a>
+            <a href="/MReceive/Index" class="nav-item @(Is("Receive") ? "active" : "")" title="Receive Goods" aria-current="@(Is("Purchase") && IsAction("Receive") ? "page" : null)"><i class="bi bi-box-arrow-in-down"></i> Receive Goods</a>
 
             <div class="menu-title">STOCK</div>
-            <a href="/MAdjustment/Index" class="nav-item @(Is("Stock") ? "active" : "")" title="Adjustments and Counts" aria-current="@(Is("Stock") ? "page" : null)">
-                <i class="bi bi-clipboard-check"></i> Adjustments &amp; Counts
-                @if (pendingStock > 0)
-                {
-                    <span class="nav-badge" aria-label="@pendingStock waiting for approval">@pendingStock</span>
-                }
-            </a>
+            <a href="/Stock/Index" class="nav-item @(Is("Stock") && IsAction("Index") ? "active" : "")" title="Stock control and counts"><i class="bi bi-boxes"></i> Stock Control &amp; Counts</a>
+            <a href="/Stock/Adjustments" class="nav-item @(Is("Stock") && IsAction("Adjustments") ? "active" : "")" title="Adjustment approval"><i class="bi bi-clipboard-check"></i> Adjustment Approval</a>
 
             <div class="menu-title">REPORTS &amp; AI</div>
-            <a href="/MReport/Index" class="nav-item @(Is("Report") ? "active" : "")" title="Reports" aria-current="@(Is("Report") ? "page" : null)"><i class="bi bi-bar-chart"></i> Reports</a>
-            <a href="/MForecast/Index" class="nav-item @(Is("Forecast") ? "active" : "")" title="Smart Reorder" aria-current="@(Is("Forecast") ? "page" : null)"><i class="bi bi-graph-up-arrow"></i> Smart Reorder</a>
-            <a href="/MAssistant/Index" class="nav-item @(Is("Assistant") ? "active" : "")" title="AI Assistant" aria-current="@(Is("Assistant") ? "page" : null)"><i class="bi bi-robot"></i> AI Assistant</a>
+            <a href="/Report/Index" class="nav-item @(Is("Report") ? "active" : "")" title="Reports" aria-current="@(Is("Report") ? "page" : null)"><i class="bi bi-bar-chart"></i> Reports</a>
+            <a href="/Forecast/Index" class="nav-item @(Is("Forecast") ? "active" : "")" title="Smart Reorder" aria-current="@(Is("Forecast") ? "page" : null)"><i class="bi bi-graph-up-arrow"></i> Smart Reorder</a>
+            <a href="/Assistant/Index" class="nav-item @(Is("Assistant") ? "active" : "")" title="AI Assistant" aria-current="@(Is("Assistant") ? "page" : null)"><i class="bi bi-robot"></i> AI Assistant</a>
+            <div class="menu-title">FINANCE</div>
+            <a href="/Payments/Index" class="nav-item" title="Payments"><i class="bi bi-cash-stack"></i> Payments</a>
 
             @*
                 Not in the Manager row of SRS 2.3, so they are left out. Un-comment a line only if you decide to allow it:

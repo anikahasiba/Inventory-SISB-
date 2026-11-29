@@ -3,7 +3,7 @@
 
 @{
     ViewData["Title"] = "Dashboard";
-    Layout = "_PrivateLayout";
+    Layout = User.IsInRole("Manager") ? "_ManagerLayout" : "_PrivateLayout";
 
     var chartLabels = JsonSerializer.Serialize(Model.SalesChartLabels);
     var chartValues = JsonSerializer.Serialize(Model.SalesChartValues);

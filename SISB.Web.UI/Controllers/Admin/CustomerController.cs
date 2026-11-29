@@ -24,6 +24,7 @@ namespace SISB.Web.UI.Controllers.Admin
             ViewBag.TotalCustomers = allCustomers.Count;
             ViewBag.ActiveCustomers = allCustomers.Count(c => c.IsActive);
             ViewBag.TotalDues = allCustomers.Where(c => c.DueBalance > 0).Sum(c => c.DueBalance);
+            ViewBag.CustomersWithDue = allCustomers.Count(c => c.DueBalance > 0);
             ViewBag.CreditGiven = allCustomers.Sum(c => c.CreditLimit);
             ViewBag.NearCreditLimit = allCustomers.Count(c =>
                 c.IsActive && c.CreditLimit > 0 &&

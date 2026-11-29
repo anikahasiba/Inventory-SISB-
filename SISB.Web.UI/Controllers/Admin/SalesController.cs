@@ -43,7 +43,7 @@ namespace SISB.Web.UI.Controllers.Admin
 
             var todaySales = sales.Where(s =>
                 s.SaleDate >= startUtc && s.SaleDate < endUtc &&
-                s.Status != SaleStatus.Draft && s.Status != SaleStatus.Voided).ToList();
+                s.Status == SaleStatus.Confirmed).ToList();
 
             ViewBag.TodayTotal = todaySales.Sum(s => s.Total);
             ViewBag.TodayPaid = todaySales.Sum(s => s.PaidAmount);

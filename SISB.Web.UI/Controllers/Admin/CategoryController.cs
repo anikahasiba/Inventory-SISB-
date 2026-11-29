@@ -12,7 +12,6 @@ namespace SISB.Web.UI.Controllers.Admin
     {
         private readonly IAuditLogFacade _auditLogFacade;
         private readonly ICategoryFacade _categoryFacade;
-        private readonly IAuditLogFacade _auditLogFacade;
 
         public CategoryController(ICategoryFacade categoryFacade, IAuditLogFacade auditLogFacade)
         {

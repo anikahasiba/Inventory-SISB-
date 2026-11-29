@@ -13,9 +13,7 @@ namespace SISB.Web.UI.Controllers
     {
         private readonly IAuditLogFacade _auditLogFacade;
         private readonly IProductFacade _productFacade;
-        private readonly IAuditLogFacade _auditLogFacade;
         private readonly ICategoryFacade _categoryFacade;
-        private readonly IAuditLogFacade _auditLogFacade;
         private readonly ISupplierFacade _supplierFacade;
 
         public ProductController(IProductFacade productFacade, ICategoryFacade categoryFacade, ISupplierFacade supplierFacade, IAuditLogFacade auditLogFacade)

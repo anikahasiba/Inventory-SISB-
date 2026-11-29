@@ -11,7 +11,6 @@ namespace SISB.Web.UI.Controllers.Admin
     {
         private readonly IAuditLogFacade _auditLogFacade;
         private readonly ICustomerFacade _customerFacade;
-        private readonly IAuditLogFacade _auditLogFacade;
         public CustomerController(ICustomerFacade customerFacade, IAuditLogFacade auditLogFacade)
         {
             _customerFacade = customerFacade;

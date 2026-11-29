@@ -171,11 +171,11 @@ namespace SISB.Web.UI.Controllers.Admin
             }
 
             var product = await _context.Products
-                .FirstOrDefaultAsync(p => p.ProductId == model.ProductId);
+                .FirstOrDefaultAsync(p => p.ProductId == model.ProductId && p.IsActive);
 
             if (product == null)
             {
-                ModelState.AddModelError("ProductId", "Product not found.");
+                ModelState.AddModelError("ProductId", "Active product not found.");
                 await LoadProducts();
                 return View(model);
             }

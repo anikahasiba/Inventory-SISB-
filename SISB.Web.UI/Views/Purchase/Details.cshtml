@@ -112,14 +112,76 @@
         @if (Model.Status == PurchaseOrderStatus.Draft)
         {
             <div style="margin-top:20px">
-                <a asp-action="Edit"
-                   asp-route-id="@Model.PurchaseOrderId"
-                   class="pu-btn">
-                    Edit purchase order
-                </a>
+                <a asp-action="Edit" asp-route-id="@Model.PurchaseOrderId" class="pu-btn">Edit purchase order</a>
+                <form asp-action="Approve" asp-route-id="@Model.PurchaseOrderId" method="post" class="d-inline">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="pu-btn">Approve</button>
+                </form>
+            </div>
+        }
+        @if (Model.Status == PurchaseOrderStatus.Approved ||
+             Model.Status == PurchaseOrderStatus.PartiallyReceived)
+        {
+            <div style="margin-top:20px">
+                <a asp-controller="MReceive" asp-action="Create"
+                   asp-route-purchaseOrderId="@Model.PurchaseOrderId" class="pu-btn">Receive goods</a>
             </div>
         }
 
+    </section>
+
+    <section class="pu-card">
+        <h3>Goods receipts</h3>
+        @if (Model.GoodsReceipts == null || !Model.GoodsReceipts.Any())
+        {
+            <p class="text-secondary mb-0">No goods have been received against this order.</p>
+        }
+        else
+        {
+            <div class="pu-wrap">
+                <table class="pu-table">
+                    <thead><tr><th>GRN</th><th>Date received</th><th>Items received</th><th>Notes</th></tr></thead>
+                    <tbody>
+                    @foreach (var receipt in Model.GoodsReceipts.OrderByDescending(r => r.ReceivedAt))
+                    {
+                        <tr>
+                            <td>@receipt.GrnNumber</td>
+                            <td>@receipt.ReceivedAt.ToLocalTime().ToString("dd MMM yyyy HH:mm")</td>
+                            <td>@(receipt.Items?.Sum(i => i.QuantityReceived).ToString("N0") ?? "0")</td>
+                            <td>@(receipt.Notes ?? "—")</td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+
+    <section class="pu-card">
+        <h3>Supplier payments</h3>
+        @if (Model.Payments == null || !Model.Payments.Any())
+        {
+            <p class="text-secondary mb-0">No supplier payments are linked to this order.</p>
+        }
+        else
+        {
+            <div class="pu-wrap">
+                <table class="pu-table">
+                    <thead><tr><th>Date</th><th>Payment method</th><th>Amount</th><th>Reference</th></tr></thead>
+                    <tbody>
+                    @foreach (var payment in Model.Payments.OrderByDescending(p => p.PaymentDate))
+                    {
+                        <tr>
+                            <td>@payment.PaymentDate.ToLocalTime().ToString("dd MMM yyyy")</td>
+                            <td>@payment.PaymentMethod</td>
+                            <td>৳@payment.Amount.ToString("N2")</td>
+                            <td>@(payment.ReferenceNumber ?? "—")</td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
     </section>
 
 </div>

@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
@@ -10,15 +11,19 @@ namespace SISB.Web.UI.Controllers
     [Authorize(Roles = "Owner,Manager")]
     public class ProductController : Controller
     {
+        private readonly IAuditLogFacade _auditLogFacade;
         private readonly IProductFacade _productFacade;
+        private readonly IAuditLogFacade _auditLogFacade;
         private readonly ICategoryFacade _categoryFacade;
+        private readonly IAuditLogFacade _auditLogFacade;
         private readonly ISupplierFacade _supplierFacade;
 
-        public ProductController(IProductFacade productFacade, ICategoryFacade categoryFacade, ISupplierFacade supplierFacade)
+        public ProductController(IProductFacade productFacade, ICategoryFacade categoryFacade, ISupplierFacade supplierFacade, IAuditLogFacade auditLogFacade)
         {
             _productFacade = productFacade;
             _categoryFacade = categoryFacade;
             _supplierFacade = supplierFacade;
+            _auditLogFacade = auditLogFacade;
         }
 
         [HttpGet]
@@ -101,6 +106,7 @@ namespace SISB.Web.UI.Controllers
             product.StockCount = 0;
             product.WAC = 0;
             await _productFacade.AddProductAsync(product);
+            await WriteAuditAsync("Create", null, $"ProductId={product.ProductId}; SKU={product.SKU}; Name={product.Name}; CategoryId={product.CategoryId}");
 
             TempData["SuccessMessage"] = "Product created. Initial stock must be entered through a goods receipt or approved stock adjustment.";
             return RedirectToAction(nameof(Index));
@@ -156,7 +162,9 @@ namespace SISB.Web.UI.Controllers
                 return View(product);
             }
 
+            var oldValue = $"SKU={existing.SKU}; Name={existing.Name}; CategoryId={existing.CategoryId}; SellingPrice={existing.SellingPrice:N2}; ReorderLevel={existing.ReorderLevel}";
             if (!await _productFacade.UpdateProductAsync(product)) return NotFound();
+            await WriteAuditAsync("Update", oldValue, $"SKU={product.SKU}; Name={product.Name}; CategoryId={product.CategoryId}; SellingPrice={product.SellingPrice:N2}; ReorderLevel={product.ReorderLevel}");
             TempData["SuccessMessage"] = "Product details updated. Stock and weighted average cost were preserved.";
             return RedirectToAction(nameof(Index));
         }
@@ -168,6 +176,7 @@ namespace SISB.Web.UI.Controllers
             var product = await _productFacade.GetProductByIdAsync(id);
             if (product == null) return NotFound();
 
+            var previousState = product.IsActive;
             if (isActive)
             {
                 product.IsActive = true;
@@ -177,6 +186,7 @@ namespace SISB.Web.UI.Controllers
             {
                 if (!await _productFacade.DeleteProductAsync(id)) return NotFound();
             }
+            await WriteAuditAsync(isActive ? "Activate" : "Deactivate", $"IsActive={previousState}", $"IsActive={isActive}; ProductId={id}; SKU={product.SKU}");
 
             TempData["SuccessMessage"] = isActive ? "Product reactivated." : "Product deactivated. Historical records were retained.";
             return RedirectToAction(nameof(Index), new { showInactive = !isActive });
@@ -189,5 +199,23 @@ namespace SISB.Web.UI.Controllers
             ViewBag.Categories = new SelectList(categories, "CategoryId", "Name");
             ViewBag.Suppliers = new SelectList(suppliers, "SupplierId", "Name");
         }
+
+        private Task WriteAuditAsync(string action, string? oldValue, string? newValue)
+        {
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (string.IsNullOrWhiteSpace(userId))
+                return Task.CompletedTask;
+
+            return _auditLogFacade.AddAuditLogAsync(new AuditLog
+            {
+                UserId = userId,
+                Entity = "Product",
+                Action = action,
+                OldValue = oldValue,
+                NewValue = newValue,
+                CreatedAt = DateTime.UtcNow
+            });
+        }
+
     }
 }

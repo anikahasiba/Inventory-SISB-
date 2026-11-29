@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SISB.Entities;
@@ -8,8 +9,14 @@ namespace SISB.Web.UI.Controllers.Admin
     [Authorize(Roles = "Owner,Manager,Sales Staff")]
     public class CustomerController : Controller
     {
+        private readonly IAuditLogFacade _auditLogFacade;
         private readonly ICustomerFacade _customerFacade;
-        public CustomerController(ICustomerFacade customerFacade) => _customerFacade = customerFacade;
+        private readonly IAuditLogFacade _auditLogFacade;
+        public CustomerController(ICustomerFacade customerFacade, IAuditLogFacade auditLogFacade)
+        {
+            _customerFacade = customerFacade;
+            _auditLogFacade = auditLogFacade;
+        }
 
         [HttpGet]
         public async Task<IActionResult> Index(string? search)
@@ -59,6 +66,7 @@ namespace SISB.Web.UI.Controllers.Admin
                 customer.DueBalance = 0;
                 customer.IsActive = true;
                 await _customerFacade.AddCustomerAsync(customer);
+                await WriteAuditAsync("Create", null, $"CustomerId={customer.CustomerId}; Name={customer.Name}; Phone={customer.Phone}");
                 TempData["Success"] = "Customer added successfully.";
                 return RedirectToAction(nameof(Index));
             }
@@ -104,7 +112,9 @@ namespace SISB.Web.UI.Controllers.Admin
                 return View(customer);
             }
 
+            var oldValue = $"Name={existing.Name}; CreditLimit={existing.CreditLimit:N2}; IsActive={existing.IsActive}";
             if (!await _customerFacade.UpdateCustomerAsync(customer)) return NotFound();
+            await WriteAuditAsync("Update", oldValue, $"Name={customer.Name}; CreditLimit={customer.CreditLimit:N2}; IsActive={customer.IsActive}");
             TempData["Success"] = "Customer updated. Outstanding due was preserved.";
             return RedirectToAction(nameof(Index));
         }
@@ -116,10 +126,30 @@ namespace SISB.Web.UI.Controllers.Admin
             if (!User.IsInRole("Owner") && !User.IsInRole("Manager")) return Forbid();
             var customer = await _customerFacade.GetCustomerByIdAsync(id);
             if (customer == null) return NotFound();
+            var previousState = customer.IsActive;
             customer.IsActive = isActive;
             if (!await _customerFacade.UpdateCustomerAsync(customer)) return NotFound();
+            await WriteAuditAsync(isActive ? "Activate" : "Deactivate", $"IsActive={previousState}", $"IsActive={isActive}; CustomerId={id}; Name={customer.Name}");
             TempData["Success"] = isActive ? "Customer reactivated." : "Customer deactivated. Historical sales and balances were retained.";
             return RedirectToAction(nameof(Index));
         }
+
+        private Task WriteAuditAsync(string action, string? oldValue, string? newValue)
+        {
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (string.IsNullOrWhiteSpace(userId))
+                return Task.CompletedTask;
+
+            return _auditLogFacade.AddAuditLogAsync(new AuditLog
+            {
+                UserId = userId,
+                Entity = "Customer",
+                Action = action,
+                OldValue = oldValue,
+                NewValue = newValue,
+                CreatedAt = DateTime.UtcNow
+            });
+        }
+
     }
 }

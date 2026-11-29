@@ -1,0 +1,62 @@
+@model SISB.Web.UI.ViewModels.Payments.CustomerPaymentViewModel
+@using SISB.Entities
+@{
+    Layout = User.IsInRole("Manager") ? "_ManagerLayout" : "_PrivateLayout";
+    ViewData["Title"] = "Receive Customer Payment";
+}
+<link rel="stylesheet" href="~/css/Admin/Payments.css" asp-append-version="true" />
+<div class="pay-page">
+    <header class="pay-header"><div><span class="pay-eyebrow">CUSTOMER ACCOUNTS</span><h1>Receive payment</h1><p>Record an incoming customer payment and update their outstanding balance.</p></div><a asp-action="Index" class="pay-back">Back to payments</a></header>
+    <section class="pay-form-panel">
+        <form asp-action="CreateCustomer" method="post">
+            @Html.AntiForgeryToken()
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+            <div class="mb-3"><label asp-for="CustomerId" class="form-label">Customer</label><select asp-for="CustomerId" asp-items="Model.Customers" class="form-select" id="CustomerId" onchange="loadCustomerInvoices(this.value)"><option value="">Select customer</option></select><span asp-validation-for="CustomerId" class="text-danger"></span></div>
+            <div class="mb-3"><label asp-for="SaleId" class="form-label">Unpaid invoice</label><select asp-for="SaleId" asp-items="Model.Invoices" class="form-select" id="SaleId"><option value="">Select customer first</option></select><span asp-validation-for="SaleId" class="text-danger"></span><span class="form-text">Only confirmed unpaid invoices for the selected customer are available.</span></div>
+            <div class="mb-3"><label asp-for="Amount" class="form-label">Amount (৳)</label><input asp-for="Amount" type="number" min="0.01" step="0.01" class="form-control" /><span asp-validation-for="Amount" class="text-danger"></span></div>
+            <div class="mb-3"><label asp-for="PaymentMethod" class="form-label">Payment method</label><select asp-for="PaymentMethod" asp-items="Html.GetEnumSelectList<PaymentMethod>()" class="form-select"></select></div>
+            <div class="mb-3"><label asp-for="ReferenceNumber" class="form-label">Reference number (optional)</label><input asp-for="ReferenceNumber" class="form-control" placeholder="Transaction / cheque reference" /><span asp-validation-for="ReferenceNumber" class="text-danger"></span></div>
+            <div class="pay-form-actions"><a asp-action="Index" class="pay-back">Cancel</a><button type="submit" class="pay-btn">Save receipt</button></div>
+        </form>
+    </section>
+</div>
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        async function loadCustomerInvoices(customerId) {
+            const invoiceSelect = document.getElementById("SaleId");
+            invoiceSelect.innerHTML = '<option value="">Loading invoices...</option>';
+            invoiceSelect.disabled = true;
+
+            if (!customerId) {
+                invoiceSelect.innerHTML = '<option value="">Select customer first</option>';
+                invoiceSelect.disabled = false;
+                return;
+            }
+
+            try {
+                const url = '@Url.Action("GetUnpaidInvoices", "Payments")' + '?customerId=' + encodeURIComponent(customerId);
+                const response = await fetch(url, { headers: { "Accept": "application/json" } });
+                if (!response.ok) throw new Error("Could not load invoices.");
+                const invoices = await response.json();
+                invoiceSelect.innerHTML = '<option value="">Select unpaid invoice</option>';
+                invoices.forEach(invoice => {
+                    const option = document.createElement("option");
+                    option.value = invoice.id;
+                    option.textContent = invoice.invoiceNo + " — Due ৳" + Number(invoice.due).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                    invoiceSelect.appendChild(option);
+                });
+                if (!invoices.length) invoiceSelect.innerHTML = '<option value="">No unpaid invoices for this customer</option>';
+            } catch (error) {
+                invoiceSelect.innerHTML = '<option value="">Unable to load invoices</option>';
+            } finally {
+                invoiceSelect.disabled = false;
+            }
+        }
+
+        document.addEventListener("DOMContentLoaded", function () {
+            const customerId = document.getElementById("CustomerId").value;
+            if (customerId) loadCustomerInvoices(customerId);
+        });
+    </script>
+}

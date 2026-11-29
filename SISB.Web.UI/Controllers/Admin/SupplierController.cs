@@ -1,10 +1,12 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using SISB.Entities;
 using SISB.Facade.Interface;
 using SISB.Facade.Implementation;
 
 namespace SISB.Web.UI.Controllers.Admin
 {
+    [Authorize(Roles = "Owner,Manager")]
     public class SupplierController : Controller
     {
         private readonly ISupplierFacade _supplierFacade;

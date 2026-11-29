@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Antiforgery;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using SISB.Entities;
@@ -7,6 +8,7 @@ using SISB.Web.UI.Models;
 
 namespace SISB.Web.UI.Controllers
 {
+    [Authorize(Roles = "Owner,Manager")]
     public class ProductController : Controller
     {
         private readonly IProductFacade _productFacade;

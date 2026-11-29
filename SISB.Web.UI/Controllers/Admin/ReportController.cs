@@ -12,6 +12,7 @@ namespace SISB.Web.UI.Controllers.Admin
 
     public class ReportController : Controller
     {
+        private static readonly TimeSpan BangladeshOffset = TimeSpan.FromHours(6);
         private readonly ApplicationDbContext _context;
 
         public ReportController(ApplicationDbContext context)
@@ -26,7 +27,7 @@ namespace SISB.Web.UI.Controllers.Admin
             DateTime? toDate = null,
             string? search = null)
         {
-            var today = DateTime.Today;
+            var today = DateTime.UtcNow.Add(BangladeshOffset).Date;
             var from = (fromDate ?? today.AddDays(-29)).Date;
             var to = (toDate ?? today).Date;
 
@@ -44,7 +45,10 @@ namespace SISB.Web.UI.Controllers.Admin
                 Search = search ?? string.Empty
             };
 
-            var endDate = to.AddDays(1);
+            // Date filters are Bangladesh calendar dates; persisted transaction
+            // timestamps are UTC, so translate local day boundaries before querying.
+            var fromUtc = DateTime.SpecifyKind(from.Subtract(BangladeshOffset), DateTimeKind.Utc);
+            var endUtc = DateTime.SpecifyKind(to.AddDays(1).Subtract(BangladeshOffset), DateTimeKind.Utc);
 
             switch (reportType.ToLowerInvariant())
             {
@@ -56,8 +60,8 @@ namespace SISB.Web.UI.Controllers.Admin
                         var query = _context.Sales
                             .AsNoTracking()
                             .Where(s =>
-                                s.SaleDate >= from &&
-                                s.SaleDate < endDate &&
+                                s.SaleDate >= fromUtc &&
+                                s.SaleDate < endUtc &&
                                 s.Status == SaleStatus.Confirmed);
 
                         if (!string.IsNullOrWhiteSpace(search))
@@ -74,7 +78,7 @@ namespace SISB.Web.UI.Controllers.Admin
                                 Name = s.Customer != null
                                     ? s.Customer.Name
                                     : "Walk-in Customer",
-                                Date = s.SaleDate,
+                                Date = s.SaleDate.Add(BangladeshOffset),
                                 Status = s.Status.ToString(),
                                 Amount = s.Total,
                                 Balance = s.Total - s.PaidAmount
@@ -146,8 +150,8 @@ namespace SISB.Web.UI.Controllers.Admin
                         var query = _context.StockMovements
                             .AsNoTracking()
                             .Where(m =>
-                                m.CreatedAt >= from &&
-                                m.CreatedAt < endDate);
+                                m.CreatedAt >= fromUtc &&
+                                m.CreatedAt < endUtc);
 
                         if (!string.IsNullOrWhiteSpace(search))
                         {
@@ -165,7 +169,7 @@ namespace SISB.Web.UI.Controllers.Admin
                             {
                                 Reference = m.ReferenceType ?? "-",
                                 Name = m.Product.Name,
-                                Date = m.CreatedAt,
+                                Date = m.CreatedAt.Add(BangladeshOffset),
                                 Status = m.Type.ToString(),
                                 Quantity = m.Quantity,
                                 Amount = m.Quantity
@@ -192,8 +196,8 @@ namespace SISB.Web.UI.Controllers.Admin
                         var query = _context.PurchaseOrders
                             .AsNoTracking()
                             .Where(p =>
-                                p.OrderDate >= from &&
-                                p.OrderDate < endDate);
+                                p.OrderDate >= fromUtc &&
+                                p.OrderDate < endUtc);
 
                         if (!string.IsNullOrWhiteSpace(search))
                         {
@@ -208,7 +212,7 @@ namespace SISB.Web.UI.Controllers.Admin
                             {
                                 Reference = p.PoNumber,
                                 Name = p.Supplier.Name,
-                                Date = p.OrderDate,
+                                Date = p.OrderDate.Add(BangladeshOffset),
                                 Status = p.Status.ToString(),
                                 Amount = p.TotalAmount
                             })

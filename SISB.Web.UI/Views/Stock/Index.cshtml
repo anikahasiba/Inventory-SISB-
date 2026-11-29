@@ -255,9 +255,9 @@
                     @foreach (var adjustment in Model.Adjustments)
                     {
                         var isPending = adjustment.Status == StockAdjustmentStatus.Pending;
-                        var isOwnerRequest = adjustment.CreatedBy == Model.CurrentUserId;
-                        var canManageRequest = Model.CanApprove || isOwnerRequest;
-                        var canReviewRequest = Model.CanApprove && !isOwnerRequest;
+                        var isCurrentUserRequest = adjustment.CreatedBy == Model.CurrentUserId;
+                        var canManageRequest = Model.CanApprove || isCurrentUserRequest;
+                        var canReviewRequest = Model.CanApprove && !isCurrentUserRequest;
                         <tr>
                             <td class="st-when">
                                 @adjustment.CreatedAt.AddHours(6).ToString("dd MMM yyyy")
@@ -309,15 +309,11 @@
                                                 <button type="submit" class="st-link st-danger">Reject</button>
                                             </form>
                                         }
-                                        @if (canReviewRequest == false && Model.CanApprove)
+                                        @if (!canReviewRequest && Model.CanApprove)
                                         {
                                             <small class="text-secondary">Awaiting another reviewer</small>
                                         }
                                     </div>
-                                }
-                                else if (isPending && Model.CanApprove && isOwnerRequest)
-                                {
-                                    <span class="text-secondary small">Awaiting another reviewer</span>
                                 }
                                 else
                                 {

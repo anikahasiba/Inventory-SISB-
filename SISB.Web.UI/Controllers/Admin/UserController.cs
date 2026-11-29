@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using SISB.Entities;
 using SISB.Web.UI.ViewModels.Users;
 using System.Security.Claims;
+using SISB.Facade.Interface;
 
 namespace SISB.Web.UI.Controllers.Admin
 {
@@ -14,11 +15,13 @@ namespace SISB.Web.UI.Controllers.Admin
         private static readonly string[] ManagedRoles = { "Owner", "Manager", "Sales Staff" };
         private readonly UserManager<ApplicationUser> _userManager;
         private readonly RoleManager<IdentityRole> _roleManager;
+        private readonly IAuditLogFacade _auditLogFacade;
 
-        public UserController(UserManager<ApplicationUser> userManager, RoleManager<IdentityRole> roleManager)
+        public UserController(UserManager<ApplicationUser> userManager, RoleManager<IdentityRole> roleManager, IAuditLogFacade auditLogFacade)
         {
             _userManager = userManager;
             _roleManager = roleManager;
+            _auditLogFacade = auditLogFacade;
         }
 
         [HttpGet]
@@ -126,6 +129,7 @@ namespace SISB.Web.UI.Controllers.Admin
                 return View(model);
             }
 
+            await WriteAuditAsync("Create", null, $"UserId={user.Id}; Name={user.FullName}; Email={user.Email}; Role={model.Role}");
             TempData["SuccessMessage"] = $"User {user.FullName} was created with the {model.Role} role.";
             return RedirectToAction(nameof(Index));
         }
@@ -155,6 +159,7 @@ namespace SISB.Web.UI.Controllers.Admin
                 }
             }
 
+            var previousState = user.IsActive;
             user.IsActive = isActive;
             var result = await _userManager.UpdateAsync(user);
             if (!result.Succeeded)
@@ -163,6 +168,7 @@ namespace SISB.Web.UI.Controllers.Admin
                 return RedirectToAction(nameof(Index));
             }
 
+            await WriteAuditAsync(isActive ? "Activate" : "Deactivate", $"UserId={user.Id}; IsActive={previousState}", $"UserId={user.Id}; Name={user.FullName}; IsActive={isActive}");
             TempData["SuccessMessage"] = isActive
                 ? $"Activated {user.FullName}."
                 : $"Deactivated {user.FullName}. Historical records remain assigned to this account.";
@@ -219,8 +225,27 @@ namespace SISB.Web.UI.Controllers.Admin
                 }
             }
 
+            await WriteAuditAsync("ChangeRole", $"UserId={user.Id}; Roles={string.Join(",", oldRoles)}", $"UserId={user.Id}; Role={role}");
             TempData["SuccessMessage"] = $"Updated {user.FullName}'s role to {role}.";
             return RedirectToAction(nameof(Index));
         }
+
+        private Task WriteAuditAsync(string action, string? oldValue, string? newValue)
+        {
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (string.IsNullOrWhiteSpace(userId))
+                return Task.CompletedTask;
+
+            return _auditLogFacade.AddAuditLogAsync(new AuditLog
+            {
+                UserId = userId,
+                Entity = "User",
+                Action = action,
+                OldValue = oldValue,
+                NewValue = newValue,
+                CreatedAt = DateTime.UtcNow
+            });
+        }
+
     }
 }

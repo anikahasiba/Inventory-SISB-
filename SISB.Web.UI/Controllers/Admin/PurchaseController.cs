@@ -14,15 +14,18 @@ namespace SISB.Web.UI.Controllers.Admin
         private readonly IPurchaseOrderFacade _purchaseFacade;
         private readonly IProductFacade _productFacade;
         private readonly ISupplierFacade _supplierFacade;
+        private readonly IAuditLogFacade _auditLogFacade;
 
         public PurchaseController(
             IPurchaseOrderFacade purchaseFacade,
             IProductFacade productFacade,
-            ISupplierFacade supplierFacade)
+            ISupplierFacade supplierFacade,
+            IAuditLogFacade auditLogFacade)
         {
             _purchaseFacade = purchaseFacade;
             _productFacade = productFacade;
             _supplierFacade = supplierFacade;
+            _auditLogFacade = auditLogFacade;
         }
 
         // =========================================
@@ -181,6 +184,8 @@ namespace SISB.Web.UI.Controllers.Admin
             };
 
             await _purchaseFacade.AddPurchaseOrderAsync(order);
+            await WriteAuditAsync(order.Status == PurchaseOrderStatus.Approved ? "CreateAndApprove" : "Create", null,
+                $"PurchaseOrderId={order.PurchaseOrderId}; PO={order.PoNumber}; SupplierId={order.SupplierId}; Total={order.TotalAmount:N2}; Status={order.Status}");
 
             TempData["Success"] =
                 "Purchase order created successfully.";
@@ -290,6 +295,8 @@ namespace SISB.Web.UI.Controllers.Admin
             };
 
             await _purchaseFacade.UpdatePurchaseOrderAsync(update);
+            await WriteAuditAsync("Update", $"PO={order.PoNumber}; SupplierId={order.SupplierId}; Total={order.TotalAmount:N2}",
+                $"PO={order.PoNumber}; SupplierId={model.SupplierId}; Total={items.Sum(x => x.QtyOrdered * x.UnitCost):N2}");
 
             TempData["Success"] =
                 "Purchase order updated successfully.";
@@ -344,6 +351,7 @@ namespace SISB.Web.UI.Controllers.Admin
             order.Status = PurchaseOrderStatus.Approved;
 
             await _purchaseFacade.UpdatePurchaseOrderAsync(order);
+            await WriteAuditAsync("Approve", $"PO={order.PoNumber}; Status=Draft", $"PO={order.PoNumber}; Status=Approved; Total={order.TotalAmount:N2}");
 
             TempData["Success"] =
                 "Purchase order approved successfully.";
@@ -381,9 +389,11 @@ namespace SISB.Web.UI.Controllers.Admin
                 return RedirectToAction(nameof(Index));
             }
 
+            var previousStatus = order.Status;
             order.Status = PurchaseOrderStatus.Cancelled;
 
             await _purchaseFacade.UpdatePurchaseOrderAsync(order);
+            await WriteAuditAsync("Cancel", $"PO={order.PoNumber}; Status={previousStatus}", $"PO={order.PoNumber}; Status=Cancelled");
 
             TempData["Success"] =
                 "Purchase order cancelled successfully.";
@@ -421,6 +431,7 @@ namespace SISB.Web.UI.Controllers.Admin
             }
 
             await _purchaseFacade.DeletePurchaseOrderAsync(id);
+            await WriteAuditAsync("Delete", $"PO={order.PoNumber}; SupplierId={order.SupplierId}; Total={order.TotalAmount:N2}", null);
 
             TempData["Success"] =
                 "Purchase order deleted successfully.";
@@ -505,5 +516,23 @@ namespace SISB.Web.UI.Controllers.Admin
             var number = $"PO-{DateTime.UtcNow:yyyyMMddHHmmssfff}-{Guid.NewGuid().ToString("N")[..5].ToUpperInvariant()}";
             return Task.FromResult(number);
         }
+
+        private Task WriteAuditAsync(string action, string? oldValue, string? newValue)
+        {
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (string.IsNullOrWhiteSpace(userId))
+                return Task.CompletedTask;
+
+            return _auditLogFacade.AddAuditLogAsync(new AuditLog
+            {
+                UserId = userId,
+                Entity = "PurchaseOrder",
+                Action = action,
+                OldValue = oldValue,
+                NewValue = newValue,
+                CreatedAt = DateTime.UtcNow
+            });
+        }
+
     }
 }

@@ -6,10 +6,7 @@
     Layout = "_PrivateLayout";
     ViewData["Title"] = "Smart Reorder";
 
-    bool canManage =
-        User.IsInRole("Owner") ||
-        User.IsInRole("Manager") ||
-        false;
+    bool canManage = User.IsInRole("Owner") || User.IsInRole("Manager");
 }
 
 <link rel="stylesheet"

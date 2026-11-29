@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 ﻿
 using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using SISB.Entities;
@@ -74,6 +75,13 @@ namespace SISB.Web.UI.Controllers.Admin
                 ModelState.AddModelError("", "Please add at least one product.");
 
             var products = await _productFacade.GetProductsAsync();
+            var activeCustomers = await _customerFacade.GetCustomersAsync();
+
+            if (model.CustomerId.HasValue &&
+                !activeCustomers.Any(c => c.CustomerId == model.CustomerId.Value && c.IsActive))
+            {
+                ModelState.AddModelError(nameof(model.CustomerId), "Select an active customer.");
+            }
 
             decimal subtotal = 0;
             var saleItems = new List<SaleItem>();
@@ -106,20 +114,22 @@ namespace SISB.Web.UI.Controllers.Admin
                         continue;
                     }
 
-                    if (line.UnitPrice <= 0)
+                    // Never trust a client-posted price. Use the current catalog price.
+                    var unitPrice = product.SellingPrice;
+                    if (unitPrice <= 0)
                     {
                         ModelState.AddModelError("",
-                            $"Enter a valid price for {product.Name}.");
+                            $"{product.Name} does not have a valid selling price.");
                         continue;
                     }
 
-                    subtotal += line.Quantity * line.UnitPrice;
+                    subtotal += line.Quantity * unitPrice;
 
                     saleItems.Add(new SaleItem
                     {
                         ProductId = product.ProductId,
                         Quantity = line.Quantity,
-                        UnitPrice = line.UnitPrice,
+                        UnitPrice = unitPrice,
                         UnitCost = product.WAC,
                         Discount = 0
                     });
@@ -166,7 +176,7 @@ namespace SISB.Web.UI.Controllers.Admin
                 TempData["SuccessMessage"] = "Sale saved successfully!";
                 return RedirectToAction(nameof(Index));
             }
-            catch (Exception ex)
+            catch (InvalidOperationException ex)
             {
                 ModelState.AddModelError("", "Unable to save sale: " + ex.Message);
                 await LoadDropdowns();

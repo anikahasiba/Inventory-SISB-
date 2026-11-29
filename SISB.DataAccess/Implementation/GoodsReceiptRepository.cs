@@ -51,6 +51,7 @@ namespace SISB.DataAccess.Implementation
                     throw new InvalidOperationException("A signed-in user is required to receive goods.");
 
                 var purchaseOrder = await _dbContext.PurchaseOrders
+                    .Include(po => po.Supplier)
                     .Include(po => po.Items)
                         .ThenInclude(i => i.Product)
                     .FirstOrDefaultAsync(po => po.PurchaseOrderId == goodsReceipt.PurchaseOrderId);
@@ -70,6 +71,7 @@ namespace SISB.DataAccess.Implementation
                     throw new InvalidOperationException(
                         "A purchase-order line can appear only once on a goods receipt.");
 
+                decimal receivedPayable = 0m;
                 foreach (var receivedItem in goodsReceipt.Items)
                 {
                     var orderItem = purchaseOrder.Items
@@ -117,11 +119,14 @@ namespace SISB.DataAccess.Implementation
 
                     product.StockCount = newQuantity;
                     orderItem.QtyReceived += receivedItem.QuantityReceived;
+                    receivedPayable += receivedItem.QuantityReceived * orderItem.UnitCost;
 
                     receivedItem.ProductId = orderItem.ProductId;
                     receivedItem.PurchaseOrderItemId = orderItem.PurchaseOrderItemId;
                     receivedItem.UnitCost = orderItem.UnitCost;
                 }
+
+                purchaseOrder.Supplier.Balance += receivedPayable;
 
                 var allReceived = purchaseOrder.Items.All(i => i.QtyReceived >= i.QtyOrdered);
                 purchaseOrder.Status = allReceived

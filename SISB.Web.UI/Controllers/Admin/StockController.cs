@@ -165,7 +165,7 @@ namespace SISB.Web.UI.Controllers.Admin
                 OutOfStockCount = allProducts.Count(p =>
                     p.StockCount <= 0),
 
-                PendingAdjustmentCount = adjustments.Count(a =>
+                PendingAdjustmentCount = await _context.StockAdjustments.CountAsync(a =>
                     a.Status == StockAdjustmentStatus.Pending),
 
                 PendingCountCount = counts.Count(c =>
@@ -246,7 +246,7 @@ namespace SISB.Web.UI.Controllers.Admin
                     "Quantity",
                     "The adjustment must keep stock between zero and the maximum supported quantity.");
 
-                await LoadProducts();
+                await LoadProducts(model.ProductId);
                 return View(model);
             }
 
@@ -333,7 +333,7 @@ namespace SISB.Web.UI.Controllers.Admin
                     "Quantity",
                     "Quantity must be a whole number.");
 
-                await LoadProducts();
+                await LoadProducts(model.ProductId);
                 return View(model);
             }
 
@@ -343,7 +343,7 @@ namespace SISB.Web.UI.Controllers.Admin
             if (product == null)
             {
                 ModelState.AddModelError("ProductId", "Select an active product.");
-                await LoadProducts();
+                await LoadProducts(model.ProductId);
                 return View(model);
             }
 
@@ -423,7 +423,10 @@ namespace SISB.Web.UI.Controllers.Admin
                 return NotFound();
 
             if (adjustment.Status != StockAdjustmentStatus.Pending)
-                return BadRequest("This adjustment has already been processed.");
+            {
+                TempData["Error"] = "This adjustment has already been processed.";
+                return AdjustmentsRedirect();
+            }
 
             if (adjustment.CreatedBy == CurrentUserId)
                 return Forbid();
@@ -431,15 +434,19 @@ namespace SISB.Web.UI.Controllers.Admin
             var product = await _context.Products
                 .FirstOrDefaultAsync(p => p.ProductId == adjustment.ProductId);
 
-            if (product == null)
-                return NotFound("Product not found.");
+            if (product == null || !product.IsActive)
+            {
+                TempData["Error"] = "This product is inactive or no longer exists. The pending adjustment was not applied.";
+                return AdjustmentsRedirect();
+            }
 
-            if (adjustment.Quantity != decimal.Truncate(adjustment.Quantity))
-                return BadRequest("Stock quantity must be a whole number.");
-
-            if (product.StockCount + adjustment.Quantity < 0 ||
+            if (adjustment.Quantity != decimal.Truncate(adjustment.Quantity) ||
+                product.StockCount + adjustment.Quantity < 0 ||
                 product.StockCount + adjustment.Quantity > int.MaxValue)
-                return BadRequest("This adjustment would move stock outside the supported quantity range.");
+            {
+                TempData["Error"] = "The current stock balance no longer supports this adjustment. Edit the request or submit a new one.";
+                return AdjustmentsRedirect();
+            }
 
             product.StockCount = checked(product.StockCount + (int)adjustment.Quantity);
 

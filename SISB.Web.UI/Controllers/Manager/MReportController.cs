@@ -1,15 +1,14 @@
 using Microsoft.AspNetCore.Authorization;
-﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc;
 
 namespace SISB.Web.UI.Controllers.Manager
 {
     [Authorize(Roles = "Owner,Manager")]
-
-    public class MReportController : Controller
+    public class MReport : Controller
     {
         public IActionResult Index()
         {
-            return View();
+            return RedirectToAction("Index", "Report");
         }
     }
 }

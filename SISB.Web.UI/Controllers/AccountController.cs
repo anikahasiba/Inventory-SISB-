@@ -86,7 +86,20 @@ namespace SISB.Web.UI.Controllers
                     return Redirect(returnUrl);
                 }
 
-                return RedirectToAction("Index", "Dashboard");
+                if (await _userManager.IsInRoleAsync(user, "Owner") ||
+                    await _userManager.IsInRoleAsync(user, "Manager"))
+                    return RedirectToAction("Index", "Dashboard");
+
+                if (await _userManager.IsInRoleAsync(user, "Sales Staff"))
+                    return RedirectToAction("Index", "Sales");
+
+                if (await _userManager.IsInRoleAsync(user, "Storekeeper"))
+                    return RedirectToAction("Index", "Stock");
+
+                await _signInManager.SignOutAsync();
+                ModelState.AddModelError("", "Your account does not have an assigned workspace role.");
+                ViewBag.ReturnUrl = returnUrl;
+                return View();
             }
 
             if (result.IsLockedOut)
@@ -176,7 +189,7 @@ namespace SISB.Web.UI.Controllers
 
             await _signInManager.SignInAsync(user, isPersistent: false);
 
-            return RedirectToAction("Index", "Home");
+            return RedirectToAction("Index", "Sales");
         }
 
         // LOGOUT

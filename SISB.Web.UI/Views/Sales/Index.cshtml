@@ -10,6 +10,11 @@
     var todayPaid = Convert.ToDecimal(ViewBag.TodayPaid ?? 0m);
     var todayDue = Convert.ToDecimal(ViewBag.TodayDue ?? 0m);
     var todayInvoices = Convert.ToInt32(ViewBag.TodayInvoices ?? 0);
+    string SaleStatusLabel(SaleStatus status) => status switch
+    {
+        SaleStatus.PartiallyReturned => "Partially returned",
+        _ => status.ToString()
+    };
 }
 
 <link rel="stylesheet"
@@ -236,7 +241,7 @@
 
                                 <td>
                                     <span class="sa-pill @statusClass">
-                                        @sale.Status
+                                        @SaleStatusLabel(sale.Status)
                                     </span>
                                 </td>
 

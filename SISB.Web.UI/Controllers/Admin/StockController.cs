@@ -23,8 +23,7 @@ namespace SISB.Web.UI.Controllers.Admin
             User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty;
 
         private bool CanApprove =>
-            User.IsInRole("Owner") || User.IsInRole("Admin") ||
-            User.IsInRole("Manager");
+            User.IsInRole("Owner") || User.IsInRole("Manager");
 
         private bool CanManageCounts =>
             User.IsInRole("Owner") ||

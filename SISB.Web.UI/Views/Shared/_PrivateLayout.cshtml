@@ -9,7 +9,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>SmartStock | Admin Dashboard</title>
+    <title>SmartStock | @ViewData["Title"]</title>
 
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
@@ -242,7 +242,7 @@
                     background: #edf8f4;
                 }
 
-            @@media(max - width: 900px) {
+            @@media (max-width: 900px) {
                 .sidebar {
                     width: 70px;
                     padding: 20px 8px;
@@ -276,7 +276,7 @@
                 }
             }
 
-            @@media(max - width: 550px) {
+            @@media (max-width: 550px) {
                 .topbar {
                     align-items: flex-start;
                 }
@@ -295,116 +295,102 @@
 <body>
 
     <!-- SIDEBAR -->
+    @{
+        var currentController = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+        var displayName = User.Identity?.Name ?? "Signed-in user";
+        var initials = string.IsNullOrWhiteSpace(displayName) ? "U" : displayName.Trim().Substring(0, 1).ToUpperInvariant();
+        var currentRole = new[] { "Owner", "Manager", "Sales Staff", "Storekeeper" }
+            .FirstOrDefault(role => User.IsInRole(role)) ?? "Staff";
+    }
     <aside class="sidebar">
         <div class="brand">Smart<span>Stock.</span></div>
 
+        <div class="menu-title">WORKSPACE</div>
+        @if (User.IsInRole("Owner") || User.IsInRole("Manager"))
+        {
+            <a asp-controller="Dashboard" asp-action="Index" class="@(currentController == "Dashboard" ? "active" : "")">
+                <i class="bi bi-grid"></i> Dashboard
+            </a>
+        }
+        @if (User.IsInRole("Owner") || User.IsInRole("Manager"))
+        {
+            <a asp-controller="Product" asp-action="Index" class="@(currentController == "Product" ? "active" : "")">
+                <i class="bi bi-box-seam"></i> Products
+            </a>
+            <a asp-controller="Category" asp-action="Index" class="@(currentController == "Category" ? "active" : "")">
+                <i class="bi bi-tags"></i> Categories
+            </a>
+            <a asp-controller="Supplier" asp-action="Index" class="@(currentController == "Supplier" ? "active" : "")">
+                <i class="bi bi-truck"></i> Suppliers
+            </a>
+        }
+        @if (User.IsInRole("Owner") || User.IsInRole("Manager") || User.IsInRole("Sales Staff"))
+        {
+            <a asp-controller="Customer" asp-action="Index" class="@(currentController == "Customer" ? "active" : "")">
+                <i class="bi bi-people"></i> Customers
+            </a>
+            <a asp-controller="Sales" asp-action="Index" class="@(currentController == "Sales" ? "active" : "")">
+                <i class="bi bi-receipt"></i> Sales
+            </a>
+        }
 
-        <!-- MAIN MENU -->
-        <div class="menu-title">MAIN MENU</div>
+        @if (User.IsInRole("Owner") || User.IsInRole("Manager"))
+        {
+            <div class="menu-title">PURCHASING</div>
+            <a asp-controller="Purchase" asp-action="Index" class="@(currentController == "Purchase" ? "active" : "")">
+                <i class="bi bi-cart3"></i> Purchase orders
+            </a>
+        }
+        @if (User.IsInRole("Owner") || User.IsInRole("Manager") || User.IsInRole("Storekeeper"))
+        {
+            <a asp-controller="MReceive" asp-action="Index" class="@(currentController == "MReceive" ? "active" : "")">
+                <i class="bi bi-box-arrow-in-down"></i> Receive goods
+            </a>
+        }
 
-        <a href="/Dashboard/Index">
-            <i class="bi bi-grid"></i> Dashboard
+        <div class="menu-title">INVENTORY</div>
+        <a asp-controller="Stock" asp-action="Index" class="@(currentController == "Stock" ? "active" : "")">
+            <i class="bi bi-boxes"></i> Stock control
+        </a>
+        <a href="@Url.Action("Index", "Stock")#panel-adj">
+            <i class="bi bi-check2-circle"></i> Adjustments
         </a>
 
-        <a href="/Product/Index">
-            <i class="bi bi-box-seam"></i> Products
-        </a>
+        @if (User.IsInRole("Owner"))
+        {
+            <div class="menu-title">SYSTEM</div>
+            <a asp-controller="User" asp-action="Index" class="@(currentController == "User" ? "active" : "")">
+                <i class="bi bi-person-gear"></i> User management
+            </a>
+            <a asp-controller="AuditLog" asp-action="Index" class="@(currentController == "AuditLog" ? "active" : "")">
+                <i class="bi bi-clock-history"></i> Audit log
+            </a>
+            <a asp-controller="Settings" asp-action="Index" class="@(currentController == "Settings" ? "active" : "")">
+                <i class="bi bi-gear"></i> Settings
+            </a>
+        }
 
-        <a href="/Category/Index">
-            <i class="bi bi-tags"></i> Categories
-        </a>
+        @if (User.IsInRole("Owner") || User.IsInRole("Manager"))
+        {
+            <div class="menu-title">ANALYTICS</div>
+            <a asp-controller="Report" asp-action="Index" class="@(currentController == "Report" ? "active" : "")">
+                <i class="bi bi-bar-chart"></i> Reports
+            </a>
+            <a asp-controller="Forecast" asp-action="Index" class="@(currentController == "Forecast" ? "active" : "")">
+                <i class="bi bi-activity"></i> Demand forecasts
+            </a>
+            <a asp-controller="Reorder" asp-action="Index" class="@(currentController == "Reorder" ? "active" : "")">
+                <i class="bi bi-graph-up-arrow"></i> Smart reorder
+            </a>
+        }
 
-        <a href="/Supplier/Index">
-            <i class="bi bi-truck"></i> Suppliers
-        </a>
-
-        <a href="/Customer/Index">
-            <i class="bi bi-people"></i> Customers
-        </a>
-
-
-        <!-- TRANSACTIONS -->
-        <div class="menu-title">TRANSACTIONS</div>
-
-        <a asp-controller="Purchase"
-           asp-action="Index"
-           class="sidebar-link">
-            <i class="bi bi-cart3"></i>
-            <span>Purchases</span>
-        </a>
-
-        <a href="/MReceive/Index">
-            <i class="bi bi-box-arrow-in-down"></i> Receive Goods (GRN)
-        </a>
-
-        <a href="/Sales/Index">
-            <i class="bi bi-receipt"></i> Sales
-        </a>
-
-
-        <!-- INVENTORY MANAGEMENT -->
-        <div class="menu-title">INVENTORY MANAGEMENT</div>
-
-        <a href="/Stock/Index">
-            <i class="bi bi-boxes"></i> Stock Availability & Control
-        </a>
-
-        <a href="/MAdjustment/Index">
-            <i class="bi bi-check2-circle"></i> Adjustment Approval
-        </a>
-
-
-
-
-        <!-- ANALYTICS & AI -->
-        <div class="menu-title">ANALYTICS & AI</div>
-
-        <a href="/Report/Index">
-            <i class="bi bi-bar-chart"></i> Reports
-        </a>
-
-        <a href="/Reorder/Index">
-            <i class="bi bi-graph-up-arrow"></i> Smart Reorder
-        </a>
-
-        <a href="/Assistant/Index">
-            <i class="bi bi-robot"></i> AI Assistant
-        </a>
-
-
-        <!-- SYSTEM -->
-        <div class="menu-title">SYSTEM</div>
-
-        <a href="/User/Index">
-            <i class="bi bi-person-gear"></i> User Management
-        </a>
-
-        <a href="/User/Index">
-            <i class="bi bi-person-circle"></i> My Profile
-        </a>
-
-        <a href="/AuditLog/Index">
-            <i class="bi bi-clock-history"></i> Audit Log
-        </a>
-
-        <a href="/Settings/Index">
-            <i class="bi bi-gear"></i> Settings
-        </a>
-
-        <form asp-controller="Account"
-              asp-action="Logout"
-              method="post"
-              class="logout-form">
-
+        <form asp-controller="Account" asp-action="Logout" method="post" class="logout-form">
             @Html.AntiForgeryToken()
-
             <button type="submit" class="logout-btn">
                 <i class="bi bi-box-arrow-right"></i>
                 <span>Logout</span>
             </button>
-
         </form>
-
     </aside>
 
     <!-- MAIN CONTENT -->
@@ -412,15 +398,14 @@
 
         <div class="topbar">
             <div>
-                <h4>Dashboard Overview</h4>
-                <small class="text-secondary">Welcome back! Here's your business summary.</small>
+                <h4>@(ViewData["Title"] ?? "Workspace")</h4>
+                <small class="text-secondary">SmartStock inventory workspace</small>
             </div>
             <div class="profile">
-                <i class="bi bi-bell fs-5 me-2"></i>
-                <div class="avatar">A</div>
+                <div class="avatar">@initials</div>
                 <div class="user-info">
-                    <strong class="d-block small">Admin</strong>
-                    <small class="text-secondary">Owner</small>
+                    <strong class="d-block small">@displayName</strong>
+                    <small class="text-secondary">@currentRole</small>
                 </div>
             </div>
         </div>
@@ -428,7 +413,7 @@
         @RenderBody()
 
         <footer class="text-center text-secondary small mt-4">
-            © 2026 SmartStock. All Rights Reserved.
+            © @DateTime.Now.Year SmartStock. All Rights Reserved.
         </footer>
 
     </main>

@@ -1,71 +1,115 @@
-﻿@model SISB.Web.UI.ViewModels.Stock.StockAdjustmentViewModel
+@model SISB.Web.UI.ViewModels.Stock.StockAdjustmentViewModel
 @using SISB.Entities
 
 @{
     Layout = "_PrivateLayout";
-    ViewData["Title"] = "Create Stock Adjustment";
+    ViewData["Title"] = "Record Stock Adjustment";
     var products = ViewBag.Products as List<Product> ?? new();
 }
-
-<link rel="stylesheet" href="~/css/Admin/Stock.css" />
+<link rel="stylesheet" href="~/css/Admin/Stock.css" asp-append-version="true" />
 
 <div class="st">
     <header class="st-top">
         <div>
             <h2>Record stock adjustment</h2>
-            <p>Submit a stock increase or decrease for approval.</p>
+            <p>Request a controlled increase or decrease. Stock changes only after approval.</p>
         </div>
-        <a asp-action="Index" class="st-btn st-btn-ghost">Back to stock</a>
+        <a asp-action="Index" asp-route-activeTab="adjustments" class="st-btn st-btn-ghost">Back to adjustments</a>
     </header>
 
-    <section class="st-card" style="padding:24px;max-width:650px;">
-        <form asp-action="CreateAdjustment" method="post">
+    <section class="st-card st-adjustment-form-card">
+        <form asp-action="CreateAdjustment" method="post" id="createAdjustmentForm">
             @Html.AntiForgeryToken()
+            <div asp-validation-summary="All" class="alert alert-danger mb-3"></div>
 
-            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+            <div class="st-adjustment-form-grid">
+                <label class="st-field st-adjustment-wide">
+                    Product
+                    <select asp-for="ProductId" class="form-select" id="adjustmentProduct" required>
+                        <option value="0">Select an active product</option>
+                        @foreach (var product in products)
+                        {
+                            <option value="@product.ProductId" data-stock="@product.StockCount" data-unit="@product.Unit">
+                                @product.Name (@product.SKU) · @product.StockCount @product.Unit available
+                            </option>
+                        }
+                    </select>
+                    <span asp-validation-for="ProductId" class="text-danger"></span>
+                </label>
 
-            <div class="mb-3">
-                <label asp-for="ProductId" class="form-label">Product</label>
-                <select asp-for="ProductId" class="form-select">
-                    <option value="">Select product</option>
-                    @foreach (var product in products)
-                    {
-                        <option value="@product.ProductId">
-                            @product.Name (@product.SKU) - Stock: @product.StockCount
-                        </option>
-                    }
-                </select>
-                <span asp-validation-for="ProductId" class="text-danger"></span>
+                <label class="st-field">
+                    Adjustment type
+                    <select asp-for="Direction" class="form-select" id="adjustmentDirection" required>
+                        <option value="Decrease">Decrease stock</option>
+                        <option value="Increase">Increase stock</option>
+                    </select>
+                    <span asp-validation-for="Direction" class="text-danger"></span>
+                </label>
+
+                <label class="st-field">
+                    Quantity
+                    <input asp-for="Quantity" type="number" min="1" max="@int.MaxValue" step="1"
+                           class="form-control" inputmode="numeric" required />
+                    <span asp-validation-for="Quantity" class="text-danger"></span>
+                </label>
+
+                <div class="st-adjustment-preview st-adjustment-wide" id="adjustmentPreview" aria-live="polite">
+                    Select a product to see its current stock and projected balance.
+                </div>
+
+                <label class="st-field st-adjustment-wide">
+                    Reason for adjustment
+                    <textarea asp-for="Reason" class="form-control" rows="4" maxlength="500"
+                              placeholder="For example: damaged during handling, expired goods, physical stock correction..." required></textarea>
+                    <span asp-validation-for="Reason" class="text-danger"></span>
+                    <small class="st-hint">Be specific. This explanation is retained in the stock adjustment history.</small>
+                </label>
             </div>
 
-            <div class="mb-3">
-                <label asp-for="Direction" class="form-label">Adjustment type</label>
-                <select asp-for="Direction" class="form-select">
-                    <option value="Decrease">Decrease stock</option>
-                    <option value="Increase">Increase stock</option>
-                </select>
+            <div class="st-adjustment-notice">
+                <i class="bi bi-info-circle"></i>
+                Submitting a request does not change inventory. An Owner or Manager must review another user's request before the stock ledger is updated.
             </div>
 
-            <div class="mb-3">
-                <label asp-for="Quantity" class="form-label">Quantity</label>
-                <input asp-for="Quantity" type="number" min="1" step="1"
-                       class="form-control" />
-                <span asp-validation-for="Quantity" class="text-danger"></span>
+            <div class="st-dfoot">
+                <a asp-action="Index" asp-route-activeTab="adjustments" class="st-btn st-btn-ghost">Cancel</a>
+                <button type="submit" class="st-btn">Submit for approval</button>
             </div>
-
-            <div class="mb-3">
-                <label asp-for="Reason" class="form-label">Reason</label>
-                <textarea asp-for="Reason" class="form-control" rows="3"
-                          placeholder="Explain why stock needs to be adjusted"></textarea>
-                <span asp-validation-for="Reason" class="text-danger"></span>
-            </div>
-
-            <button type="submit" class="st-btn">Submit for approval</button>
-            <a asp-action="Index" class="st-btn st-btn-ghost">Cancel</a>
         </form>
     </section>
 </div>
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    <script>
+        (function () {
+            const product = document.getElementById("adjustmentProduct");
+            const direction = document.getElementById("adjustmentDirection");
+            const quantity = document.getElementById("Quantity");
+            const preview = document.getElementById("adjustmentPreview");
+
+            function updatePreview() {
+                const option = product.selectedOptions[0];
+                const stock = Number(option?.dataset.stock);
+                const unit = option?.dataset.unit || "";
+                const qty = Number(quantity.value);
+                if (!product.value || !Number.isFinite(stock)) {
+                    preview.textContent = "Select a product to see its current stock and projected balance.";
+                    return;
+                }
+
+                const projected = stock + (direction.value === "Increase" ? qty : -qty);
+                preview.textContent = "Current stock: " + stock.toLocaleString() + " " + unit +
+                    " · Projected after approval: " + projected.toLocaleString() + " " + unit;
+
+                preview.classList.toggle("is-invalid", projected < 0 || projected > 2147483647);
+            }
+
+            [product, direction, quantity].forEach(element => {
+                element.addEventListener("change", updatePreview);
+                element.addEventListener("input", updatePreview);
+            });
+            updatePreview();
+        })();
+    </script>
 }

@@ -65,7 +65,7 @@
     </a>
 </div>
 
-<form asp-action="Create" method="post">
+<form asp-action="Create" method="post" id="goodsReceiptForm">
     @Html.AntiForgeryToken()
 
     <input type="hidden" asp-for="PurchaseOrderId" />
@@ -91,7 +91,7 @@
 
             <div class="col-md-4">
                 <div class="grn-label">Receipt Date</div>
-                <div class="grn-value">@DateTime.Now.ToString("dd MMM yyyy")</div>
+                <div class="grn-value">@DateTime.UtcNow.AddHours(6).ToString("dd MMM yyyy")</div>
             </div>
         </div>
     </div>
@@ -207,7 +207,7 @@
     <partial name="_ValidationScriptsPartial" />
 
     <script>
-        document.querySelector("form").addEventListener("submit", function (e) {
+        document.getElementById("goodsReceiptForm").addEventListener("submit", function (e) {
             const quantities = document.querySelectorAll(".receive-quantity");
             let hasQuantity = false;
 

@@ -4,6 +4,7 @@
 @{
     Layout = "_PrivateLayout";
     ViewData["Title"] = "Sale Details";
+    var statusLabel = Model.Status == SaleStatus.PartiallyReturned ? "Partially returned" : Model.Status.ToString();
 }
 
 <div class="sa">
@@ -28,11 +29,11 @@
             </div>
             <div class="col-md-4">
                 <small class="text-secondary">Sale Date</small>
-                <h5>@Model.SaleDate.ToString("dd MMM yyyy hh:mm tt")</h5>
+                <h5>@Model.SaleDate.AddHours(6).ToString("dd MMM yyyy hh:mm tt")</h5>
             </div>
             <div class="col-md-4">
                 <small class="text-secondary">Status</small>
-                <h5>@Model.Status</h5>
+                <h5>@statusLabel</h5>
             </div>
             <div class="col-md-4">
                 <small class="text-secondary">Customer</small>
@@ -63,7 +64,7 @@
                     {
                         <tr>
                             <td>@item.Product?.Name</td>
-                            <td>@item.Quantity</td>
+                            <td>@item.Quantity.ToString("N3")</td>
                             <td>৳@item.UnitPrice.ToString("N2")</td>
                             <td class="text-end">
                                 ৳@((item.Quantity * item.UnitPrice - item.Discount).ToString("N2"))

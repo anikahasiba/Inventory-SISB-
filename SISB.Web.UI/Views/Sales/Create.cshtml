@@ -1,4 +1,5 @@
 ﻿@using SISB.Entities
+@using Microsoft.AspNetCore.Mvc.Rendering
 @model SISB.Web.UI.ViewModels.SaleViewModel
 
 @{
@@ -14,7 +15,7 @@
     <header class="sa-top">
         <div>
             <h2>Create New Sale</h2>
-            <p>Create an invoice and record the transaction.</p>
+            <p>Create an invoice and record the transaction. Product prices are taken from the current catalogue.</p>
         </div>
         <a asp-action="Index" class="sa-btn sa-btn-ghost text-decoration-none">
             Back to Sales
@@ -92,6 +93,9 @@
                 </label>
                 <input asp-for="PaidAmount" type="number" min="0"
                        step="0.01" class="form-control" />
+                <small class="text-secondary d-block mt-1">
+                    Any unpaid amount requires a customer and is checked against that customer's credit limit.
+                </small>
 
                 <button type="submit" class="sa-btn w-100 mt-3">
                     Save Sale
@@ -104,45 +108,76 @@
 @section Scripts {
     <script>
         const productOptions = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(
-                            products.Select(p => new { value = p.Value, text = p.Text })));
+            products.Select(p => new { value = p.Value, text = p.Text })));
 
         const body = document.getElementById("saleItemsBody");
-        let rowIndex = 0;
+
+        function renumberRows() {
+            body.querySelectorAll("tr").forEach((row, index) => {
+                row.querySelector(".product-select").name = `Items[${index}].ProductId`;
+                row.querySelector(".quantity-input").name = `Items[${index}].Quantity`;
+                row.querySelector(".price-input").name = `Items[${index}].UnitPrice`;
+            });
+        }
 
         function addRow() {
             const tr = document.createElement("tr");
 
-            let options = '<option value="">Select product</option>';
-            productOptions.forEach(p => {
-                options += `<option value="${p.value}">${p.text}</option>`;
+            const productCell = document.createElement("td");
+            const productSelect = document.createElement("select");
+            productSelect.className = "form-select product-select";
+            productSelect.required = true;
+
+            const placeholder = document.createElement("option");
+            placeholder.value = "";
+            placeholder.textContent = "Select product";
+            productSelect.appendChild(placeholder);
+
+            productOptions.forEach(product => {
+                const option = document.createElement("option");
+                option.value = product.value || "";
+                option.textContent = product.text || "";
+                productSelect.appendChild(option);
             });
+            productCell.appendChild(productSelect);
 
-            tr.innerHTML = `
-                    <td>
-                        <select name="Items[${rowIndex}].ProductId"
-                                class="form-select product-select" required>
-                            ${options}
-                        </select>
-                    </td>
-                    <td>
-                        <input name="Items[${rowIndex}].Quantity"
-                               type="number" min="1" step="1" value="1"
-                               class="form-control quantity-input" required />
-                    </td>
-                    <td>
-                        <input name="Items[${rowIndex}].UnitPrice"
-                               type="number" min="0.01" step="0.01"
-                               class="form-control price-input" required />
-                    </td>
-                    <td class="text-end line-total">৳0.00</td>
-                    <td>
-                        <button type="button" class="btn btn-sm btn-outline-danger remove-row">
-                            <i class="bi bi-trash"></i>
-                        </button>
-                    </td>`;
+            const quantityCell = document.createElement("td");
+            const quantity = document.createElement("input");
+            quantity.type = "number";
+            quantity.min = "1";
+            quantity.step = "1";
+            quantity.value = "1";
+            quantity.required = true;
+            quantity.className = "form-control quantity-input";
+            quantityCell.appendChild(quantity);
 
+            const priceCell = document.createElement("td");
+            const price = document.createElement("input");
+            price.type = "number";
+            price.min = "0.01";
+            price.step = "0.01";
+            price.readOnly = true;
+            price.required = true;
+            price.className = "form-control price-input";
+            price.setAttribute("aria-label", "Catalogue unit price");
+            priceCell.appendChild(price);
+
+            const totalCell = document.createElement("td");
+            totalCell.className = "text-end line-total";
+            totalCell.textContent = "৳0.00";
+
+            const removeCell = document.createElement("td");
+            const removeButton = document.createElement("button");
+            removeButton.type = "button";
+            removeButton.className = "btn btn-sm btn-outline-danger remove-row";
+            removeButton.setAttribute("aria-label", "Remove product row");
+            removeButton.textContent = "Remove";
+            removeCell.appendChild(removeButton);
+
+            tr.append(productCell, quantityCell, priceCell, totalCell, removeCell);
             body.appendChild(tr);
-            rowIndex++;
+            renumberRows();
+            calculate();
         }
 
         function calculate() {
@@ -152,66 +187,54 @@
                 const qty = Number(row.querySelector(".quantity-input").value) || 0;
                 const price = Number(row.querySelector(".price-input").value) || 0;
                 const amount = qty * price;
-
-                row.querySelector(".line-total").textContent =
-                    "৳" + amount.toFixed(2);
-
+                row.querySelector(".line-total").textContent = "৳" + amount.toFixed(2);
                 subtotal += amount;
             });
 
-            const discount = Number(
-                document.getElementById("saleDiscount").value) || 0;
-
+            const discount = Number(document.getElementById("saleDiscount").value) || 0;
             const total = Math.max(0, subtotal - discount);
 
-            document.getElementById("subtotalText").textContent =
-                "৳" + subtotal.toFixed(2);
-
-            document.getElementById("discountText").textContent =
-                "৳" + discount.toFixed(2);
-
-            document.getElementById("totalText").textContent =
-                "৳" + total.toFixed(2);
+            document.getElementById("subtotalText").textContent = "৳" + subtotal.toFixed(2);
+            document.getElementById("discountText").textContent = "৳" + discount.toFixed(2);
+            document.getElementById("totalText").textContent = "৳" + total.toFixed(2);
         }
 
         body.addEventListener("input", calculate);
 
         body.addEventListener("change", function (event) {
             if (event.target.classList.contains("product-select")) {
-                const selected = event.target.selectedOptions[0];
-                const match = selected.text.match(/৳([\d,.]+)/);
-
-                if (match) {
-                    const price = event.target.closest("tr")
-                        .querySelector(".price-input");
-
-                    price.value = match[1].replaceAll(",", "");
-                }
+                const selectedText = event.target.selectedOptions[0]?.textContent || "";
+                const matches = selectedText.match(/৳([\d,]+(?:\.\d{1,2})?)/);
+                const priceInput = event.target.closest("tr").querySelector(".price-input");
+                priceInput.value = matches ? matches[1].replaceAll(",", "") : "";
                 calculate();
             }
         });
 
         body.addEventListener("click", function (event) {
             const button = event.target.closest(".remove-row");
-            if (button) {
-                button.closest("tr").remove();
-                calculate();
+            if (!button) return;
+
+            if (body.querySelectorAll("tr").length === 1) {
+                alert("At least one product row is required.");
+                return;
             }
+
+            button.closest("tr").remove();
+            renumberRows();
+            calculate();
         });
 
-        document.getElementById("addSaleItem")
-            .addEventListener("click", addRow);
+        document.getElementById("addSaleItem").addEventListener("click", addRow);
+        document.getElementById("saleDiscount").addEventListener("input", calculate);
 
-        document.getElementById("saleDiscount")
-            .addEventListener("input", calculate);
-
-        document.getElementById("saleForm")
-            .addEventListener("submit", function (event) {
-                if (body.querySelectorAll("tr").length === 0) {
-                    event.preventDefault();
-                    alert("Please add at least one product.");
-                }
-            });
+        document.getElementById("saleForm").addEventListener("submit", function (event) {
+            if (body.querySelectorAll("tr").length === 0 ||
+                Array.from(body.querySelectorAll(".product-select")).some(select => !select.value)) {
+                event.preventDefault();
+                alert("Select at least one product before saving the sale.");
+            }
+        });
 
         addRow();
     </script>

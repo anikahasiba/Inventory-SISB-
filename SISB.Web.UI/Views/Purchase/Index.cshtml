@@ -8,7 +8,13 @@
     var suppliers = ViewBag.Suppliers as List<Supplier>
                     ?? new List<Supplier>();
 
-    var today = DateOnly.FromDateTime(DateTime.Today);
+    var today = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(6));
+
+    string StatusLabel(PurchaseOrderStatus status) => status switch
+    {
+        PurchaseOrderStatus.PartiallyReceived => "Partially received",
+        _ => status.ToString()
+    };
 
     string StatusClass(PurchaseOrderStatus status) => status switch
     {
@@ -159,7 +165,7 @@
                             <tr>
                                 <td class="pu-po">@order.PoNumber</td>
                                 <td>@order.Supplier?.Name</td>
-                                <td>@order.OrderDate.ToString("dd MMM yyyy")</td>
+                                <td>@order.OrderDate.AddHours(6).ToString("dd MMM yyyy")</td>
 
                                 <td class="pu-date">
                                     @if (order.Status == PurchaseOrderStatus.Received)
@@ -186,7 +192,7 @@
 
                                 <td>
                                     <span class="pu-pill @StatusClass(order.Status)">
-                                        @order.Status
+                                        @StatusLabel(order.Status)
                                     </span>
                                 </td>
 
@@ -207,17 +213,41 @@
                                                 Edit
                                             </a>
 
+                                            <form asp-action="Approve"
+                                                  asp-route-id="@order.PurchaseOrderId"
+                                                  method="post"
+                                                  class="d-inline"
+                                                  onsubmit="return confirm('Approve this purchase order?');">
+                                                @Html.AntiForgeryToken()
+                                                <button type="submit" class="pu-link">Approve</button>
+                                            </form>
+
                                             <form asp-action="Delete"
                                                   asp-route-id="@order.PurchaseOrderId"
                                                   method="post"
                                                   onsubmit="return confirm('Delete this draft order?')">
-
                                                 @Html.AntiForgeryToken()
+                                                <button type="submit" class="pu-link pu-danger">Delete</button>
+                                            </form>
+                                        }
 
-                                                <button type="submit"
-                                                        class="pu-link pu-danger">
-                                                    Delete
-                                                </button>
+                                        @if (order.Status == PurchaseOrderStatus.Approved ||
+                                             order.Status == PurchaseOrderStatus.PartiallyReceived)
+                                        {
+                                            <a asp-controller="MReceive"
+                                               asp-action="Create"
+                                               asp-route-purchaseOrderId="@order.PurchaseOrderId"
+                                               class="pu-link">
+                                                Receive goods
+                                            </a>
+
+                                            <form asp-action="Cancel"
+                                                  asp-route-id="@order.PurchaseOrderId"
+                                                  method="post"
+                                                  class="d-inline"
+                                                  onsubmit="return confirm('Cancel this purchase order?');">
+                                                @Html.AntiForgeryToken()
+                                                <button type="submit" class="pu-link pu-danger">Cancel</button>
                                             </form>
                                         }
 

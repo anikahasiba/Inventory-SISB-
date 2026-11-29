@@ -1,3 +1,4 @@
+using System.Data;
 using Microsoft.EntityFrameworkCore;
 using SISB.DataAccess.Interface;
 using SISB.Entities;
@@ -16,6 +17,7 @@ namespace SISB.DataAccess.Implementation
         public async Task<List<GoodsReceipt>> GetAllAsync()
         {
             return await _dbContext.GoodsReceipts
+                .AsNoTracking()
                 .Include(x => x.PurchaseOrder)
                     .ThenInclude(x => x.Supplier)
                 .Include(x => x.ReceivedByUser)
@@ -38,100 +40,145 @@ namespace SISB.DataAccess.Implementation
 
         public async Task AddAsync(GoodsReceipt goodsReceipt)
         {
-            await using var transaction = await _dbContext.Database.BeginTransactionAsync();
+            ArgumentNullException.ThrowIfNull(goodsReceipt);
 
-            var purchaseOrder = await _dbContext.PurchaseOrders
-                .Include(po => po.Items)
-                    .ThenInclude(i => i.Product)
-                .FirstOrDefaultAsync(po => po.PurchaseOrderId == goodsReceipt.PurchaseOrderId);
+            await using var transaction = await _dbContext.Database
+                .BeginTransactionAsync(IsolationLevel.Serializable);
 
-            if (purchaseOrder == null)
-                throw new InvalidOperationException("Purchase order not found.");
-
-            if (purchaseOrder.Status != PurchaseOrderStatus.Approved &&
-                purchaseOrder.Status != PurchaseOrderStatus.PartiallyReceived)
-                throw new InvalidOperationException("Only approved or partially received orders can be received.");
-
-            if (goodsReceipt.Items == null || !goodsReceipt.Items.Any(i => i.QuantityReceived > 0))
-                throw new InvalidOperationException("Enter at least one received quantity.");
-
-            foreach (var receivedItem in goodsReceipt.Items)
+            try
             {
-                var orderItem = purchaseOrder.Items
-                    .FirstOrDefault(i => i.PurchaseOrderItemId == receivedItem.PurchaseOrderItemId);
+                if (string.IsNullOrWhiteSpace(goodsReceipt.ReceivedBy))
+                    throw new InvalidOperationException("A signed-in user is required to receive goods.");
 
-                if (orderItem == null)
-                    throw new InvalidOperationException("Invalid purchase order item.");
+                var purchaseOrder = await _dbContext.PurchaseOrders
+                    .Include(po => po.Supplier)
+                    .Include(po => po.Items)
+                        .ThenInclude(i => i.Product)
+                    .FirstOrDefaultAsync(po => po.PurchaseOrderId == goodsReceipt.PurchaseOrderId);
 
-                if (receivedItem.ProductId != orderItem.ProductId)
-                    throw new InvalidOperationException("Product does not match the purchase order.");
+                if (purchaseOrder == null)
+                    throw new InvalidOperationException("Purchase order not found.");
 
-                if (receivedItem.QuantityReceived <= 0)
-                    throw new InvalidOperationException("Received quantity must be greater than zero.");
-
-                if (receivedItem.QuantityReceived != Math.Truncate(receivedItem.QuantityReceived))
+                if (purchaseOrder.Status != PurchaseOrderStatus.Approved &&
+                    purchaseOrder.Status != PurchaseOrderStatus.PartiallyReceived)
                     throw new InvalidOperationException(
-                        "Fractional quantities are not supported because Product.StockCount is an integer.");
+                        "Only approved or partially received orders can be received.");
 
-                var remaining = orderItem.QtyOrdered - orderItem.QtyReceived;
+                if (goodsReceipt.Items == null || goodsReceipt.Items.Count == 0)
+                    throw new InvalidOperationException("Enter at least one received quantity.");
 
-                if (receivedItem.QuantityReceived > remaining)
+                if (goodsReceipt.Items.GroupBy(i => i.PurchaseOrderItemId).Any(g => g.Count() > 1))
                     throw new InvalidOperationException(
-                        $"Received quantity exceeds the remaining quantity for {orderItem.Product.Name}.");
+                        "A purchase-order line can appear only once on a goods receipt.");
 
-                orderItem.QtyReceived += receivedItem.QuantityReceived;
-                orderItem.Product.StockCount += checked((int)receivedItem.QuantityReceived);
-
-                _dbContext.StockMovements.Add(new StockMovement
+                decimal receivedPayable = 0m;
+                foreach (var receivedItem in goodsReceipt.Items)
                 {
-                    ProductId = orderItem.ProductId,
-                    Type = StockMovementType.Purchase,
-                    Quantity = receivedItem.QuantityReceived,
-                    ReferenceType = "GoodsReceipt",
-                    Reason = $"Goods received against PO {purchaseOrder.PoNumber}",
-                    CreatedBy = goodsReceipt.ReceivedBy,
-                    CreatedAt = goodsReceipt.ReceivedAt
-                });
+                    var orderItem = purchaseOrder.Items
+                        .FirstOrDefault(i => i.PurchaseOrderItemId == receivedItem.PurchaseOrderItemId);
 
-                receivedItem.ProductId = orderItem.ProductId;
-                receivedItem.PurchaseOrderItemId = orderItem.PurchaseOrderItemId;
-                receivedItem.UnitCost = orderItem.UnitCost;
+                    if (orderItem == null)
+                        throw new InvalidOperationException("Invalid purchase order item.");
+
+                    if (receivedItem.ProductId != orderItem.ProductId)
+                        throw new InvalidOperationException("Product does not match the purchase order.");
+
+                    if (!orderItem.Product.IsActive)
+                        throw new InvalidOperationException(
+                            $"Product {orderItem.Product.Name} is inactive and cannot be received.");
+
+                    if (receivedItem.QuantityReceived <= 0 ||
+                        receivedItem.QuantityReceived != Math.Truncate(receivedItem.QuantityReceived) ||
+                        receivedItem.QuantityReceived > int.MaxValue)
+                    {
+                        throw new InvalidOperationException(
+                            "Received quantity must be a positive whole number.");
+                    }
+
+                    var remaining = orderItem.QtyOrdered - orderItem.QtyReceived;
+                    if (receivedItem.QuantityReceived > remaining)
+                        throw new InvalidOperationException(
+                            $"Received quantity exceeds the remaining quantity for {orderItem.Product.Name}.");
+
+                    var product = orderItem.Product;
+                    var previousQuantity = product.StockCount;
+                    var incomingQuantity = checked((int)receivedItem.QuantityReceived);
+                    var newQuantity = checked(previousQuantity + incomingQuantity);
+
+                    // Update weighted-average cost from the actual PO line cost,
+                    // not the editable cost sent by the browser.
+                    if (newQuantity > 0)
+                    {
+                        var previousValue = previousQuantity * product.WAC;
+                        var incomingValue = receivedItem.QuantityReceived * orderItem.UnitCost;
+                        product.WAC = Math.Round(
+                            (previousValue + incomingValue) / newQuantity,
+                            2,
+                            MidpointRounding.AwayFromZero);
+                    }
+
+                    product.StockCount = newQuantity;
+                    orderItem.QtyReceived += receivedItem.QuantityReceived;
+                    receivedPayable += receivedItem.QuantityReceived * orderItem.UnitCost;
+
+                    receivedItem.ProductId = orderItem.ProductId;
+                    receivedItem.PurchaseOrderItemId = orderItem.PurchaseOrderItemId;
+                    receivedItem.UnitCost = orderItem.UnitCost;
+                }
+
+                purchaseOrder.Supplier.Balance += receivedPayable;
+
+                var allReceived = purchaseOrder.Items.All(i => i.QtyReceived >= i.QtyOrdered);
+                purchaseOrder.Status = allReceived
+                    ? PurchaseOrderStatus.Received
+                    : PurchaseOrderStatus.PartiallyReceived;
+
+                if (allReceived)
+                    purchaseOrder.ReceivedDate = DateTime.UtcNow;
+
+                goodsReceipt.GrnNumber =
+                    $"GRN-{DateTime.UtcNow:yyyyMMddHHmmssfff}-{Guid.NewGuid():N}"[..30];
+                goodsReceipt.ReceivedAt = DateTime.UtcNow;
+
+                await _dbContext.GoodsReceipts.AddAsync(goodsReceipt);
+                await _dbContext.SaveChangesAsync(); // Persist receipt and stock/order totals first.
+
+                foreach (var item in goodsReceipt.Items)
+                {
+                    _dbContext.StockMovements.Add(new StockMovement
+                    {
+                        ProductId = item.ProductId,
+                        ProductBatchId = item.ProductBatchId,
+                        Type = StockMovementType.Purchase,
+                        Quantity = item.QuantityReceived,
+                        ReferenceType = "GoodsReceipt",
+                        ReferenceId = goodsReceipt.GoodsReceiptId,
+                        Reason = $"Goods received against PO {purchaseOrder.PoNumber}",
+                        CreatedBy = goodsReceipt.ReceivedBy,
+                        CreatedAt = goodsReceipt.ReceivedAt
+                    });
+                }
+
+                await _dbContext.SaveChangesAsync();
+                await transaction.CommitAsync();
             }
-
-            var allReceived = purchaseOrder.Items.All(
-                i => i.QtyReceived >= i.QtyOrdered);
-
-            purchaseOrder.Status = allReceived
-                ? PurchaseOrderStatus.Received
-                : PurchaseOrderStatus.PartiallyReceived;
-
-            if (allReceived)
-                purchaseOrder.ReceivedDate = DateTime.UtcNow;
-
-            goodsReceipt.GrnNumber = $"GRN-{DateTime.UtcNow:yyyyMMddHHmmssfff}";
-            goodsReceipt.ReceivedAt = DateTime.UtcNow;
-
-            await _dbContext.GoodsReceipts.AddAsync(goodsReceipt);
-            await _dbContext.SaveChangesAsync();
-
-            await transaction.CommitAsync();
+            catch
+            {
+                await transaction.RollbackAsync();
+                throw;
+            }
         }
 
         public async Task UpdateAsync(GoodsReceipt goodsReceipt)
         {
-            _dbContext.GoodsReceipts.Update(goodsReceipt);
-            await _dbContext.SaveChangesAsync();
+            throw new InvalidOperationException(
+                "Posted goods receipts are immutable. Use a stock adjustment or return workflow.");
         }
 
         public async Task DeleteAsync(int id)
         {
-            var receipt = await _dbContext.GoodsReceipts.FindAsync(id);
-
-            if (receipt == null)
-                return;
-
-            _dbContext.GoodsReceipts.Remove(receipt);
-            await _dbContext.SaveChangesAsync();
+            throw new InvalidOperationException(
+                "Posted goods receipts cannot be deleted because they affect inventory and the stock ledger.");
         }
     }
 }

@@ -282,6 +282,10 @@ namespace SISB.DataAccess
                     .WithMany(s => s.ReorderSuggestions)
                     .HasForeignKey(r => r.SupplierId)
                     .OnDelete(DeleteBehavior.SetNull);
+                entity.HasOne(r => r.PurchaseOrder)
+                    .WithMany(po => po.ReorderSuggestions)
+                    .HasForeignKey(r => r.PurchaseOrderId)
+                    .OnDelete(DeleteBehavior.SetNull);
             });
 
             modelBuilder.Entity<AiChatLog>(entity =>

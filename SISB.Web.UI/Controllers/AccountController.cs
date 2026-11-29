@@ -3,11 +3,13 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 using SISB.Entities;
 using SISB.Web.UI.ViewModels.Account;
 
 namespace SISB.Web.UI.Controllers
 {
+    [AllowAnonymous]
     public class AccountController : Controller
     {
         private readonly SignInManager<ApplicationUser> _signInManager;
@@ -49,6 +51,7 @@ namespace SISB.Web.UI.Controllers
                 return View();
             }
 
+            // Inactive staff must not retain access even if their password is valid.
             // First, search by username.
             var user = await _userManager.FindByNameAsync(userName.Trim());
 
@@ -58,7 +61,7 @@ namespace SISB.Web.UI.Controllers
                 user = await _userManager.FindByEmailAsync(userName.Trim());
             }
 
-            if (user == null)
+            if (user == null || !user.IsActive)
             {
                 ModelState.AddModelError(
                     "",
@@ -83,7 +86,20 @@ namespace SISB.Web.UI.Controllers
                     return Redirect(returnUrl);
                 }
 
-                return RedirectToAction("Index", "Dashboard");
+                if (await _userManager.IsInRoleAsync(user, "Owner") ||
+                    await _userManager.IsInRoleAsync(user, "Manager"))
+                    return RedirectToAction("Index", "Dashboard");
+
+                if (await _userManager.IsInRoleAsync(user, "Sales Staff"))
+                    return RedirectToAction("Index", "Sales");
+
+                if (await _userManager.IsInRoleAsync(user, "Storekeeper"))
+                    return RedirectToAction("Index", "Stock");
+
+                await _signInManager.SignOutAsync();
+                ModelState.AddModelError("", "Your account does not have an assigned workspace role.");
+                ViewBag.ReturnUrl = returnUrl;
+                return View();
             }
 
             if (result.IsLockedOut)
@@ -137,9 +153,10 @@ namespace SISB.Web.UI.Controllers
 
             var user = new ApplicationUser
             {
-                FullName = model.FullName,
-                UserName = model.Email,
-                Email = model.Email
+                FullName = model.FullName.Trim(),
+                UserName = model.Email.Trim(),
+                Email = model.Email.Trim(),
+                IsActive = true
             };
 
             var result = await _userManager.CreateAsync(user, model.Password);
@@ -172,7 +189,7 @@ namespace SISB.Web.UI.Controllers
 
             await _signInManager.SignInAsync(user, isPersistent: false);
 
-            return RedirectToAction("Index", "Home");
+            return RedirectToAction("Index", "Sales");
         }
 
         // LOGOUT

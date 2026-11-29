@@ -20,7 +20,10 @@ namespace SISB.DataAccess.Implementation
         public async Task<List<Product>> GetAllAsync()
         {
             return await _dbContext.Products
-                .OrderByDescending(x => x.ProductId)
+                .AsNoTracking()
+                .Include(p => p.Category)
+                .Include(p => p.PreferredSupplier)
+                .OrderBy(p => p.Name)
                 .ToListAsync();
         }
 
@@ -37,7 +40,8 @@ namespace SISB.DataAccess.Implementation
 
         public async Task UpdateAsync(Product product)
         {
-            _dbContext.Products.Update(product);
+            // ProductFacade loads the tracked entity and applies an allow-list of
+            // editable fields. Do not re-attach a second instance with the same key.
             await _dbContext.SaveChangesAsync();
         }
 
@@ -53,8 +57,9 @@ namespace SISB.DataAccess.Implementation
         }
         public async Task<bool> IsSkuExistsAsync(string sku)
         {
+            var normalizedSku = sku.Trim().ToUpperInvariant();
             return await _dbContext.Products
-                .AnyAsync(p => p.SKU == sku);
+                .AnyAsync(p => p.SKU.ToUpper() == normalizedSku);
         }
     }
 }

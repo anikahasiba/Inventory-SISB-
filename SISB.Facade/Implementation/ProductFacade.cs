@@ -1,4 +1,3 @@
-using Microsoft.EntityFrameworkCore;
 using SISB.DataAccess.Interface;
 using SISB.Entities;
 using SISB.Facade.Interface;
@@ -14,19 +13,34 @@ namespace SISB.Facade.Implementation
             _productRepository = productRepository;
         }
 
-        public async Task<List<Product>> GetProductsAsync()
-        {
-            return await _productRepository.GetAllAsync();
-        }
+        public Task<List<Product>> GetProductsAsync()
+            => _productRepository.GetAllAsync();
 
-        public async Task<Product?> GetProductByIdAsync(int id)
-        {
-            return await _productRepository.GetByIdAsync(id);
-        }
+        public Task<Product?> GetProductByIdAsync(int id)
+            => _productRepository.GetByIdAsync(id);
 
         public async Task AddProductAsync(Product product)
         {
             ArgumentNullException.ThrowIfNull(product);
+
+            product.Name = product.Name.Trim();
+            product.SKU = product.SKU.Trim().ToUpperInvariant();
+            product.Barcode = string.IsNullOrWhiteSpace(product.Barcode)
+                ? null
+                : product.Barcode.Trim();
+
+            if (string.IsNullOrWhiteSpace(product.SKU))
+                throw new ArgumentException("Product SKU is required.", nameof(product));
+
+            if (await _productRepository.IsSkuExistsAsync(product.SKU))
+                throw new InvalidOperationException($"SKU '{product.SKU}' is already in use.");
+
+            // Stock and weighted-average cost are ledger-controlled values.
+            // Opening stock must be received through the goods-receipt workflow.
+            product.StockCount = 0;
+            product.WAC = 0;
+            product.IsActive = true;
+
             await _productRepository.AddAsync(product);
         }
 
@@ -34,24 +48,40 @@ namespace SISB.Facade.Implementation
         {
             ArgumentNullException.ThrowIfNull(product);
 
-            var existingProduct = product;
-
-            if (existingProduct == null)
+            if (product.ProductId <= 0)
                 return false;
 
-            existingProduct.Name = product.Name;
-            existingProduct.SKU = product.SKU;
-            existingProduct.Barcode = product.Barcode;
-            existingProduct.CategoryId = product.CategoryId;
-            existingProduct.PreferredSupplierId = product.PreferredSupplierId;
-            existingProduct.Unit = product.Unit;
-            existingProduct.PurchasePrice = product.PurchasePrice;
-            existingProduct.SellingPrice = product.SellingPrice;
-            existingProduct.ReorderLevel = product.ReorderLevel;
-            existingProduct.IsExpiryTracked = product.IsExpiryTracked;
-            existingProduct.IsActive = product.IsActive;
-            existingProduct.ImageUrl = product.ImageUrl;
-            await _productRepository.UpdateAsync(existingProduct);
+            var existing = await _productRepository.GetByIdAsync(product.ProductId);
+            if (existing == null)
+                return false;
+
+            var sku = product.SKU.Trim().ToUpperInvariant();
+            if (!string.Equals(existing.SKU, sku, StringComparison.OrdinalIgnoreCase) &&
+                await _productRepository.IsSkuExistsAsync(sku))
+            {
+                throw new InvalidOperationException($"SKU '{sku}' is already in use.");
+            }
+
+            // Update editable master data only. Never accept stock, WAC or
+            // navigation properties from a posted form.
+            existing.Name = product.Name.Trim();
+            existing.SKU = sku;
+            existing.Barcode = string.IsNullOrWhiteSpace(product.Barcode)
+                ? null
+                : product.Barcode.Trim();
+            existing.CategoryId = product.CategoryId;
+            existing.PreferredSupplierId = product.PreferredSupplierId;
+            existing.Unit = product.Unit.Trim();
+            existing.PurchasePrice = product.PurchasePrice;
+            existing.SellingPrice = product.SellingPrice;
+            existing.ReorderLevel = product.ReorderLevel;
+            existing.IsExpiryTracked = product.IsExpiryTracked;
+            existing.IsActive = product.IsActive;
+            existing.ImageUrl = string.IsNullOrWhiteSpace(product.ImageUrl)
+                ? null
+                : product.ImageUrl.Trim();
+
+            await _productRepository.UpdateAsync(existing);
             return true;
         }
 
@@ -61,16 +91,19 @@ namespace SISB.Facade.Implementation
             if (existing == null)
                 return false;
 
-            await _productRepository.DeleteAsync(id);
+            // Keep the product and its stock balance for valuation and audit history.
+            // Inactive products are excluded from new sales and normal product selection.
+            existing.IsActive = false;
+            await _productRepository.UpdateAsync(existing);
             return true;
         }
-        public async Task<bool> IsSkuExistsAsync(string sku)
-        {
-            bool flag = await _productRepository.IsSkuExistsAsync(sku);
-            if (!flag)
-                return false;
 
-            return await _productRepository.IsSkuExistsAsync(sku.Trim());
+        public Task<bool> IsSkuExistsAsync(string sku)
+        {
+            if (string.IsNullOrWhiteSpace(sku))
+                return Task.FromResult(false);
+
+            return _productRepository.IsSkuExistsAsync(sku.Trim().ToUpperInvariant());
         }
     }
 }

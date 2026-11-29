@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 ﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using SISB.Entities;
@@ -7,6 +8,8 @@ using System.Security.Claims;
 
 namespace SISB.Web.UI.Controllers.Admin
 {
+    [Authorize(Roles = "Owner,Manager")]
+
     public class PurchaseController : Controller
     {
         private readonly IPurchaseOrderFacade _purchaseFacade;
@@ -32,7 +35,8 @@ namespace SISB.Web.UI.Controllers.Admin
             string? status,
             int? supplierId)
         {
-            var orders = await _purchaseFacade.GetPurchaseOrdersAsync();
+            var allOrders = await _purchaseFacade.GetPurchaseOrdersAsync();
+            var orders = allOrders.ToList();
 
             if (!string.IsNullOrWhiteSpace(search))
             {
@@ -64,26 +68,26 @@ namespace SISB.Web.UI.Controllers.Admin
                     .ToList();
             }
 
-            var today = DateOnly.FromDateTime(DateTime.Today);
+            var today = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(6));
 
-            ViewBag.TotalOrders = orders.Count;
+            // KPI cards describe the complete purchase book, not only the filtered table.
+            ViewBag.TotalOrders = allOrders.Count;
 
-            ViewBag.AwaitingAmount = orders
+            ViewBag.AwaitingAmount = allOrders
                 .Where(x => x.Status == PurchaseOrderStatus.Approved ||
                             x.Status == PurchaseOrderStatus.PartiallyReceived)
-                .Sum(x => x.TotalAmount);
+                .Sum(x => x.Items.Sum(i =>
+                    Math.Max(0m, i.QtyOrdered - i.QtyReceived) * i.UnitCost));
 
-            ViewBag.LateOrders = orders.Count(x =>
+            ViewBag.LateOrders = allOrders.Count(x =>
                 (x.Status == PurchaseOrderStatus.Approved ||
                  x.Status == PurchaseOrderStatus.PartiallyReceived) &&
                 x.ExpectedDate.HasValue &&
                 x.ExpectedDate.Value < today);
 
             // This is the value of received goods, not the actual unpaid balance.
-            ViewBag.ReceivedOrderValue = orders
-                .Where(x => x.Status == PurchaseOrderStatus.Received ||
-                            x.Status == PurchaseOrderStatus.PartiallyReceived)
-                .Sum(x => x.TotalAmount);
+            ViewBag.ReceivedOrderValue = allOrders
+                .Sum(x => x.Items.Sum(i => i.QtyReceived * i.UnitCost));
 
             ViewBag.Search = search;
             ViewBag.Status = status;
@@ -104,7 +108,7 @@ namespace SISB.Web.UI.Controllers.Admin
             return View("Form", new PurchaseOrderViewModel
             {
                 ExpectedDate = DateOnly.FromDateTime(
-                    DateTime.Today.AddDays(7)),
+                    DateTime.UtcNow.AddHours(6).Date.AddDays(7)),
                 Items = new List<PurchaseOrderItemViewModel>
                 {
                     new()
@@ -166,7 +170,7 @@ namespace SISB.Web.UI.Controllers.Admin
             {
                 PoNumber = await GeneratePoNumber(),
                 SupplierId = model.SupplierId,
-                OrderDate = DateTime.Now,
+                OrderDate = DateTime.UtcNow,
                 ExpectedDate = model.ExpectedDate,
                 CreatedBy = userId,
                 Status = model.ActionType == "Approve"
@@ -278,23 +282,90 @@ namespace SISB.Web.UI.Controllers.Admin
                 return View("Form", model);
             }
 
-            foreach (var newItem in items)
-            {
-                var oldItem = order.Items.FirstOrDefault(x =>
-                    x.PurchaseOrderItemId == newItem.PurchaseOrderItemId &&
-                    newItem.PurchaseOrderItemId > 0);
+            var postedExistingIds = items
+                .Where(i => i.PurchaseOrderItemId > 0)
+                .Select(i => i.PurchaseOrderItemId)
+                .ToList();
 
-                if (oldItem != null)
+            if (postedExistingIds.Count != postedExistingIds.Distinct().Count() ||
+                postedExistingIds.Any(id => order.Items.All(old => old.PurchaseOrderItemId != id)))
+            {
+                ModelState.AddModelError("", "The submitted purchase lines do not belong to this order.");
+                await LoadDropdowns();
+                return View("Form", model);
+            }
+
+            // Received quantities and referenced lines are historical records.
+            // They cannot be removed, re-assigned to a different product, or under-ordered.
+            if ((order.GoodsReceipts.Any() || order.Payments.Any()) &&
+                order.SupplierId != model.SupplierId)
+            {
+                ModelState.AddModelError(nameof(model.SupplierId),
+                    "Supplier cannot be changed after a receipt or payment has been recorded.");
+                await LoadDropdowns();
+                return View("Form", model);
+            }
+
+            foreach (var oldItem in order.Items.Where(i => i.QtyReceived > 0))
+            {
+                var submitted = items.FirstOrDefault(i =>
+                    i.PurchaseOrderItemId == oldItem.PurchaseOrderItemId);
+
+                if (submitted == null ||
+                    submitted.ProductId != oldItem.ProductId ||
+                    submitted.QtyOrdered < oldItem.QtyReceived ||
+                    submitted.UnitCost != oldItem.UnitCost)
                 {
-                    newItem.QtyReceived = oldItem.QtyReceived;
+                    ModelState.AddModelError("",
+                        $"Received line for {oldItem.Product.Name} must remain; its product and unit cost are locked, and its quantity cannot be reduced below the received quantity.");
+                    await LoadDropdowns();
+                    return View("Form", model);
                 }
             }
 
+            foreach (var submitted in items)
+            {
+                if (submitted.PurchaseOrderItemId == 0)
+                {
+                    order.Items.Add(new PurchaseOrderItem
+                    {
+                        ProductId = submitted.ProductId,
+                        QtyOrdered = submitted.QtyOrdered,
+                        UnitCost = submitted.UnitCost,
+                        QtyReceived = 0
+                    });
+                    continue;
+                }
+
+                var trackedItem = order.Items.First(i =>
+                    i.PurchaseOrderItemId == submitted.PurchaseOrderItemId);
+
+                if (trackedItem.QtyReceived > 0 &&
+                    trackedItem.ProductId != submitted.ProductId)
+                {
+                    ModelState.AddModelError("",
+                        "A product cannot be changed after any quantity has been received.");
+                    await LoadDropdowns();
+                    return View("Form", model);
+                }
+
+                trackedItem.ProductId = submitted.ProductId;
+                trackedItem.QtyOrdered = submitted.QtyOrdered;
+                trackedItem.UnitCost = submitted.UnitCost;
+            }
+
+            var removedItems = order.Items
+                .Where(old => old.PurchaseOrderItemId > 0 &&
+                    !postedExistingIds.Contains(old.PurchaseOrderItemId) &&
+                    old.QtyReceived == 0)
+                .ToList();
+
+            foreach (var removed in removedItems)
+                order.Items.Remove(removed);
+
             order.SupplierId = model.SupplierId;
             order.ExpectedDate = model.ExpectedDate;
-            order.TotalAmount = items.Sum(x =>
-                x.QtyOrdered * x.UnitCost);
-            order.Items = items;
+            order.TotalAmount = order.Items.Sum(i => i.QtyOrdered * i.UnitCost);
 
             await _purchaseFacade.UpdatePurchaseOrderAsync(order);
 
@@ -348,6 +419,13 @@ namespace SISB.Web.UI.Controllers.Admin
                 return RedirectToAction(nameof(Index));
             }
 
+            if (order.Items.Any(i => i.QtyOrdered <= 0 ||
+                i.QtyOrdered != decimal.Truncate(i.QtyOrdered)))
+            {
+                TempData["Error"] = "Purchase quantities must be positive whole numbers.";
+                return RedirectToAction(nameof(Index));
+            }
+
             order.Status = PurchaseOrderStatus.Approved;
 
             await _purchaseFacade.UpdatePurchaseOrderAsync(order);
@@ -380,10 +458,10 @@ namespace SISB.Web.UI.Controllers.Admin
                 return RedirectToAction(nameof(Index));
             }
 
-            if (order.GoodsReceipts.Any())
+            if (order.GoodsReceipts.Any() || order.Payments.Any())
             {
                 TempData["Error"] =
-                    "An order with goods receipts cannot be cancelled.";
+                    "An order with receipts or supplier payments cannot be cancelled.";
 
                 return RedirectToAction(nameof(Index));
             }
@@ -427,10 +505,23 @@ namespace SISB.Web.UI.Controllers.Admin
                 return RedirectToAction(nameof(Index));
             }
 
+            // If this was generated from Smart Reorder, reopening the suggestion
+            // prevents a converted row from pointing to a deleted purchase order.
+            foreach (var suggestion in order.ReorderSuggestions.ToList())
+            {
+                suggestion.Status = ReorderSuggestionStatus.Open;
+                suggestion.PurchaseOrderId = null;
+                suggestion.PurchaseOrder = null;
+                order.ReorderSuggestions.Remove(suggestion);
+            }
+
+            if (order.ReorderSuggestions.Count == 0)
+                await _purchaseFacade.UpdatePurchaseOrderAsync(order);
+
             await _purchaseFacade.DeletePurchaseOrderAsync(id);
 
             TempData["Success"] =
-                "Purchase order deleted successfully.";
+                "Purchase order deleted successfully. Any linked reorder suggestion has been reopened.";
 
             return RedirectToAction(nameof(Index));
         }
@@ -473,6 +564,15 @@ namespace SISB.Web.UI.Controllers.Admin
                     return null;
                 }
 
+                if (item.QtyOrdered <= 0 ||
+                    item.QtyOrdered != decimal.Truncate(item.QtyOrdered) ||
+                    item.UnitCost <= 0)
+                {
+                    ModelState.AddModelError("",
+                        "Purchase quantities must be positive whole numbers and unit costs must be greater than zero.");
+                    return null;
+                }
+
                 result.Add(new PurchaseOrderItem
                 {
                     PurchaseOrderItemId = item.PurchaseOrderItemId,
@@ -509,7 +609,7 @@ namespace SISB.Web.UI.Controllers.Admin
                 ? 1
                 : orders.Max(x => x.PurchaseOrderId) + 1;
 
-            return $"PO-{DateTime.Today:yyyy}-{nextNumber:D4}";
+            return $"PO-{DateTime.UtcNow:yyyyMMddHHmmssfff}-{Guid.NewGuid():N}"[..40];
         }
     }
 }

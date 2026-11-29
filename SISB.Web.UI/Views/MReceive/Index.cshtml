@@ -122,7 +122,7 @@
         <div class="receive-card">
             <div class="receive-label">Received Today</div>
             <div class="receive-stat">
-                @Model.Count(x => x.ReceivedAt.Date == DateTime.UtcNow.Date)
+                @Model.Count(x => x.ReceivedAt.AddHours(6).Date == DateTime.UtcNow.AddHours(6).Date)
             </div>
             <small class="text-success">Goods receipt records</small>
         </div>
@@ -164,7 +164,7 @@
                         <tr>
                             <td class="fw-semibold">@po.PoNumber</td>
                             <td>@po.Supplier?.Name</td>
-                            <td>@po.OrderDate.ToString("dd MMM yyyy")</td>
+                            <td>@po.OrderDate.AddHours(6).ToString("dd MMM yyyy")</td>
                             <td>
                                 <span class="badge @(po.Status == PurchaseOrderStatus.Approved ? "bg-primary" : "bg-warning text-dark")">
                                     @po.Status
@@ -218,7 +218,7 @@
                         <tr>
                             <td><span class="grn-badge">@receipt.GrnNumber</span></td>
                             <td>@receipt.PurchaseOrder?.PoNumber</td>
-                            <td>@receipt.ReceivedAt.ToLocalTime().ToString("dd MMM yyyy, hh:mm tt")</td>
+                            <td>@receipt.ReceivedAt.AddHours(6).ToString("dd MMM yyyy, hh:mm tt")</td>
                             <td>@receipt.ReceivedByUser?.FullName</td>
                             <td>@(receipt.Items?.Count ?? 0)</td>
                             <td>@(string.IsNullOrWhiteSpace(receipt.Notes) ? "—" : receipt.Notes)</td>

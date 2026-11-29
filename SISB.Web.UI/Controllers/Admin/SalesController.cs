@@ -1,5 +1,5 @@
-﻿
 using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using SISB.Entities;
@@ -8,8 +8,11 @@ using SISB.Web.UI.ViewModels;
 
 namespace SISB.Web.UI.Controllers.Admin
 {
+    [Authorize(Roles = "Owner,Manager,Sales Staff")]
     public class SalesController : Controller
     {
+        private static readonly TimeSpan BangladeshOffset = TimeSpan.FromHours(6);
+
         private readonly ISaleFacade _saleFacade;
         private readonly IProductFacade _productFacade;
         private readonly ICustomerFacade _customerFacade;
@@ -28,21 +31,24 @@ namespace SISB.Web.UI.Controllers.Admin
         public async Task<IActionResult> Index()
         {
             var sales = await _saleFacade.GetSalesAsync();
-
             if (User.IsInRole("Sales Staff"))
             {
                 var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
                 sales = sales.Where(s => s.CreatedBy == userId).ToList();
             }
 
-            var today = sales
-                .Where(s => s.SaleDate.Date == DateTime.Today &&
-                            s.Status != SaleStatus.Voided)
-                .ToList();
+            var todayLocal = DateTime.UtcNow.Add(BangladeshOffset).Date;
+            var startUtc = DateTime.SpecifyKind(todayLocal - BangladeshOffset, DateTimeKind.Utc);
+            var endUtc = DateTime.SpecifyKind(todayLocal.AddDays(1) - BangladeshOffset, DateTimeKind.Utc);
 
-            ViewBag.TodayTotal = today.Sum(s => s.Total);
-            ViewBag.TodayPaid = today.Sum(s => s.PaidAmount);
-            ViewBag.TodayInvoices = today.Count;
+            var todaySales = sales.Where(s =>
+                s.SaleDate >= startUtc && s.SaleDate < endUtc &&
+                s.Status == SaleStatus.Confirmed).ToList();
+
+            ViewBag.TodayTotal = todaySales.Sum(s => s.Total);
+            ViewBag.TodayPaid = todaySales.Sum(s => s.PaidAmount);
+            ViewBag.TodayDue = todaySales.Sum(s => Math.Max(0m, s.Total - s.PaidAmount));
+            ViewBag.TodayInvoices = todaySales.Count;
 
             return View(sales);
         }
@@ -51,11 +57,7 @@ namespace SISB.Web.UI.Controllers.Admin
         public async Task<IActionResult> Create()
         {
             await LoadDropdowns();
-
-            return View(new SaleViewModel
-            {
-                PaymentMethod = PaymentMethod.Cash
-            });
+            return View(new SaleViewModel { PaymentMethod = PaymentMethod.Cash });
         }
 
         [HttpPost]
@@ -63,77 +65,75 @@ namespace SISB.Web.UI.Controllers.Admin
         public async Task<IActionResult> Create(SaleViewModel model)
         {
             var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-
             if (string.IsNullOrWhiteSpace(userId))
                 return Unauthorized();
 
-            if (model.Items == null || !model.Items.Any())
-                ModelState.AddModelError("", "Please add at least one product.");
+            model.Items ??= new List<SaleLineViewModel>();
+            var validLines = model.Items.Where(i => i.ProductId > 0).ToList();
+            if (validLines.Count == 0)
+                ModelState.AddModelError(nameof(model.Items), "Please add at least one product.");
 
             var products = await _productFacade.GetProductsAsync();
+            var customers = await _customerFacade.GetCustomersAsync();
 
-            decimal subtotal = 0;
+            if (model.CustomerId.HasValue &&
+                !customers.Any(c => c.CustomerId == model.CustomerId.Value && c.IsActive))
+                ModelState.AddModelError(nameof(model.CustomerId), "Select an active customer.");
+
+            decimal subtotal = 0m;
             var saleItems = new List<SaleItem>();
 
-            if (model.Items != null)
+            foreach (var group in validLines.GroupBy(i => i.ProductId))
             {
-                foreach (var line in model.Items)
+                var product = products.FirstOrDefault(p =>
+                    p.ProductId == group.Key && p.IsActive);
+
+                if (product == null)
                 {
-                    var product = products.FirstOrDefault(
-                        p => p.ProductId == line.ProductId && p.IsActive);
+                    ModelState.AddModelError("", "A selected product is invalid or inactive.");
+                    continue;
+                }
 
-                    if (product == null)
-                    {
-                        ModelState.AddModelError("", "A selected product is invalid.");
-                        continue;
-                    }
+                var requested = group.Sum(line => line.Quantity);
+                if (group.Any(line => line.Quantity <= 0 ||
+                    line.Quantity != decimal.Truncate(line.Quantity)) ||
+                    requested > product.StockCount)
+                {
+                    ModelState.AddModelError("",
+                        $"Enter a whole quantity for {product.Name}. Requested: {requested}, available: {product.StockCount}.");
+                    continue;
+                }
 
-                    if (line.Quantity <= 0 ||
-                        line.Quantity != decimal.Truncate(line.Quantity))
-                    {
-                        ModelState.AddModelError("",
-                            $"Enter a valid whole quantity for {product.Name}.");
-                        continue;
-                    }
+                if (product.SellingPrice <= 0)
+                {
+                    ModelState.AddModelError("", $"{product.Name} has no valid selling price.");
+                    continue;
+                }
 
-                    if (line.Quantity > product.StockCount)
-                    {
-                        ModelState.AddModelError("",
-                            $"Insufficient stock for {product.Name}. Available: {product.StockCount}.");
-                        continue;
-                    }
-
-                    if (line.UnitPrice <= 0)
-                    {
-                        ModelState.AddModelError("",
-                            $"Enter a valid price for {product.Name}.");
-                        continue;
-                    }
-
-                    subtotal += line.Quantity * line.UnitPrice;
-
+                foreach (var line in group)
+                {
+                    subtotal += line.Quantity * product.SellingPrice;
                     saleItems.Add(new SaleItem
                     {
                         ProductId = product.ProductId,
                         Quantity = line.Quantity,
-                        UnitPrice = line.UnitPrice,
+                        UnitPrice = product.SellingPrice,
                         UnitCost = product.WAC,
-                        Discount = 0
+                        Discount = 0m
                     });
                 }
             }
 
             if (model.Discount < 0 || model.Discount > subtotal)
-                ModelState.AddModelError(
-                    nameof(model.Discount),
-                    "Discount cannot exceed the subtotal.");
+                ModelState.AddModelError(nameof(model.Discount), "Discount cannot exceed the subtotal.");
 
-            var total = subtotal - model.Discount;
-
+            var total = Math.Max(0m, subtotal - model.Discount);
             if (model.PaidAmount < 0 || model.PaidAmount > total)
-                ModelState.AddModelError(
-                    nameof(model.PaidAmount),
-                    "Paid amount must be between zero and the total.");
+                ModelState.AddModelError(nameof(model.PaidAmount), "Paid amount must be between zero and the total.");
+
+            if (model.PaidAmount < total && !model.CustomerId.HasValue)
+                ModelState.AddModelError(nameof(model.CustomerId),
+                    "Select a customer when recording an unpaid or partially paid sale.");
 
             if (!ModelState.IsValid)
             {
@@ -143,14 +143,10 @@ namespace SISB.Web.UI.Controllers.Admin
 
             var sale = new Sale
             {
-                InvoiceNo = "INV-" + DateTime.UtcNow.ToString("yyyyMMddHHmmssfff"),
                 CustomerId = model.CustomerId,
-                SaleDate = DateTime.UtcNow,
-                Subtotal = subtotal,
-                Discount = model.Discount,
-                Total = total,
                 PaymentMethod = model.PaymentMethod,
                 PaidAmount = model.PaidAmount,
+                Discount = model.Discount,
                 Status = SaleStatus.Confirmed,
                 CreatedBy = userId,
                 Items = saleItems
@@ -159,11 +155,10 @@ namespace SISB.Web.UI.Controllers.Admin
             try
             {
                 await _saleFacade.AddSaleAsync(sale);
-
-                TempData["SuccessMessage"] = "Sale saved successfully!";
+                TempData["SuccessMessage"] = "Sale saved. Stock and customer balance were updated.";
                 return RedirectToAction(nameof(Index));
             }
-            catch (Exception ex)
+            catch (InvalidOperationException ex)
             {
                 ModelState.AddModelError("", "Unable to save sale: " + ex.Message);
                 await LoadDropdowns();
@@ -175,31 +170,32 @@ namespace SISB.Web.UI.Controllers.Admin
         public async Task<IActionResult> Details(int id)
         {
             var sale = await _saleFacade.GetSaleByIdAsync(id);
-
             if (sale == null)
                 return NotFound();
+
+            if (User.IsInRole("Sales Staff") &&
+                sale.CreatedBy != User.FindFirstValue(ClaimTypes.NameIdentifier))
+                return Forbid();
 
             return View(sale);
         }
 
         private async Task LoadDropdowns()
         {
-            var products = await _productFacade.GetProductsAsync();
-            var customers = await _customerFacade.GetCustomersAsync();
-
-            ViewBag.Products = products
-                .Where(p => p.IsActive)
+            var products = (await _productFacade.GetProductsAsync())
+                .Where(p => p.IsActive && p.StockCount > 0)
+                .OrderBy(p => p.Name)
                 .Select(p => new SelectListItem
                 {
                     Value = p.ProductId.ToString(),
-                    Text = $"{p.Name} | Stock: {p.StockCount} | ৳{p.SellingPrice:N2}"
-                })
-                .ToList();
+                    Text = $"{p.Name} | Stock: {p.StockCount} {p.Unit} | ৳{p.SellingPrice:N2}"
+                }).ToList();
 
+            var customers = await _customerFacade.GetCustomersAsync();
+            ViewBag.Products = products;
             ViewBag.Customers = new SelectList(
-                customers.Where(c => c.IsActive),
-                "CustomerId",
-                "Name");
+                customers.Where(c => c.IsActive).OrderBy(c => c.Name),
+                "CustomerId", "Name");
         }
     }
 }

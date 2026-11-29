@@ -32,5 +32,6 @@ namespace SISB.Entities
         public virtual ICollection<PurchaseOrderItem> Items { get; set; } = new List<PurchaseOrderItem>();
         public virtual ICollection<GoodsReceipt> GoodsReceipts { get; set; } = new List<GoodsReceipt>();
         public virtual ICollection<SupplierPayment> Payments { get; set; } = new List<SupplierPayment>();
+        public virtual ICollection<ReorderSuggestion> ReorderSuggestions { get; set; } = new List<ReorderSuggestion>();
     }
 }

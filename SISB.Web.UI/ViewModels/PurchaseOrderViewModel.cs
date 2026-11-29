@@ -29,7 +29,7 @@ namespace SISB.Web.UI.ViewModels
         [Range(1, int.MaxValue)]
         public int ProductId { get; set; }
 
-        [Range(typeof(decimal), "0.001", "999999999")]
+        [Range(typeof(decimal), "1", "999999999")]
         public decimal QtyOrdered { get; set; }
 
         [Range(typeof(decimal), "0.01", "999999999")]

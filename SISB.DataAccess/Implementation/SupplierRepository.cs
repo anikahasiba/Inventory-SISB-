@@ -20,7 +20,11 @@ namespace SISB.DataAccess.Implementation
         public async Task<List<Supplier>> GetAllAsync()
         {
             return await _dbContext.Suppliers
-                .OrderByDescending(x => x.SupplierId)
+                .AsNoTracking()
+                .Include(s => s.PreferredProducts)
+                .Include(s => s.PurchaseOrders)
+                .Include(s => s.Payments)
+                .OrderBy(s => s.Name)
                 .ToListAsync();
         }
 
@@ -37,7 +41,7 @@ namespace SISB.DataAccess.Implementation
 
         public async Task UpdateAsync(Supplier supplier)
         {
-            _dbContext.Suppliers.Update(supplier);
+            // The facade loads the tracked supplier and updates allowed master fields.
             await _dbContext.SaveChangesAsync();
         }
 

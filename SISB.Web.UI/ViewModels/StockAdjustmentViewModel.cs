@@ -6,10 +6,11 @@ namespace SISB.Web.UI.ViewModels.Stock
     {
         public int StockAdjustmentId { get; set; }
 
-        [Required]
+        [Range(1, int.MaxValue, ErrorMessage = "Select a product.")]
         public int ProductId { get; set; }
 
         [Required]
+        [RegularExpression("^(Increase|Decrease)$", ErrorMessage = "Select Increase or Decrease.")]
         public string Direction { get; set; } = "Decrease";
 
         [Required]

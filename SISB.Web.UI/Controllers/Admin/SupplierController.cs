@@ -1,8 +1,7 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SISB.Entities;
 using SISB.Facade.Interface;
-using SISB.Facade.Implementation;
 
 namespace SISB.Web.UI.Controllers.Admin
 {
@@ -10,103 +9,99 @@ namespace SISB.Web.UI.Controllers.Admin
     public class SupplierController : Controller
     {
         private readonly ISupplierFacade _supplierFacade;
+        public SupplierController(ISupplierFacade supplierFacade) => _supplierFacade = supplierFacade;
 
-        public SupplierController(ISupplierFacade supplierFacade)
-        {
-            _supplierFacade = supplierFacade;
-        }
         [HttpGet]
-        public async Task<IActionResult> Index(string? search,string? paymentTerms,bool showInactive = false)
+        public async Task<IActionResult> Index(string? search, string? paymentTerms, bool showInactive = false)
         {
-            var suppliers = await _supplierFacade.GetSuppliersAsync();
+            var allSuppliers = await _supplierFacade.GetSuppliersAsync();
+            ViewBag.TotalSuppliers = allSuppliers.Count;
+            ViewBag.ActiveSuppliers = allSuppliers.Count(s => s.IsActive);
+            ViewBag.TotalPayable = allSuppliers.Where(s => s.Balance > 0).Sum(s => s.Balance);
+            ViewBag.SuppliersWithDue = allSuppliers.Count(s => s.Balance > 0);
+            ViewBag.AverageLeadTime = allSuppliers.Count == 0 ? 0 : allSuppliers.Average(s => s.LeadTimeDays);
 
-            // Summary calculations - before filtering
-            ViewBag.TotalSuppliers = suppliers.Count;
-
-            ViewBag.ActiveSuppliers =
-                suppliers.Count(s => s.IsActive);
-
-            ViewBag.TotalPayable =
-                suppliers.Where(s => s.Balance > 0)
-                         .Sum(s => s.Balance);
-
-            ViewBag.SuppliersWithDue =
-                suppliers.Count(s => s.Balance > 0);
-
-            ViewBag.AverageLeadTime =
-                suppliers.Any()
-                    ? suppliers.Average(s => s.LeadTimeDays)
-                    : 0;
-
-            // Search
+            var suppliers = allSuppliers.AsEnumerable();
+            if (!showInactive) suppliers = suppliers.Where(s => s.IsActive);
             if (!string.IsNullOrWhiteSpace(search))
             {
-                search = search.Trim();
-
-                suppliers = suppliers
-                    .Where(s =>
-                        s.Name.Contains(
-                            search,
-                            StringComparison.OrdinalIgnoreCase) ||
-                        (s.Phone != null && s.Phone.Contains(search)))
-                    .ToList();
+                var term = search.Trim();
+                suppliers = suppliers.Where(s =>
+                    s.Name.Contains(term, StringComparison.OrdinalIgnoreCase) ||
+                    (s.Phone != null && s.Phone.Contains(term, StringComparison.OrdinalIgnoreCase)) ||
+                    (s.Email != null && s.Email.Contains(term, StringComparison.OrdinalIgnoreCase)));
             }
-
-            // Payment terms filter
             if (!string.IsNullOrWhiteSpace(paymentTerms))
-            {
-                suppliers = suppliers
-                    .Where(s => s.PaymentTerms == paymentTerms)
-                    .ToList();
-            }
-
-            // Active / Inactive filter
-            if (!showInactive)
-            {
-                suppliers = suppliers
-                    .Where(s => s.IsActive)
-                    .ToList();
-            }
+                suppliers = suppliers.Where(s => s.PaymentTerms == paymentTerms);
 
             ViewBag.Search = search;
             ViewBag.PaymentTerms = paymentTerms;
             ViewBag.ShowInactive = showInactive;
+            return View(suppliers.OrderBy(s => s.Name).ToList());
+        }
 
-            return View(suppliers);
-        }
-        public async Task<IActionResult> Create()
-        {
-            return View(new Supplier());
-        }
+        [HttpGet]
+        public IActionResult Create() => View(new Supplier { IsActive = true });
+
         [HttpPost]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(Supplier supplier)
         {
+            ModelState.Remove(nameof(supplier.Balance));
+            if (!ModelState.IsValid) return View(supplier);
+            if (supplier.LeadTimeDays < 0)
+            {
+                ModelState.AddModelError(nameof(supplier.LeadTimeDays), "Lead time cannot be negative.");
+                return View(supplier);
+            }
+
+            supplier.Name = supplier.Name.Trim();
+            supplier.Phone = supplier.Phone?.Trim();
+            supplier.Email = supplier.Email?.Trim();
+            supplier.Address = supplier.Address?.Trim();
+            supplier.Balance = 0;
+            supplier.IsActive = true;
             await _supplierFacade.AddSupplierAsync(supplier);
-            return RedirectToAction("Index");
+            TempData["Success"] = "Supplier created successfully.";
+            return RedirectToAction(nameof(Index));
         }
 
+        [HttpGet]
         public async Task<IActionResult> Edit(int id)
         {
             var supplier = await _supplierFacade.GetSupplierByIdAsync(id);
-
-            if (supplier == null)
-                return NotFound();
-
-            return View(supplier);
+            return supplier == null ? NotFound() : View(supplier);
         }
+
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Edit(Supplier supplier)
+        public async Task<IActionResult> Edit(int id, Supplier supplier)
         {
-            if (!ModelState.IsValid)
+            if (id != supplier.SupplierId) return BadRequest();
+            ModelState.Remove(nameof(supplier.Balance));
+            if (!ModelState.IsValid) return View(supplier);
+            if (supplier.LeadTimeDays < 0)
+            {
+                ModelState.AddModelError(nameof(supplier.LeadTimeDays), "Lead time cannot be negative.");
                 return View(supplier);
+            }
 
-            bool isUpdated = await _supplierFacade.UpdateSupplierAsync(supplier);
-
-            if (!isUpdated)
-                return NotFound();
-
+            if (await _supplierFacade.GetSupplierByIdAsync(id) == null) return NotFound();
+            if (!await _supplierFacade.UpdateSupplierAsync(supplier)) return NotFound();
+            TempData["Success"] = "Supplier details updated. Outstanding balance was preserved.";
             return RedirectToAction(nameof(Index));
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> SetActive(int id, bool isActive)
+        {
+            var supplier = await _supplierFacade.GetSupplierByIdAsync(id);
+            if (supplier == null) return NotFound();
+            supplier.IsActive = isActive;
+            if (!await _supplierFacade.UpdateSupplierAsync(supplier)) return NotFound();
+            TempData["Success"] = isActive ? "Supplier reactivated." : "Supplier deactivated. Historical purchase records were retained.";
+            return RedirectToAction(nameof(Index), new { showInactive = !isActive });
         }
     }
 }

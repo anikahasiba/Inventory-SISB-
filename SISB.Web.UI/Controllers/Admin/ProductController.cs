@@ -1,5 +1,4 @@
-﻿using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Antiforgery;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using SISB.Entities;
@@ -15,110 +14,180 @@ namespace SISB.Web.UI.Controllers
         private readonly ICategoryFacade _categoryFacade;
         private readonly ISupplierFacade _supplierFacade;
 
-        public ProductController(
-            IProductFacade productFacade,
-            ICategoryFacade categoryFacade,
-            ISupplierFacade supplierFacade)
+        public ProductController(IProductFacade productFacade, ICategoryFacade categoryFacade, ISupplierFacade supplierFacade)
         {
             _productFacade = productFacade;
             _categoryFacade = categoryFacade;
             _supplierFacade = supplierFacade;
         }
-        
-        // GET: Product/Index
+
         [HttpGet]
-        public async Task<IActionResult> Index()
+        public async Task<IActionResult> Index(string? search, int? categoryId, bool showInactive = false)
         {
             var products = await _productFacade.GetProductsAsync();
-            var categorys = await _categoryFacade.GetAllAsync();
+            var categories = await _categoryFacade.GetAllAsync();
             var suppliers = await _supplierFacade.GetSuppliersAsync();
 
-            ProductSupplierCategory ProductInfo = new ProductSupplierCategory();
-            ProductInfo.product = products;
-            ProductInfo.supplier = suppliers;
-            ProductInfo.category = categorys;
+            var activeProducts = products.Where(p => p.IsActive).ToList();
+            ViewBag.ActiveProductCount = activeProducts.Count;
+            ViewBag.InactiveProductCount = products.Count - activeProducts.Count;
+            ViewBag.NeedAttentions = activeProducts.Count(p => p.StockCount <= p.ReorderLevel);
+            ViewBag.Search = search;
+            ViewBag.CategoryId = categoryId;
+            ViewBag.ShowInactive = showInactive;
 
-            ViewBag.ActiveProductCount = products.Count(x => x.IsActive);
-            ViewBag.NeedAttentions = products.Count(p => p.StockCount <= p.ReorderLevel);
-            return View(ProductInfo);
+            if (!showInactive) products = products.Where(p => p.IsActive).ToList();
+            if (!string.IsNullOrWhiteSpace(search))
+            {
+                var term = search.Trim();
+                products = products.Where(p =>
+                    p.Name.Contains(term, StringComparison.OrdinalIgnoreCase) ||
+                    p.SKU.Contains(term, StringComparison.OrdinalIgnoreCase) ||
+                    (!string.IsNullOrWhiteSpace(p.Barcode) && p.Barcode.Contains(term, StringComparison.OrdinalIgnoreCase))).ToList();
+            }
+            if (categoryId.HasValue && categoryId.Value > 0)
+                products = products.Where(p => p.CategoryId == categoryId.Value).ToList();
+
+            ViewBag.Categories = new SelectList(categories, "CategoryId", "Name", categoryId);
+            return View(new ProductSupplierCategory { product = products, supplier = suppliers, category = categories });
         }
 
         [HttpGet]
         public async Task<IActionResult> Create()
         {
             await LoadDropdowns();
-            return View(new Product());
+            return View(new Product { IsActive = true, StockCount = 0, WAC = 0 });
         }
+
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(Product product)
         {
-            var flag = await _productFacade.IsSkuExistsAsync(product.SKU);
-            if (product.CategoryId <= 0 || product.PreferredSupplierId <= 0 || flag)
+            if (!ModelState.IsValid)
             {
                 await LoadDropdowns();
                 return View(product);
             }
-            product.IsActive = true;
-            product.WAC = 0;
 
+            var category = await _categoryFacade.GetByIdAsync(product.CategoryId);
+            if (category == null)
+            {
+                ModelState.AddModelError(nameof(product.CategoryId), "Select a valid category.");
+                await LoadDropdowns();
+                return View(product);
+            }
+
+            if (product.PreferredSupplierId.HasValue)
+            {
+                var supplier = await _supplierFacade.GetSupplierByIdAsync(product.PreferredSupplierId.Value);
+                if (supplier == null || !supplier.IsActive)
+                {
+                    ModelState.AddModelError(nameof(product.PreferredSupplierId), "Select an active supplier.");
+                    await LoadDropdowns();
+                    return View(product);
+                }
+            }
+
+            product.SKU = product.SKU.Trim();
+            if (await _productFacade.IsSkuExistsAsync(product.SKU))
+            {
+                ModelState.AddModelError(nameof(product.SKU), "This SKU is already in use.");
+                await LoadDropdowns();
+                return View(product);
+            }
+
+            product.Name = product.Name.Trim();
+            product.IsActive = true;
+            product.StockCount = 0;
+            product.WAC = 0;
             await _productFacade.AddProductAsync(product);
 
-            TempData["SuccessMessage"] = "Product added successfully!";
-
+            TempData["SuccessMessage"] = "Product created. Initial stock must be entered through a goods receipt or approved stock adjustment.";
             return RedirectToAction(nameof(Index));
         }
-        private async Task LoadDropdowns()
-        {
-            var categories = await _categoryFacade.GetAllAsync();
-            var suppliers = await _supplierFacade.GetSuppliersAsync();
 
-            ViewBag.Categories = new SelectList(
-                categories,
-                "CategoryId",
-                "Name"
-            );
-
-            ViewBag.Suppliers = new SelectList(
-                suppliers,
-                "SupplierId",
-                "Name"
-            );
-        }
+        [HttpGet]
         public async Task<IActionResult> Edit(int id)
         {
             var product = await _productFacade.GetProductByIdAsync(id);
-
-            if (product == null)
-            {
-                return NotFound();
-            }
-
+            if (product == null) return NotFound();
             await LoadDropdowns();
-
             return View(product);
         }
 
         [HttpPost]
-        [RequireAntiforgeryToken]
-        public async Task<IActionResult> Edit(Product product)
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Edit(int id, Product product)
         {
-            if (product.CategoryId <= 0 || product.PreferredSupplierId<=0)
+            if (id != product.ProductId) return BadRequest();
+            if (!ModelState.IsValid)
             {
                 await LoadDropdowns();
                 return View(product);
             }
 
-            var result = await _productFacade.UpdateProductAsync(product);
+            var existing = await _productFacade.GetProductByIdAsync(id);
+            if (existing == null) return NotFound();
 
-            if (!result)
+            if (await _categoryFacade.GetByIdAsync(product.CategoryId) == null)
             {
-                return NotFound();
+                ModelState.AddModelError(nameof(product.CategoryId), "Select a valid category.");
+                await LoadDropdowns();
+                return View(product);
             }
 
-            TempData["SuccessMessage"] = "Product updated successfully!";
+            if (product.PreferredSupplierId.HasValue)
+            {
+                var supplier = await _supplierFacade.GetSupplierByIdAsync(product.PreferredSupplierId.Value);
+                if (supplier == null || !supplier.IsActive)
+                {
+                    ModelState.AddModelError(nameof(product.PreferredSupplierId), "Select an active supplier.");
+                    await LoadDropdowns();
+                    return View(product);
+                }
+            }
 
+            product.SKU = product.SKU.Trim();
+            if (!string.Equals(existing.SKU, product.SKU, StringComparison.OrdinalIgnoreCase) &&
+                await _productFacade.IsSkuExistsAsync(product.SKU))
+            {
+                ModelState.AddModelError(nameof(product.SKU), "This SKU is already in use.");
+                await LoadDropdowns();
+                return View(product);
+            }
+
+            if (!await _productFacade.UpdateProductAsync(product)) return NotFound();
+            TempData["SuccessMessage"] = "Product details updated. Stock and weighted average cost were preserved.";
             return RedirectToAction(nameof(Index));
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> SetActive(int id, bool isActive)
+        {
+            var product = await _productFacade.GetProductByIdAsync(id);
+            if (product == null) return NotFound();
+
+            if (isActive)
+            {
+                product.IsActive = true;
+                if (!await _productFacade.UpdateProductAsync(product)) return NotFound();
+            }
+            else
+            {
+                if (!await _productFacade.DeleteProductAsync(id)) return NotFound();
+            }
+
+            TempData["SuccessMessage"] = isActive ? "Product reactivated." : "Product deactivated. Historical records were retained.";
+            return RedirectToAction(nameof(Index), new { showInactive = !isActive });
+        }
+
+        private async Task LoadDropdowns()
+        {
+            var categories = await _categoryFacade.GetAllAsync();
+            var suppliers = (await _supplierFacade.GetSuppliersAsync()).Where(s => s.IsActive).OrderBy(s => s.Name).ToList();
+            ViewBag.Categories = new SelectList(categories, "CategoryId", "Name");
+            ViewBag.Suppliers = new SelectList(suppliers, "SupplierId", "Name");
         }
     }
 }

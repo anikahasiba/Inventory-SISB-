@@ -14,7 +14,7 @@
     <header class="sa-top">
         <div>
             <h2>Create New Sale</h2>
-            <p>Create an invoice and record the transaction.</p>
+            <p>Create an invoice and record the transaction. Product prices are taken from the current catalogue.</p>
         </div>
         <a asp-action="Index" class="sa-btn sa-btn-ghost text-decoration-none">
             Back to Sales
@@ -92,6 +92,9 @@
                 </label>
                 <input asp-for="PaidAmount" type="number" min="0"
                        step="0.01" class="form-control" />
+                <small class="text-secondary d-block mt-1">
+                    Any unpaid amount requires a customer and is checked against that customer's credit limit.
+                </small>
 
                 <button type="submit" class="sa-btn w-100 mt-3">
                     Save Sale
@@ -132,7 +135,7 @@
                     <td>
                         <input name="Items[${rowIndex}].UnitPrice"
                                type="number" min="0.01" step="0.01"
-                               class="form-control price-input" required />
+                               class="form-control price-input" readonly required />
                     </td>
                     <td class="text-end line-total">৳0.00</td>
                     <td>

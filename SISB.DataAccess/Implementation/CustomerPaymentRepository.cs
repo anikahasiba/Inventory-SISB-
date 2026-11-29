@@ -55,20 +55,23 @@ namespace SISB.DataAccess.Implementation
                 if (customerPayment.Amount > customer.DueBalance)
                     throw new InvalidOperationException("Payment cannot exceed the customer's outstanding balance.");
 
-                Sale? sale = null;
-                if (customerPayment.SaleId.HasValue)
-                {
-                    sale = await _dbContext.Sales.FirstOrDefaultAsync(s =>
-                        s.SaleId == customerPayment.SaleId.Value);
-                    if (sale == null || sale.CustomerId != customer.CustomerId ||
-                        sale.Status != SaleStatus.Confirmed)
-                        throw new InvalidOperationException("The selected invoice does not belong to this customer.");
+                if (!customerPayment.SaleId.HasValue)
+                    throw new InvalidOperationException(
+                        "Select the customer invoice this payment settles.");
 
-                    if (sale.PaidAmount + customerPayment.Amount > sale.Total)
-                        throw new InvalidOperationException("Payment exceeds the invoice's outstanding amount.");
+                var sale = await _dbContext.Sales.FirstOrDefaultAsync(s =>
+                    s.SaleId == customerPayment.SaleId.Value);
 
-                    sale.PaidAmount += customerPayment.Amount;
-                }
+                if (sale == null || sale.CustomerId != customer.CustomerId ||
+                    sale.Status != SaleStatus.Confirmed)
+                    throw new InvalidOperationException(
+                        "The selected invoice does not belong to this customer or is not payable.");
+
+                if (customerPayment.Amount > sale.Total - sale.PaidAmount)
+                    throw new InvalidOperationException(
+                        "Payment exceeds the invoice's outstanding amount.");
+
+                sale.PaidAmount += customerPayment.Amount;
 
                 customer.DueBalance -= customerPayment.Amount;
                 customerPayment.PaymentDate = DateTime.UtcNow;

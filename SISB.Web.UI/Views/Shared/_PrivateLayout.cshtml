@@ -363,6 +363,9 @@
             <a asp-controller="Report" asp-action="Index" class="@(currentController == "Report" ? "active" : "")">
                 <i class="bi bi-bar-chart"></i> Reports
             </a>
+            <a asp-controller="Forecast" asp-action="Index" class="@(currentController == "Forecast" ? "active" : "")">
+                <i class="bi bi-activity"></i> Demand forecasts
+            </a>
             <a asp-controller="Reorder" asp-action="Index" class="@(currentController == "Reorder" ? "active" : "")">
                 <i class="bi bi-graph-up-arrow"></i> Smart reorder
             </a>

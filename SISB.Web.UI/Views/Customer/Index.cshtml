@@ -18,7 +18,7 @@
             <h2>Customers</h2>
             <p>
                 @ViewBag.ActiveCustomers active customers ·
-                @Model.Count(c => c.DueBalance > 0) have an unpaid balance
+                @ViewBag.CustomersWithDue customers have an unpaid balance
             </p>
         </div>
 

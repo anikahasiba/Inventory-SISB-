@@ -56,6 +56,14 @@
                 <p class="pu-sub">Total amount</p>
                 <strong>৳@Model.TotalAmount.ToString("N2")</strong>
             </div>
+            @if (Model.ReorderSuggestions != null && Model.ReorderSuggestions.Any())
+            {
+                <div>
+                    <p class="pu-sub">Source</p>
+                    <strong>Smart Reorder suggestion</strong>
+                    <a asp-controller="Reorder" asp-action="Index">View reorder queue</a>
+                </div>
+            }
 
         </div>
 

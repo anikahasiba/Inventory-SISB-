@@ -146,7 +146,8 @@ namespace SISB.Web.UI.Controllers.Admin
             var roles = await _userManager.GetRolesAsync(user);
             if (!isActive && roles.Contains("Owner"))
             {
-                var activeOwners = await _userManager.Users.CountAsync(u => u.IsActive);
+                var ownerAccounts = await _userManager.GetUsersInRoleAsync("Owner");
+                var activeOwners = ownerAccounts.Count(u => u.IsActive);
                 if (activeOwners <= 1)
                 {
                     TempData["ErrorMessage"] = "The last active Owner account cannot be deactivated.";
@@ -188,7 +189,8 @@ namespace SISB.Web.UI.Controllers.Admin
 
             if (oldRoles.Contains("Owner") && role != "Owner")
             {
-                var activeOwners = await _userManager.Users.CountAsync(u => u.IsActive);
+                var ownerAccounts = await _userManager.GetUsersInRoleAsync("Owner");
+                var activeOwners = ownerAccounts.Count(u => u.IsActive);
                 if (activeOwners <= 1)
                 {
                     TempData["ErrorMessage"] = "The last active Owner cannot be demoted.";

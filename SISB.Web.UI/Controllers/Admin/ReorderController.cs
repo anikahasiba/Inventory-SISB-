@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 using SISB.DataAccess;
 using SISB.Entities;
 using SISB.Web.UI.ViewModels.Reorder;
+using System.Security.Claims;
 
 namespace SISB.Web.UI.Controllers.Admin
 {
@@ -288,6 +289,131 @@ namespace SISB.Web.UI.Controllers.Admin
             return RedirectToAction(nameof(Index));
         }
 
+
+        // Convert an open suggestion into a real draft purchase order.
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ConvertToPurchaseOrder(int id)
+        {
+            if (!CanManage)
+                return Forbid();
+
+            await using var transaction =
+                await _context.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+
+            try
+            {
+                var suggestion = await _context.ReorderSuggestions
+                    .Include(r => r.Product)
+                    .FirstOrDefaultAsync(r => r.ReorderSuggestionId == id);
+
+                if (suggestion == null)
+                    return NotFound();
+
+                if (suggestion.Status != ReorderSuggestionStatus.Open)
+                {
+                    TempData["Error"] = "Only open suggestions can be converted.";
+                    return RedirectToAction(nameof(Index));
+                }
+
+                if (suggestion.SuggestedQty <= 0 ||
+                    suggestion.SuggestedQty != decimal.Truncate(suggestion.SuggestedQty))
+                {
+                    TempData["Error"] = "The suggested quantity must be a positive whole number before creating a purchase order.";
+                    return RedirectToAction(nameof(Index));
+                }
+
+                if (suggestion.SuggestedQty > int.MaxValue)
+                {
+                    TempData["Error"] = "The suggested quantity is too large.";
+                    return RedirectToAction(nameof(Index));
+                }
+
+                var product = await _context.Products
+                    .FirstOrDefaultAsync(p => p.ProductId == suggestion.ProductId && p.IsActive);
+
+                if (product == null)
+                {
+                    TempData["Error"] = "The suggested product is inactive or no longer exists.";
+                    return RedirectToAction(nameof(Index));
+                }
+
+                var supplierId = suggestion.SupplierId ?? product.PreferredSupplierId;
+                if (!supplierId.HasValue)
+                {
+                    TempData["Error"] = "Assign a supplier to this suggestion or product before converting it.";
+                    return RedirectToAction(nameof(Index));
+                }
+
+                var supplier = await _context.Suppliers
+                    .FirstOrDefaultAsync(s => s.SupplierId == supplierId.Value && s.IsActive);
+
+                if (supplier == null)
+                {
+                    TempData["Error"] = "The selected supplier is inactive or no longer exists.";
+                    return RedirectToAction(nameof(Index));
+                }
+
+                if (product.PurchasePrice <= 0)
+                {
+                    TempData["Error"] = "Set a positive purchase price for this product before creating its purchase order.";
+                    return RedirectToAction(nameof(Index));
+                }
+
+                var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+                if (string.IsNullOrWhiteSpace(userId))
+                    return Unauthorized();
+
+                var quantity = decimal.ToInt32(suggestion.SuggestedQty);
+                var purchaseOrder = new PurchaseOrder
+                {
+                    PoNumber = $"PO-{DateTime.UtcNow:yyyyMMddHHmmssfff}-{Guid.NewGuid().ToString("N")[..5].ToUpperInvariant()}",
+                    SupplierId = supplier.SupplierId,
+                    Status = PurchaseOrderStatus.Draft,
+                    OrderDate = DateTime.UtcNow,
+                    ExpectedDate = DateOnly.FromDateTime(DateTime.Today.AddDays(Math.Max(0, supplier.LeadTimeDays))),
+                    CreatedBy = userId,
+                    TotalAmount = suggestion.SuggestedQty * product.PurchasePrice,
+                    Items = new List<PurchaseOrderItem>
+                    {
+                        new PurchaseOrderItem
+                        {
+                            ProductId = product.ProductId,
+                            QtyOrdered = suggestion.SuggestedQty,
+                            QtyReceived = 0,
+                            UnitCost = product.PurchasePrice
+                        }
+                    }
+                };
+
+                _context.PurchaseOrders.Add(purchaseOrder);
+                await _context.SaveChangesAsync();
+
+                suggestion.Status = ReorderSuggestionStatus.Converted;
+                _context.AuditLogs.Add(new AuditLog
+                {
+                    UserId = userId,
+                    Entity = "ReorderSuggestion",
+                    Action = "ConvertToPurchaseOrder",
+                    OldValue = "Open",
+                    NewValue = $"Converted to draft purchase order {purchaseOrder.PoNumber}",
+                    CreatedAt = DateTime.UtcNow
+                });
+
+                await _context.SaveChangesAsync();
+                await transaction.CommitAsync();
+
+                TempData["Success"] = $"Draft purchase order {purchaseOrder.PoNumber} created. Review and approve it from Purchases.";
+                return RedirectToAction("Details", "Purchase", new { id = purchaseOrder.PurchaseOrderId });
+            }
+            catch (Exception ex) when (ex is DbUpdateException || ex is InvalidOperationException)
+            {
+                await transaction.RollbackAsync();
+                TempData["Error"] = "The purchase order could not be created. " + ex.Message;
+                return RedirectToAction(nameof(Index));
+            }
+        }
+
         // -------------------------------------------------
         // UPDATE STATUS
         // -------------------------------------------------
@@ -316,20 +442,15 @@ namespace SISB.Web.UI.Controllers.Admin
                 return RedirectToAction(nameof(Index));
             }
 
-            if (status != ReorderSuggestionStatus.Dismissed &&
-                status != ReorderSuggestionStatus.Converted)
-            {
-                return BadRequest("Invalid status.");
-            }
+            // Conversion must create a linked PurchaseOrder. This endpoint only dismisses.
+            if (status != ReorderSuggestionStatus.Dismissed)
+                return BadRequest("Use ConvertToPurchaseOrder to create a draft purchase order.");
 
             suggestion.Status = status;
 
             await _context.SaveChangesAsync();
 
-            TempData["Success"] =
-                status == ReorderSuggestionStatus.Converted
-                    ? "Suggestion marked as converted."
-                    : "Suggestion dismissed successfully.";
+            TempData["Success"] = "Suggestion dismissed successfully.";
 
             return RedirectToAction(nameof(Index));
         }

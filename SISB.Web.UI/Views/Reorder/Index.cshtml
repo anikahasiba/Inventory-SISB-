@@ -8,8 +8,7 @@
 
     bool canManage =
         User.IsInRole("Owner") ||
-        User.IsInRole("Manager") ||
-        User.IsInRole("Admin");
+        User.IsInRole("Manager");
 }
 
 <link rel="stylesheet"
@@ -399,23 +398,14 @@
                                                     <i class="bi bi-pencil"></i>
                                                 </a>
 
-                                                <form asp-action="UpdateStatus"
+                                                <form asp-action="ConvertToPurchaseOrder"
                                                       method="post"
-                                                      onsubmit="return confirm('Mark this suggestion as converted?');">
+                                                      onsubmit="return confirm('Create a draft purchase order for this suggestion?');">
                                                     @Html.AntiForgeryToken()
-
-                                                    <input type="hidden"
-                                                           name="id"
-                                                           value="@item.ReorderSuggestionId" />
-
-                                                    <input type="hidden"
-                                                           name="status"
-                                                           value="@ReorderSuggestionStatus.Converted" />
-
-                                                    <button type="submit"
-                                                            class="btn btn-sm btn-outline-success"
-                                                            title="Mark converted">
-                                                        <i class="bi bi-check-lg"></i>
+                                                    <input type="hidden" name="id" value="@item.ReorderSuggestionId" />
+                                                    <button type="submit" class="btn btn-sm btn-outline-success"
+                                                            title="Create draft purchase order">
+                                                        <i class="bi bi-cart-check"></i>
                                                     </button>
                                                 </form>
 

@@ -145,6 +145,13 @@ namespace SISB.DataAccess.Implementation
                     return totalReturned >= item.Quantity;
                 });
 
+                if (fullyReturned && refundTotal < sale.Total)
+                {
+                    var roundingDifference = sale.Total - refundTotal;
+                    trustedLines[^1].RefundAmount += roundingDifference;
+                    refundTotal = sale.Total;
+                }
+
                 sale.Status = fullyReturned
                     ? SaleStatus.Returned
                     : SaleStatus.PartiallyReturned;

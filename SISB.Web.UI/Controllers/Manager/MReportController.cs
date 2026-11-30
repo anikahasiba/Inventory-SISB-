@@ -4,12 +4,10 @@ using Microsoft.AspNetCore.Mvc;
 namespace SISB.Web.UI.Controllers.Manager
 {
     [Authorize(Roles = "Owner,Manager")]
-
     public class MReportController : Controller
     {
-        public IActionResult Index()
-        {
-            return View();
-        }
+        [HttpGet]
+        public IActionResult Index(string reportType = "sales") =>
+            RedirectToAction("Index", "Report", new { reportType });
     }
 }

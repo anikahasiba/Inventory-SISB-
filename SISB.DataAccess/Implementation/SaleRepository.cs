@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using System.Data;
 using SISB.DataAccess.Interface;
 using SISB.Entities;
 
@@ -26,7 +27,7 @@ namespace SISB.DataAccess.Implementation
 
         public async Task AddAsync(Sale sale)
         {
-            await using var transaction = await _dbContext.Database.BeginTransactionAsync();
+            await using var transaction = await _dbContext.Database.BeginTransactionAsync(IsolationLevel.Serializable);
             try
             {
                 if (sale.Items == null || sale.Items.Count == 0)

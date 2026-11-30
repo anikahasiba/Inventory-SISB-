@@ -9,7 +9,7 @@ The repository targets **.NET 10**. Restore and run it with the .NET 10 SDK.
 Set the SQL Server connection string using User Secrets or an environment variable:
 
 ```powershell
-dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Server=.;Database=SmartStockDb;Trusted_Connection=True;TrustServerCertificate=True"
+dotnet user-secrets --project SISB.Web.UI set "ConnectionStrings:DefaultConnection" "Server=.;Database=SmartStockDb;Trusted_Connection=True;TrustServerCertificate=True"
 ```
 
 Apply the EF Core migrations from the solution directory using the DataAccess context and the Web UI startup project:
@@ -23,9 +23,9 @@ dotnet ef database update --project SISB.DataAccess --startup-project SISB.Web.U
 Public self-registration is intentionally disabled. On first startup, the application creates the Owner role and first Owner account only when no active Owner exists. Configure the initial Owner using User Secrets before starting the application:
 
 ```powershell
-dotnet user-secrets set "BootstrapOwner:FullName" "System Owner"
-dotnet user-secrets set "BootstrapOwner:Email" "owner@your-business.example"
-dotnet user-secrets set "BootstrapOwner:Password" "<use-a-unique-strong-password>"
+dotnet user-secrets --project SISB.Web.UI set "BootstrapOwner:FullName" "System Owner"
+dotnet user-secrets --project SISB.Web.UI set "BootstrapOwner:Email" "owner@your-business.example"
+dotnet user-secrets --project SISB.Web.UI set "BootstrapOwner:Password" "<use-a-unique-strong-password>"
 ```
 
 For deployment, use the equivalent environment variables or your host's secret manager:
@@ -51,10 +51,10 @@ Forgot-password email requires SMTP configuration. Add these values to User Secr
 For example:
 
 ```powershell
-dotnet user-secrets set "Smtp:Host" "smtp.your-provider.example"
-dotnet user-secrets set "Smtp:Port" "587"
-dotnet user-secrets set "Smtp:FromAddress" "no-reply@your-business.example"
-dotnet user-secrets set "Smtp:EnableSsl" "true"
+dotnet user-secrets --project SISB.Web.UI set "Smtp:Host" "smtp.your-provider.example"
+dotnet user-secrets --project SISB.Web.UI set "Smtp:Port" "587"
+dotnet user-secrets --project SISB.Web.UI set "Smtp:FromAddress" "no-reply@your-business.example"
+dotnet user-secrets --project SISB.Web.UI set "Smtp:EnableSsl" "true"
 ```
 
 If SMTP is not configured, core inventory functions remain available but password reset email cannot be sent.

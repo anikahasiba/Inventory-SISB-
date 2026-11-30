@@ -76,5 +76,18 @@ namespace SISB.DataAccess.Implementation
             return await _context.Categories
                 .AnyAsync(c => c.ParentCategoryId == id);
         }
+
+        public Task<bool> HasProductsAsync(int id) =>
+            _context.Products.AnyAsync(p => p.CategoryId == id);
+
+        public async Task DeleteAsync(int id)
+        {
+            var category = await _context.Categories
+                .FirstOrDefaultAsync(c => c.CategoryId == id);
+            if (category == null) return;
+
+            _context.Categories.Remove(category);
+            await _context.SaveChangesAsync();
+        }
     }
 }

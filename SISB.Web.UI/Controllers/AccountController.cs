@@ -104,7 +104,7 @@ namespace SISB.Web.UI.Controllers
                 var token = await _userManager.GeneratePasswordResetTokenAsync(user);
                 var callbackUrl = Url.Action(
                     nameof(ResetPassword), "Account",
-                    new { userId = user.Id, token }, Request.Scheme);
+                    new { userId = user.Id, token, email = user.Email }, Request.Scheme);
 
                 try
                 {

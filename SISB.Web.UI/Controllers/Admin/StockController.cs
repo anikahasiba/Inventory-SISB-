@@ -117,6 +117,10 @@ namespace SISB.Web.UI.Controllers.Admin
                 .Where(p => p.IsActive)
                 .ToListAsync();
 
+            ViewBag.Search = search;
+            ViewBag.StockStatus = status;
+            ViewBag.MovementType = movementType;
+
             var model = new StockIndexViewModel
             {
                 Products = products,

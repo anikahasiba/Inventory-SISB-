@@ -9,6 +9,8 @@ using System.Security.Claims;
 namespace SISB.Web.UI.Controllers.Admin
 {
     //[Authorize]
+    [Authorize(Roles = "Owner,Manager,Sales Staff")]
+
     public class StockController : Controller
     {
         private readonly ApplicationDbContext _context;

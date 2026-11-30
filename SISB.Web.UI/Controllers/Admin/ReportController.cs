@@ -45,6 +45,7 @@ namespace SISB.Web.UI.Controllers.Admin
             };
 
             var endDate = to.AddDays(1);
+            var canViewCosts = User.IsInRole("Owner");
 
             switch (reportType.ToLowerInvariant())
             {
@@ -116,9 +117,9 @@ namespace SISB.Web.UI.Controllers.Admin
                                 Name = p.Name,
                                 Category = p.Category.Name,
                                 Quantity = p.StockCount,
-                                UnitPrice = p.SellingPrice,
-                                Cost = p.WAC,
-                                Amount = p.StockCount * p.WAC,
+                                UnitPrice = canViewCosts ? p.SellingPrice : 0m,
+                                Cost = canViewCosts ? p.WAC : 0m,
+                                Amount = canViewCosts ? p.StockCount * p.WAC : 0m,
                                 Status = p.StockCount <= 0
                                     ? "Out of stock"
                                     : p.StockCount <= p.ReorderLevel
@@ -129,7 +130,7 @@ namespace SISB.Web.UI.Controllers.Admin
 
                         model.Rows = products;
                         model.TotalRecords = products.Count;
-                        model.TotalAmount = products.Sum(x => x.Amount);
+                        model.TotalAmount = canViewCosts ? products.Sum(x => x.Amount) : 0m;
                         model.SecondaryAmount = products.Sum(x => x.Quantity);
                         model.ThirdAmount = products.Count(x =>
                             x.Status == "Low stock" ||
@@ -315,30 +316,45 @@ namespace SISB.Web.UI.Controllers.Admin
 
             var csv = new System.Text.StringBuilder();
 
-            csv.AppendLine(
-                "Reference,Name,Category,Date,Status,Quantity,Unit Price,Cost,Amount,Balance"
-            );
-
-            foreach (var row in model.Rows)
+            if (model.ReportType == "stock" && !User.IsInRole("Owner"))
             {
-                var values = new[]
+                csv.AppendLine("SKU,Product,Category,Quantity,Status");
+                foreach (var row in model.Rows)
                 {
-                    row.Reference,
-                    row.Name,
-                    row.Category,
-                    row.Date == default
-                        ? ""
-                        : row.Date.ToString("yyyy-MM-dd HH:mm"),
-                    row.Status,
-                    row.Quantity.ToString("0.###"),
-                    row.UnitPrice.ToString("0.00"),
-                    row.Cost.ToString("0.00"),
-                    row.Amount.ToString("0.00"),
-                    row.Balance.ToString("0.00")
-                };
+                    var values = new[]
+                    {
+                        row.Reference,
+                        row.Name,
+                        row.Category,
+                        row.Quantity.ToString("0.###"),
+                        row.Status
+                    };
+                    csv.AppendLine(string.Join(",", values.Select(EscapeCsv)));
+                }
+            }
+            else
+            {
+                csv.AppendLine(
+                    "Reference,Name,Category,Date,Status,Quantity,Unit Price,Cost,Amount,Balance"
+                );
 
-                csv.AppendLine(string.Join(",",
-                    values.Select(EscapeCsv)));
+                foreach (var row in model.Rows)
+                {
+                    var values = new[]
+                    {
+                        row.Reference,
+                        row.Name,
+                        row.Category,
+                        row.Date == default ? "" : row.Date.ToString("yyyy-MM-dd HH:mm"),
+                        row.Status,
+                        row.Quantity.ToString("0.###"),
+                        row.UnitPrice.ToString("0.00"),
+                        row.Cost.ToString("0.00"),
+                        row.Amount.ToString("0.00"),
+                        row.Balance.ToString("0.00")
+                    };
+                    csv.AppendLine(string.Join(",", values.Select(EscapeCsv)));
+                }
             }
 
             var bytes = System.Text.Encoding.UTF8.GetPreamble()

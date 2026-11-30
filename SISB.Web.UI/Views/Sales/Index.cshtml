@@ -256,29 +256,13 @@
                                             View
                                         </a>
 
-                                        @if (sale.Status == SaleStatus.Draft)
+                                        @if ((User.IsInRole("Owner") || User.IsInRole("Manager")) &&
+                                             (sale.Status == SaleStatus.Confirmed || sale.Status == SaleStatus.PartiallyReturned))
                                         {
-                                            <a asp-controller="Sales"
-                                               asp-action="Edit"
-                                               asp-route-id="@sale.SaleId"
-                                               class="sa-link">
-                                                Edit
-                                            </a>
-
-                                            <form asp-controller="Sales"
-                                                  asp-action="Delete"
-                                                  asp-route-id="@sale.SaleId"
-                                                  method="post"
-                                                  class="d-inline"
-                                                  onsubmit="return confirm('Delete this draft sale?');">
-
-                                                @Html.AntiForgeryToken()
-
-                                                <button type="submit"
-                                                        class="sa-link sa-danger">
-                                                    Delete
-                                                </button>
-                                            </form>
+                                            <a asp-controller="SalesReturn"
+                                               asp-action="Create"
+                                               asp-route-saleId="@sale.SaleId"
+                                               class="sa-link">Return</a>
                                         }
 
                                     </div>

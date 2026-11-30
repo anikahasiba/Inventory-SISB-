@@ -6,6 +6,13 @@ using SISB.Facade;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllersWithViews();
+builder.Services.AddAuthorization(options =>
+{
+    // Every endpoint requires an authenticated user unless explicitly marked AllowAnonymous.
+    options.FallbackPolicy = new Microsoft.AspNetCore.Authorization.AuthorizationPolicyBuilder()
+        .RequireAuthenticatedUser()
+        .Build();
+});
 builder.Services.AddSmartStockFacade(builder.Configuration);
 
 builder.Services

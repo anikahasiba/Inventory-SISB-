@@ -1,9 +1,8 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using SISB.DataAccess;
 using SISB.Entities;
+using SISB.Facade.Interface;
 using System.ComponentModel.DataAnnotations;
 
 namespace SISB.Web.UI.Controllers.Admin
@@ -12,25 +11,26 @@ namespace SISB.Web.UI.Controllers.Admin
     public class UserController : Controller
     {
         private static readonly string[] AllowedRoles = { "Owner", "Manager", "Sales Staff" };
-
+        private readonly IUserManagementFacade _users;
         private readonly UserManager<ApplicationUser> _userManager;
-        private readonly ApplicationDbContext _db;
 
-        public UserController(UserManager<ApplicationUser> userManager, ApplicationDbContext db)
+        public UserController(
+            IUserManagementFacade users,
+            UserManager<ApplicationUser> userManager)
         {
+            _users = users;
             _userManager = userManager;
-            _db = db;
         }
 
         [HttpGet]
         public async Task<IActionResult> Index(string? search, string? role, string? status)
         {
-            var users = await _db.Users.AsNoTracking().OrderBy(u => u.FullName).ToListAsync();
+            var users = await _users.GetAllAsync();
             var rows = new List<UserRowViewModel>();
 
             foreach (var user in users)
             {
-                var roles = await _userManager.GetRolesAsync(user);
+                var roles = await _users.GetRolesAsync(user);
                 rows.Add(new UserRowViewModel
                 {
                     Id = user.Id,
@@ -38,8 +38,8 @@ namespace SISB.Web.UI.Controllers.Admin
                     Email = user.Email ?? "",
                     Role = roles.FirstOrDefault() ?? "Unassigned",
                     IsActive = user.IsActive,
-                    IsLockedOut = await _userManager.IsLockedOutAsync(user),
-                    LockoutEnd = user.LockoutEnd,
+                    IsLockedOut = await _users.IsLockedOutAsync(user),
+                    LockoutEnd = await _users.GetLockoutEndDateAsync(user),
                     IsCurrentUser = user.Id == _userManager.GetUserId(User)
                 });
             }
@@ -51,10 +51,8 @@ namespace SISB.Web.UI.Controllers.Admin
                     x.FullName.Contains(term, StringComparison.OrdinalIgnoreCase) ||
                     x.Email.Contains(term, StringComparison.OrdinalIgnoreCase)).ToList();
             }
-
             if (!string.IsNullOrWhiteSpace(role))
                 rows = rows.Where(x => x.Role == role).ToList();
-
             if (status == "Active") rows = rows.Where(x => x.IsActive && !x.IsLockedOut).ToList();
             if (status == "Inactive") rows = rows.Where(x => !x.IsActive).ToList();
             if (status == "Locked") rows = rows.Where(x => x.IsLockedOut).ToList();
@@ -79,7 +77,11 @@ namespace SISB.Web.UI.Controllers.Admin
         public async Task<IActionResult> Create(UserCreateViewModel model)
         {
             if (!ModelState.IsValid || !AllowedRoles.Contains(model.Role))
+            {
+                if (!AllowedRoles.Contains(model.Role))
+                    ModelState.AddModelError(nameof(model.Role), "Select a valid role.");
                 return View(model);
+            }
 
             var user = new ApplicationUser
             {
@@ -90,20 +92,10 @@ namespace SISB.Web.UI.Controllers.Admin
                 EmailConfirmed = true
             };
 
-            var result = await _userManager.CreateAsync(user, model.Password);
+            var result = await _users.CreateAsync(user, model.Password, model.Role);
             if (!result.Succeeded)
             {
-                foreach (var error in result.Errors)
-                    ModelState.AddModelError("", error.Description);
-                return View(model);
-            }
-
-            var roleResult = await _userManager.AddToRoleAsync(user, model.Role);
-            if (!roleResult.Succeeded)
-            {
-                await _userManager.DeleteAsync(user);
-                foreach (var error in roleResult.Errors)
-                    ModelState.AddModelError("", error.Description);
+                AddErrors(result);
                 return View(model);
             }
 
@@ -114,10 +106,10 @@ namespace SISB.Web.UI.Controllers.Admin
         [HttpGet]
         public async Task<IActionResult> Edit(string id)
         {
-            var user = await _userManager.FindByIdAsync(id);
+            var user = await _users.GetByIdAsync(id);
             if (user == null) return NotFound();
 
-            var roles = await _userManager.GetRolesAsync(user);
+            var roles = await _users.GetRolesAsync(user);
             return View(new UserEditViewModel
             {
                 Id = user.Id,
@@ -133,55 +125,19 @@ namespace SISB.Web.UI.Controllers.Admin
         public async Task<IActionResult> Edit(UserEditViewModel model)
         {
             if (!ModelState.IsValid || !AllowedRoles.Contains(model.Role))
-                return View(model);
-
-            var user = await _userManager.FindByIdAsync(model.Id);
-            if (user == null) return NotFound();
-
-            if (user.Id == _userManager.GetUserId(User) && !model.IsActive)
             {
-                ModelState.AddModelError("", "You cannot deactivate your own account.");
+                if (!AllowedRoles.Contains(model.Role))
+                    ModelState.AddModelError(nameof(model.Role), "Select a valid role.");
                 return View(model);
             }
 
-            var emailOwner = await _userManager.FindByEmailAsync(model.Email.Trim());
-            if (emailOwner != null && emailOwner.Id != user.Id)
+            var result = await _users.UpdateAsync(
+                model.Id, model.FullName, model.Email, model.Role,
+                model.IsActive, _userManager.GetUserId(User));
+
+            if (!result.Succeeded)
             {
-                ModelState.AddModelError(nameof(model.Email), "Email is already in use.");
-                return View(model);
-            }
-
-            var currentRoles = await _userManager.GetRolesAsync(user);
-            var wasOwner = currentRoles.Contains("Owner");
-            var willRemoveOwner = wasOwner && model.Role != "Owner";
-
-            if (willRemoveOwner && !await HasAnotherActiveOwnerAsync(user.Id))
-            {
-                ModelState.AddModelError("", "At least one other active Owner must remain.");
-                return View(model);
-            }
-
-            user.FullName = model.FullName.Trim();
-            user.Email = model.Email.Trim();
-            user.UserName = model.Email.Trim();
-            user.IsActive = model.IsActive;
-
-            var update = await _userManager.UpdateAsync(user);
-            if (!update.Succeeded)
-            {
-                foreach (var error in update.Errors)
-                    ModelState.AddModelError("", error.Description);
-                return View(model);
-            }
-
-            if (currentRoles.Any())
-                await _userManager.RemoveFromRolesAsync(user, currentRoles);
-
-            var assign = await _userManager.AddToRoleAsync(user, model.Role);
-            if (!assign.Succeeded)
-            {
-                foreach (var error in assign.Errors)
-                    ModelState.AddModelError("", error.Description);
+                AddErrors(result);
                 return View(model);
             }
 
@@ -193,18 +149,9 @@ namespace SISB.Web.UI.Controllers.Admin
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> SetActive(string id, bool active)
         {
-            var user = await _userManager.FindByIdAsync(id);
-            if (user == null) return NotFound();
+            var result = await _users.SetActiveAsync(
+                id, active, _userManager.GetUserId(User));
 
-            if (id == _userManager.GetUserId(User) && !active)
-                return BadRequest("You cannot deactivate your own account.");
-
-            if (!active && await _userManager.IsInRoleAsync(user, "Owner") &&
-                !await HasAnotherActiveOwnerAsync(user.Id))
-                return BadRequest("At least one active Owner must remain.");
-
-            user.IsActive = active;
-            var result = await _userManager.UpdateAsync(user);
             if (!result.Succeeded)
                 return BadRequest(string.Join("; ", result.Errors.Select(e => e.Description)));
 
@@ -216,30 +163,18 @@ namespace SISB.Web.UI.Controllers.Admin
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Unlock(string id)
         {
-            var user = await _userManager.FindByIdAsync(id);
-            if (user == null) return NotFound();
-
-            await _userManager.SetLockoutEndDateAsync(user, null);
-            await _userManager.ResetAccessFailedCountAsync(user);
+            var result = await _users.UnlockAsync(id);
+            if (!result.Succeeded)
+                return BadRequest(string.Join("; ", result.Errors.Select(e => e.Description)));
 
             TempData["Success"] = "Account unlocked.";
             return RedirectToAction(nameof(Index));
         }
 
-        private async Task<bool> HasAnotherActiveOwnerAsync(string exceptUserId)
+        private void AddErrors(IdentityResult result)
         {
-            var ownerRoleId = await _db.Roles
-                .Where(r => r.NormalizedName == "OWNER")
-                .Select(r => r.Id)
-                .SingleOrDefaultAsync();
-
-            if (ownerRoleId == null) return false;
-
-            return await _db.UserRoles
-                .Where(ur => ur.RoleId == ownerRoleId && ur.UserId != exceptUserId)
-                .Join(_db.Users.Where(u => u.IsActive),
-                    ur => ur.UserId, u => u.Id, (ur, u) => u.Id)
-                .AnyAsync();
+            foreach (var error in result.Errors)
+                ModelState.AddModelError("", error.Description);
         }
     }
 

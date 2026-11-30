@@ -488,86 +488,61 @@
             </form>
 
             <!-- Summary Cards -->
+            @{
+                var primaryLabel = Model.ReportType switch
+                {
+                    "sales" => "Total Sales",
+                    "stock" => canViewCosts ? "Total Stock Value" : "Active Products",
+                    "ledger" => "Total Movements",
+                    "purchase" => "Total Purchases",
+                    "payables" => "Total Payable",
+                    "dues" => "Total Customer Dues",
+                    _ => "Total Amount"
+                };
+                var secondaryLabel = Model.ReportType switch
+                {
+                    "sales" => "Outstanding Balance",
+                    "stock" => "Units on Hand",
+                    "ledger" => "Net Quantity",
+                    "purchase" => "Orders",
+                    "payables" => "Suppliers",
+                    _ => "Customers"
+                };
+                var tertiaryLabel = Model.ReportType switch
+                {
+                    "sales" => "Average Sale",
+                    "stock" => "Products Requiring Reorder",
+                    "ledger" => "Stock Movement Records",
+                    "purchase" => "Outstanding Amount",
+                    "payables" => "Active Suppliers",
+                    _ => "Active Customers"
+                };
+                var primaryValue = Model.ReportType == "ledger" ||
+                    (Model.ReportType == "stock" && !canViewCosts)
+                    ? Model.TotalRecords.ToString("N0")
+                    : Money(Model.TotalAmount);
+                var secondaryValue = Model.ReportType == "sales" ||
+                    Model.ReportType == "purchase" ||
+                    Model.ReportType == "payables" ||
+                    Model.ReportType == "dues"
+                    ? Money(Model.SecondaryAmount)
+                    : Model.SecondaryAmount.ToString("N0");
+                var tertiaryValue = Model.ReportType == "sales" || Model.ReportType == "purchase"
+                    ? Money(Model.ThirdAmount)
+                    : Model.ThirdAmount.ToString("N0");
+            }
             <div class="report-kpis">
                 <div class="report-kpi">
-                    <span>
-                        @if (Model.ReportType == "stock" && !canViewCosts)
-                        {
-                            @:Active Products
-                        }
-                        else
-                        {
-                            @switch (Model.ReportType)
-                            {
-                                case "sales": @:Total Sales; break;
-                                case "stock": @:Total Stock Value; break;
-                                case "ledger": @:Total Movements; break;
-                                case "purchase": @:Total Purchases; break;
-                                case "payables": @:Total Payable; break;
-                                case "dues": @:Total Customer Dues; break;
-                                default: @:Total Amount; break;
-                            }
-                        }
-                    </span>
-                    <strong>
-                        @if (Model.ReportType == "ledger")
-                        {
-                            @Model.TotalRecords
-                        }
-                        else if (Model.ReportType == "stock" && !canViewCosts)
-                        {
-                            @Model.TotalRecords
-                        }
-                        else
-                        {
-                            @Money(Model.TotalAmount)
-                        }
-                    </strong>
+                    <span>@primaryLabel</span>
+                    <strong>@primaryValue</strong>
                 </div>
-
                 <div class="report-kpi">
-                    <span>
-                        @if (Model.ReportType == "sales") { @:Outstanding Balance }
-                        else if (Model.ReportType == "stock") { @:Units on Hand }
-                        else if (Model.ReportType == "ledger") { @:Net Quantity }
-                        else if (Model.ReportType == "purchase") { @:Orders }
-                        else if (Model.ReportType == "payables") { @:Suppliers }
-                        else { @:Customers }
-                    </span>
-                    <strong>
-                        @if (Model.ReportType == "sales" ||
-                             Model.ReportType == "purchase" ||
-                             Model.ReportType == "payables" ||
-                             Model.ReportType == "dues")
-                        {
-                            @Money(Model.SecondaryAmount)
-                        }
-                        else
-                        {
-                            @Model.SecondaryAmount.ToString("N0")
-                        }
-                    </strong>
+                    <span>@secondaryLabel</span>
+                    <strong>@secondaryValue</strong>
                 </div>
-
                 <div class="report-kpi">
-                    <span>
-                        @if (Model.ReportType == "sales") { @:Average Sale }
-                        else if (Model.ReportType == "stock") { @:Products Requiring Reorder }
-                        else if (Model.ReportType == "ledger") { @:Stock Movement Records }
-                        else if (Model.ReportType == "purchase") { @:Outstanding Amount }
-                        else if (Model.ReportType == "payables") { @:Active Suppliers }
-                        else { @:Active Customers }
-                    </span>
-                    <strong>
-                        @if (Model.ReportType == "sales" || Model.ReportType == "purchase")
-                        {
-                            @Money(Model.ThirdAmount)
-                        }
-                        else
-                        {
-                            @Model.ThirdAmount.ToString("N0")
-                        }
-                    </strong>
+                    <span>@tertiaryLabel</span>
+                    <strong>@tertiaryValue</strong>
                 </div>
             </div>
 

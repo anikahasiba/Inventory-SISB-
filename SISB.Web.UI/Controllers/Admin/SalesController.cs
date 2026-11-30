@@ -113,6 +113,22 @@ namespace SISB.Web.UI.Controllers.Admin
                         continue;
                     }
 
+                    var canOverridePrice = User.IsInRole("Owner") || User.IsInRole("Manager");
+                    if (!canOverridePrice &&
+                        decimal.Round(line.UnitPrice, 2) != decimal.Round(product.SellingPrice, 2))
+                    {
+                        ModelState.AddModelError("",
+                            $"Sales Staff cannot override the selling price for {product.Name}.");
+                        continue;
+                    }
+
+                    if (!canOverridePrice && line.UnitPrice < product.WAC)
+                    {
+                        ModelState.AddModelError("",
+                            $"Selling below weighted average cost for {product.Name} requires Manager approval.");
+                        continue;
+                    }
+
                     subtotal += line.Quantity * line.UnitPrice;
 
                     saleItems.Add(new SaleItem
@@ -131,12 +147,38 @@ namespace SISB.Web.UI.Controllers.Admin
                     nameof(model.Discount),
                     "Discount cannot exceed the subtotal.");
 
+            var canApproveDiscount = User.IsInRole("Owner") || User.IsInRole("Manager");
+            if (!canApproveDiscount && subtotal > 0 && model.Discount > subtotal * 0.10m)
+                ModelState.AddModelError(
+                    nameof(model.Discount),
+                    "Discounts above 10% require Manager approval.");
+
             var total = subtotal - model.Discount;
 
             if (model.PaidAmount < 0 || model.PaidAmount > total)
                 ModelState.AddModelError(
                     nameof(model.PaidAmount),
                     "Paid amount must be between zero and the total.");
+
+            Customer? selectedCustomer = null;
+            if (model.CustomerId.HasValue)
+            {
+                selectedCustomer = await _customerFacade.GetCustomerByIdAsync(model.CustomerId.Value);
+                if (selectedCustomer == null || !selectedCustomer.IsActive)
+                    ModelState.AddModelError(nameof(model.CustomerId), "Select an active customer.");
+            }
+
+            if (model.PaymentMethod == PaymentMethod.Credit)
+            {
+                if (selectedCustomer == null)
+                    ModelState.AddModelError(nameof(model.CustomerId), "A customer is required for credit sales.");
+                else if (selectedCustomer.DueBalance + (total - model.PaidAmount) > selectedCustomer.CreditLimit)
+                    ModelState.AddModelError(nameof(model.PaidAmount), "This sale would exceed the customer's credit limit.");
+            }
+            else if (model.PaidAmount != total)
+            {
+                ModelState.AddModelError(nameof(model.PaidAmount), "Cash, card and mobile banking sales must be paid in full. Use Credit for an outstanding balance.");
+            }
 
             if (!ModelState.IsValid)
             {
@@ -181,6 +223,10 @@ namespace SISB.Web.UI.Controllers.Admin
 
             if (sale == null)
                 return NotFound();
+
+            if (User.IsInRole("Sales Staff") &&
+                sale.CreatedBy != User.FindFirstValue(ClaimTypes.NameIdentifier))
+                return Forbid();
 
             return View(sale);
         }

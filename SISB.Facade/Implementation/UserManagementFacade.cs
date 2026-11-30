@@ -31,6 +31,9 @@ namespace SISB.Facade.Implementation
             if (!create.Succeeded) return create;
 
             var assign = await _users.ReplaceRoleAsync(user, role);
+            if (!assign.Succeeded)
+                await _users.DeleteAsync(user);
+
             return assign;
         }
 

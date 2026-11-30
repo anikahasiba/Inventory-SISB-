@@ -247,10 +247,9 @@
 
                             <label for="Password">Password</label>
 
-                            <a href="#"
-                               class="forgot-link">
-                                Forgot password?
-                            </a>
+                            <a asp-controller="Account"
+                               asp-action="ForgotPassword"
+                               class="forgot-link">Forgot password?</a>
 
                         </div>
 
@@ -307,19 +306,6 @@
                         <i class="bi bi-arrow-right"></i>
 
                     </button>
-
-
-                    <!-- REGISTER LINK -->
-                    <div class="register-section">
-
-                        <span>Don't have an account?</span>
-
-                        <a asp-controller="Account"
-                           asp-action="Register">
-                            Create an account
-                        </a>
-
-                    </div>
 
 
                     <!-- DIVIDER -->

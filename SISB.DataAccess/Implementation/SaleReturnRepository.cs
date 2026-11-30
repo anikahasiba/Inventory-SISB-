@@ -44,7 +44,7 @@ namespace SISB.DataAccess.Implementation
                     throw new InvalidOperationException("The user processing the return could not be identified.");
 
                 var sale = await _dbContext.Sales
-                    .Include(s => s.Items)
+                    .Include(s => s.Items).ThenInclude(i => i.Product)
                     .Include(s => s.Customer)
                     .FirstOrDefaultAsync(s => s.SaleId == saleReturn.SaleId);
 
@@ -120,6 +120,21 @@ namespace SISB.DataAccess.Implementation
                     });
                 }
 
+                var fullyReturned = sale.Items.All(item =>
+                {
+                    var totalReturned = previouslyReturned.GetValueOrDefault(item.SaleItemId) +
+                        returnedThisRequest.GetValueOrDefault(item.SaleItemId);
+                    return totalReturned >= item.Quantity;
+                });
+
+                // Reconcile any per-line rounding remainder when the entire invoice is returned.
+                if (fullyReturned && refundTotal < sale.Total)
+                {
+                    var roundingDifference = sale.Total - refundTotal;
+                    trustedLines[^1].RefundAmount += roundingDifference;
+                    refundTotal = sale.Total;
+                }
+
                 if (refundTotal > sale.Total)
                     throw new InvalidOperationException("The calculated refund exceeds the remaining invoice value.");
 
@@ -136,20 +151,6 @@ namespace SISB.DataAccess.Implementation
                     var dueReduction = Math.Max(0m, originalDue - newDue);
                     if (dueReduction > 0m)
                         sale.Customer.DueBalance = Math.Max(0m, sale.Customer.DueBalance - dueReduction);
-                }
-
-                var fullyReturned = sale.Items.All(item =>
-                {
-                    var totalReturned = previouslyReturned.GetValueOrDefault(item.SaleItemId) +
-                        returnedThisRequest.GetValueOrDefault(item.SaleItemId);
-                    return totalReturned >= item.Quantity;
-                });
-
-                if (fullyReturned && refundTotal < sale.Total)
-                {
-                    var roundingDifference = sale.Total - refundTotal;
-                    trustedLines[^1].RefundAmount += roundingDifference;
-                    refundTotal = sale.Total;
                 }
 
                 sale.Status = fullyReturned

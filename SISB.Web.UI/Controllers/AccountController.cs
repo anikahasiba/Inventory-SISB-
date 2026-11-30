@@ -7,7 +7,6 @@ using SISB.Web.UI.ViewModels.Account;
 
 namespace SISB.Web.UI.Controllers
 {
-    [AllowAnonymous]
     public class AccountController : Controller
     {
         private readonly SignInManager<ApplicationUser> _signInManager;
@@ -25,6 +24,7 @@ namespace SISB.Web.UI.Controllers
         }
 
         [HttpGet]
+        [AllowAnonymous]
         public IActionResult Login(string? returnUrl = null)
         {
             ViewBag.ReturnUrl = returnUrl;
@@ -33,6 +33,7 @@ namespace SISB.Web.UI.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
+        [AllowAnonymous]
         public async Task<IActionResult> Login(
             [FromForm(Name = "UserName")] string? userName,
             [FromForm(Name = "Password")] string? password,
@@ -81,17 +82,21 @@ namespace SISB.Web.UI.Controllers
 
         // Public self-registration is disabled. The Owner provisions team accounts.
         [HttpGet]
+        [AllowAnonymous]
         public IActionResult Register() => NotFound();
 
         [HttpPost]
         [ValidateAntiForgeryToken]
+        [AllowAnonymous]
         public IActionResult Register(RegisterViewModel model) => NotFound();
 
         [HttpGet]
+        [AllowAnonymous]
         public IActionResult ForgotPassword() => View(new ForgotPasswordViewModel());
 
         [HttpPost]
         [ValidateAntiForgeryToken]
+        [AllowAnonymous]
         public async Task<IActionResult> ForgotPassword(ForgotPasswordViewModel model)
         {
             if (!ModelState.IsValid)
@@ -131,9 +136,11 @@ namespace SISB.Web.UI.Controllers
         }
 
         [HttpGet]
+        [AllowAnonymous]
         public IActionResult ForgotPasswordConfirmation() => View();
 
         [HttpGet]
+        [AllowAnonymous]
         public IActionResult ResetPassword(string? userId, string? token, string? email)
         {
             if (string.IsNullOrWhiteSpace(userId) || string.IsNullOrWhiteSpace(token))
@@ -149,6 +156,7 @@ namespace SISB.Web.UI.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
+        [AllowAnonymous]
         public async Task<IActionResult> ResetPassword(ResetPasswordViewModel model)
         {
             if (!ModelState.IsValid)
@@ -172,6 +180,7 @@ namespace SISB.Web.UI.Controllers
         }
 
         [HttpGet]
+        [AllowAnonymous]
         public IActionResult ResetPasswordConfirmation() => View();
 
         [Authorize]
@@ -215,6 +224,7 @@ namespace SISB.Web.UI.Controllers
         }
 
         [HttpGet]
+        [AllowAnonymous]
         public IActionResult AccessDenied() => View();
     }
 }

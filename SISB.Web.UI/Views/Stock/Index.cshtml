@@ -62,15 +62,15 @@
         <div class="row g-2 align-items-end">
             <div class="col-md-5">
                 <label class="form-label">Search products</label>
-                <input class="form-control" type="search" name="search" value="@Context.Request.Query["search"]" placeholder="Name, SKU or barcode" />
+                <input class="form-control" type="search" name="search" value="@ViewBag.Search" placeholder="Name, SKU or barcode" />
             </div>
             <div class="col-md-3">
                 <label class="form-label">Stock status</label>
                 <select class="form-select" name="status">
                     <option value="">All statuses</option>
-                    <option value="Low" selected="@(Context.Request.Query["status"] == "Low")">Low stock</option>
-                    <option value="Out" selected="@(Context.Request.Query["status"] == "Out")">Out of stock</option>
-                    <option value="Healthy" selected="@(Context.Request.Query["status"] == "Healthy")">Healthy</option>
+                    <option value="Low" selected="@(ViewBag.StockStatus == "Low")">Low stock</option>
+                    <option value="Out" selected="@(ViewBag.StockStatus == "Out")">Out of stock</option>
+                    <option value="Healthy" selected="@(ViewBag.StockStatus == "Healthy")">Healthy</option>
                 </select>
             </div>
             <div class="col-md-3">
@@ -79,7 +79,7 @@
                     <option value="">All movement types</option>
                     @foreach (var type in Enum.GetValues<StockMovementType>())
                     {
-                        <option value="@type" selected="@(Context.Request.Query["movementType"] == type.ToString())">@type</option>
+                        <option value="@type" selected="@(ViewBag.MovementType == type.ToString())">@type</option>
                     }
                 </select>
             </div>
@@ -111,7 +111,7 @@
                         @if (canViewCost)
                         {
                             <td class="text-end">৳@product.WAC.ToString("N2")</td>
-                            <td class="text-end">৳@(product.StockCount * product.WAC).ToString("N2")</td>
+                            <td class="text-end">৳@((product.StockCount * product.WAC).ToString("N2"))</td>
                         }
                         <td>
                             @if (status == "Out of stock") { <span class="badge text-bg-danger">Out</span> }

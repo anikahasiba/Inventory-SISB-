@@ -108,8 +108,8 @@ namespace SISB.Facade.Implementation
             if (existingCustomer == null)
                 return false;
 
-            await _customerRepository.DeleteAsync(id);
-
+            existingCustomer.IsActive = false;
+            await _customerRepository.UpdateAsync(existingCustomer);
             return true;
         }
     }

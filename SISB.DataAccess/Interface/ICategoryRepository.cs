@@ -15,5 +15,7 @@ namespace SISB.DataAccess.Interface
         Task UpdateAsync(Category category);
 
         Task<bool> HasSubCategoriesAsync(int id);
+        Task<bool> HasProductsAsync(int id);
+        Task DeleteAsync(int id);
     }
 }

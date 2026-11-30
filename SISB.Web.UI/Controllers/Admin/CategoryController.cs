@@ -123,6 +123,21 @@ namespace SISB.Web.UI.Controllers.Admin
             return RedirectToAction(nameof(Index));
         }
 
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Delete(int id)
+        {
+            var deleted = await _categoryFacade.DeleteAsync(id);
+            if (!deleted)
+            {
+                TempData["Error"] = "Category cannot be deleted while products or subcategories reference it.";
+                return RedirectToAction(nameof(Index));
+            }
+
+            TempData["Success"] = "Category deleted successfully.";
+            return RedirectToAction(nameof(Index));
+        }
+
         // LOAD MAIN CATEGORIES FOR DROPDOWN
         private async Task LoadParentCategories(int? excludeId = null)
         {

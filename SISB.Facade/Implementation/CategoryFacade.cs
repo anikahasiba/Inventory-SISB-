@@ -103,5 +103,21 @@ namespace SISB.Facade.Implementation
 
             return true;
         }
+
+        // A category may only be deleted when no product or child category references it.
+        public async Task<bool> DeleteAsync(int id)
+        {
+            if (id <= 0) return false;
+
+            var existing = await _categoryRepository.GetByIdAsync(id);
+            if (existing == null) return false;
+
+            if (await _categoryRepository.HasProductsAsync(id) ||
+                await _categoryRepository.HasSubCategoriesAsync(id))
+                return false;
+
+            await _categoryRepository.DeleteAsync(id);
+            return true;
+        }
     }
 }

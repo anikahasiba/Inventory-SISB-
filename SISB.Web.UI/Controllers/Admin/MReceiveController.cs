@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 ﻿using Microsoft.AspNetCore.Mvc;
 using SISB.Entities;
 using SISB.Facade.Interface;
@@ -6,6 +7,8 @@ using System.Security.Claims;
 
 namespace SISB.Web.UI.Controllers.Admin
 {
+    [Authorize(Roles = "Owner,Manager")]
+
     public class MReceiveController : Controller
     {
         private readonly IGoodsReceiptFacade _goodsReceiptFacade;

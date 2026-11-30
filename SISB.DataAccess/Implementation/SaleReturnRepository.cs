@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using System.Data;
 using SISB.DataAccess.Interface;
 using SISB.Entities;
 
@@ -37,7 +38,7 @@ namespace SISB.DataAccess.Implementation
         {
             ArgumentNullException.ThrowIfNull(saleReturn);
 
-            await using var transaction = await _dbContext.Database.BeginTransactionAsync();
+            await using var transaction = await _dbContext.Database.BeginTransactionAsync(IsolationLevel.Serializable);
             try
             {
                 if (string.IsNullOrWhiteSpace(saleReturn.ProcessedBy))

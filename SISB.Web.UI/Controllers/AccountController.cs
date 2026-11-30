@@ -57,6 +57,16 @@ namespace SISB.Web.UI.Controllers
                 return View();
             }
 
+            var isOwner = await _userManager.IsInRoleAsync(user, "Owner");
+            var isManager = await _userManager.IsInRoleAsync(user, "Manager");
+            var isSalesStaff = await _userManager.IsInRoleAsync(user, "Sales Staff");
+
+            if (!isOwner && !isManager && !isSalesStaff)
+            {
+                ModelState.AddModelError("", "This account has no SmartStock role assigned. Contact the Owner.");
+                return View();
+            }
+
             var result = await _signInManager.PasswordSignInAsync(
                 user, password, rememberMe, lockoutOnFailure: true);
 
@@ -65,9 +75,9 @@ namespace SISB.Web.UI.Controllers
                 if (Url.IsLocalUrl(returnUrl))
                     return Redirect(returnUrl!);
 
-                if (await _userManager.IsInRoleAsync(user, "Owner"))
+                if (isOwner)
                     return RedirectToAction("Index", "Dashboard");
-                if (await _userManager.IsInRoleAsync(user, "Manager"))
+                if (isManager)
                     return RedirectToAction("Index", "MDashboard");
 
                 return RedirectToAction("Index", "Mysales");

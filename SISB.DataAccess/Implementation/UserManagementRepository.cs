@@ -51,7 +51,14 @@ namespace SISB.DataAccess.Implementation
                 if (!remove.Succeeded) return remove;
             }
 
-            return await _userManager.AddToRoleAsync(user, role);
+            var add = await _userManager.AddToRoleAsync(user, role);
+            if (!add.Succeeded && existingRoles.Count > 0)
+            {
+                // Restore the previous role if the replacement fails; never leave an account unassigned.
+                await _userManager.AddToRolesAsync(user, existingRoles);
+            }
+
+            return add;
         }
 
         public Task<IdentityResult> SetLockoutEndDateAsync(

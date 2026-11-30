@@ -644,7 +644,7 @@ namespace SISB.Web.UI.Controllers.Admin
                 return Forbid();
 
             await using var transaction =
-                await _context.Database.BeginTransactionAsync();
+                await _context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
 
             var count = await _context.StockCounts
                 .Include(c => c.Items)

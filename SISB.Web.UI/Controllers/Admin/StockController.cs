@@ -522,6 +522,9 @@ namespace SISB.Web.UI.Controllers.Admin
             if (count == null)
                 return NotFound();
 
+            if (count.StartedBy != CurrentUserId && !CanApprove)
+                return Forbid();
+
             if (count.Status != StockCountStatus.Draft)
                 return BadRequest("Only draft counts can be edited.");
 

@@ -1,0 +1,29 @@
+using System.ComponentModel.DataAnnotations;
+
+namespace SISB.Web.UI.ViewModels
+{
+    public sealed class SaleReturnCreateViewModel
+    {
+        public int SaleId { get; set; }
+        public string InvoiceNo { get; set; } = "";
+
+        [Required, StringLength(500)]
+        public string Reason { get; set; } = "";
+
+        public List<SaleReturnLineViewModel> Items { get; set; } = new();
+    }
+
+    public sealed class SaleReturnLineViewModel
+    {
+        public int SaleItemId { get; set; }
+        public string ProductName { get; set; } = "";
+        public string SKU { get; set; } = "";
+        public string Unit { get; set; } = "";
+        public decimal SoldQuantity { get; set; }
+        public decimal PreviouslyReturnedQuantity { get; set; }
+        public decimal RemainingQuantity { get; set; }
+
+        [Range(0, 1000000)]
+        public decimal Quantity { get; set; }
+    }
+}

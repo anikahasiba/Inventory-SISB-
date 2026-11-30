@@ -298,12 +298,20 @@
 
                                 <!-- ACTION -->
                                 <td class="sp-right">
-                                    <a asp-controller="Supplier"
-                                       asp-action="Edit"
-                                       asp-route-id="@supplier.SupplierId"
-                                       class="sp-edit-btn">
-                                        Edit
-                                    </a>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <a asp-controller="Supplier"
+                                           asp-action="Edit"
+                                           asp-route-id="@supplier.SupplierId"
+                                           class="sp-edit-btn">Edit</a>
+                                        <form asp-controller="Supplier" asp-action="SetActive" method="post">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="id" value="@supplier.SupplierId" />
+                                            <input type="hidden" name="isActive" value="@(!supplier.IsActive)" />
+                                            <button type="submit" class="sp-edit-btn">
+                                                @(supplier.IsActive ? "Deactivate" : "Reactivate")
+                                            </button>
+                                        </form>
+                                    </div>
                                 </td>
 
                             </tr>

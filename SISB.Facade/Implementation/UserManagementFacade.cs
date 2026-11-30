@@ -58,8 +58,11 @@ namespace SISB.Facade.Implementation
                 return Failed("Email is already in use.");
 
             var currentRoles = await _users.GetRolesAsync(user);
-            if (currentRoles.Contains("Owner") &&
-                !role.Equals("Owner", StringComparison.OrdinalIgnoreCase) &&
+            var currentlyOwner = currentRoles.Contains("Owner");
+            var remainsOwner = role.Equals("Owner", StringComparison.OrdinalIgnoreCase);
+
+            if (currentlyOwner && user.IsActive &&
+                (!isActive || !remainsOwner) &&
                 !await _users.HasAnotherActiveOwnerAsync(user.Id))
                 return Failed("At least one active Owner must remain.");
 

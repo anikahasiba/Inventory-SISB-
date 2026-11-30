@@ -63,6 +63,82 @@ builder.Services.ConfigureApplicationCookie(options =>
 
 var app = builder.Build();
 
+// Ensure Identity roles exist before the first user signs in.
+await using (var identityScope = app.Services.CreateAsyncScope())
+{
+    var services = identityScope.ServiceProvider;
+    var roleManager = services.GetRequiredService<RoleManager<IdentityRole>>();
+    var userManager = services.GetRequiredService<UserManager<ApplicationUser>>();
+
+    foreach (var roleName in new[] { "Owner", "Manager", "Sales Staff" })
+    {
+        if (!await roleManager.RoleExistsAsync(roleName))
+        {
+            var roleResult = await roleManager.CreateAsync(new IdentityRole(roleName));
+            if (!roleResult.Succeeded)
+                throw new InvalidOperationException(
+                    $"Could not create role {roleName}: " +
+                    string.Join("; ", roleResult.Errors.Select(e => e.Description)));
+        }
+    }
+
+    // Bootstrap only the first Owner. Credentials must be supplied through user-secrets
+    // or environment variables; never commit a default password to source control.
+    var owners = await userManager.GetUsersInRoleAsync("Owner");
+    var hasActiveOwner = owners.Any(u => u.IsActive);
+    if (!hasActiveOwner)
+    {
+        var email = builder.Configuration["BootstrapOwner:Email"];
+        var password = builder.Configuration["BootstrapOwner:Password"];
+        var fullName = builder.Configuration["BootstrapOwner:FullName"];
+
+        if (string.IsNullOrWhiteSpace(email) ||
+            string.IsNullOrWhiteSpace(password) ||
+            string.IsNullOrWhiteSpace(fullName))
+        {
+            throw new InvalidOperationException(
+                "No active Owner exists. Configure BootstrapOwner:Email, " +
+                "BootstrapOwner:Password and BootstrapOwner:FullName with " +
+                "User Secrets or environment variables before starting SISB.");
+        }
+
+        var existingUser = await userManager.FindByEmailAsync(email.Trim());
+        if (existingUser != null)
+        {
+            throw new InvalidOperationException(
+                "BootstrapOwner email already belongs to an account that is not an Owner. " +
+                "Use a new email address or grant the Owner role through a controlled database operation.");
+        }
+
+        var owner = new ApplicationUser
+        {
+            FullName = fullName.Trim(),
+            Email = email.Trim(),
+            UserName = email.Trim(),
+            EmailConfirmed = true,
+            IsActive = true
+        };
+
+        var createOwner = await userManager.CreateAsync(owner, password);
+        if (!createOwner.Succeeded)
+        {
+            throw new InvalidOperationException(
+                "Bootstrap Owner creation failed: " +
+                string.Join("; ", createOwner.Errors.Select(e => e.Description)));
+        }
+
+        var assignOwner = await userManager.AddToRoleAsync(owner, "Owner");
+        if (!assignOwner.Succeeded)
+        {
+            await userManager.DeleteAsync(owner);
+            throw new InvalidOperationException(
+                "Bootstrap Owner role assignment failed: " +
+                string.Join("; ", assignOwner.Errors.Select(e => e.Description)));
+        }
+    }
+}
+
+
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Home/Error");

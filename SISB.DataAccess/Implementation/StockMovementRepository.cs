@@ -35,21 +35,10 @@ namespace SISB.DataAccess.Implementation
             await _dbContext.SaveChangesAsync();
         }
 
-        public async Task UpdateAsync(StockMovement stockMovement)
-        {
-            _dbContext.StockMovements.Update(stockMovement);
-            await _dbContext.SaveChangesAsync();
-        }
+        public Task UpdateAsync(StockMovement stockMovement) =>
+            throw new InvalidOperationException("Stock ledger entries are append-only.");
 
-        public async Task DeleteAsync(int id)
-        {
-            var stockMovement = await _dbContext.StockMovements.FindAsync(id);
-
-            if (stockMovement == null)
-                return;
-
-            _dbContext.StockMovements.Remove(stockMovement);
-            await _dbContext.SaveChangesAsync();
-        }
+        public Task DeleteAsync(int id) =>
+            throw new InvalidOperationException("Stock ledger entries are append-only.");
     }
 }

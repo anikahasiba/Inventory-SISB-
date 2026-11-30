@@ -11,5 +11,7 @@ namespace SISB.Facade.Interface
         Task<bool> AddAsync(Category category);
 
         Task<bool> UpdateAsync(Category category);
+
+        Task<bool> DeleteAsync(int id);
     }
 }

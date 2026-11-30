@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using SISB.Entities;
+using SISB.Facade.Interface;
 using SISB.Web.UI.ViewModels.Account;
 
 namespace SISB.Web.UI.Controllers
@@ -11,13 +12,16 @@ namespace SISB.Web.UI.Controllers
     {
         private readonly SignInManager<ApplicationUser> _signInManager;
         private readonly UserManager<ApplicationUser> _userManager;
+        private readonly IEmailNotificationService _emailService;
 
         public AccountController(
             SignInManager<ApplicationUser> signInManager,
-            UserManager<ApplicationUser> userManager)
+            UserManager<ApplicationUser> userManager,
+            IEmailNotificationService emailService)
         {
             _signInManager = signInManager;
             _userManager = userManager;
+            _emailService = emailService;
         }
 
         [HttpGet]
@@ -36,9 +40,7 @@ namespace SISB.Web.UI.Controllers
             string? returnUrl = null)
         {
             ViewBag.ReturnUrl = returnUrl;
-
-            if (string.IsNullOrWhiteSpace(userName) ||
-                string.IsNullOrWhiteSpace(password))
+            if (string.IsNullOrWhiteSpace(userName) || string.IsNullOrWhiteSpace(password))
             {
                 ModelState.AddModelError("", "Email/username and password are required.");
                 return View();
@@ -77,7 +79,7 @@ namespace SISB.Web.UI.Controllers
             return View();
         }
 
-        // Self-registration is disabled; the Owner provisions staff accounts.
+        // Public self-registration is disabled. The Owner provisions team accounts.
         [HttpGet]
         public IActionResult Register() => NotFound();
 
@@ -85,6 +87,125 @@ namespace SISB.Web.UI.Controllers
         [ValidateAntiForgeryToken]
         public IActionResult Register(RegisterViewModel model) => NotFound();
 
+        [HttpGet]
+        public IActionResult ForgotPassword() => View(new ForgotPasswordViewModel());
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ForgotPassword(ForgotPasswordViewModel model)
+        {
+            if (!ModelState.IsValid)
+                return View(model);
+
+            // Keep the response generic to avoid disclosing whether an account exists.
+            var user = await _userManager.FindByEmailAsync(model.Email.Trim());
+            if (user != null && user.IsActive)
+            {
+                var token = await _userManager.GeneratePasswordResetTokenAsync(user);
+                var callbackUrl = Url.Action(
+                    nameof(ResetPassword), "Account",
+                    new { userId = user.Id, token }, Request.Scheme);
+
+                try
+                {
+                    await _emailService.SendAsync(
+                        user.Email!,
+                        "Reset your SmartStock password",
+                        $"<p>We received a request to reset your SmartStock password.</p>" +
+                        $"<p><a href=\"{System.Net.WebUtility.HtmlEncode(callbackUrl)}\">Reset password</a></p>" +
+                        "<p>If you did not request this, you can ignore this email.</p>");
+                }
+                catch (InvalidOperationException)
+                {
+                    ModelState.AddModelError("", "Password reset email is not configured. Contact the system administrator.");
+                    return View(model);
+                }
+                catch
+                {
+                    ModelState.AddModelError("", "The reset email could not be sent. Try again later.");
+                    return View(model);
+                }
+            }
+
+            return RedirectToAction(nameof(ForgotPasswordConfirmation));
+        }
+
+        [HttpGet]
+        public IActionResult ForgotPasswordConfirmation() => View();
+
+        [HttpGet]
+        public IActionResult ResetPassword(string? userId, string? token, string? email)
+        {
+            if (string.IsNullOrWhiteSpace(userId) || string.IsNullOrWhiteSpace(token))
+                return BadRequest();
+
+            return View(new ResetPasswordViewModel
+            {
+                UserId = userId,
+                Token = token,
+                Email = email ?? ""
+            });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ResetPassword(ResetPasswordViewModel model)
+        {
+            if (!ModelState.IsValid)
+                return View(model);
+
+            var user = await _userManager.FindByIdAsync(model.UserId);
+            if (user == null || !user.IsActive)
+                return RedirectToAction(nameof(ResetPasswordConfirmation));
+
+            var result = await _userManager.ResetPasswordAsync(user, model.Token, model.Password);
+            if (!result.Succeeded)
+            {
+                foreach (var error in result.Errors)
+                    ModelState.AddModelError("", error.Description);
+                return View(model);
+            }
+
+            await _userManager.ResetAccessFailedCountAsync(user);
+            await _userManager.SetLockoutEndDateAsync(user, null);
+            return RedirectToAction(nameof(ResetPasswordConfirmation));
+        }
+
+        [HttpGet]
+        public IActionResult ResetPasswordConfirmation() => View();
+
+        [Authorize]
+        [HttpGet]
+        public IActionResult ChangePassword() => View(new ChangePasswordViewModel());
+
+        [Authorize]
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ChangePassword(ChangePasswordViewModel model)
+        {
+            if (!ModelState.IsValid)
+                return View(model);
+
+            var user = await _userManager.GetUserAsync(User);
+            if (user == null)
+                return Challenge();
+
+            var result = await _userManager.ChangePasswordAsync(
+                user, model.CurrentPassword, model.NewPassword);
+
+            if (!result.Succeeded)
+            {
+                foreach (var error in result.Errors)
+                    ModelState.AddModelError("", error.Description);
+                return View(model);
+            }
+
+            await _signInManager.RefreshSignInAsync(user);
+            TempData["Success"] = "Password changed successfully.";
+            return RedirectToAction(nameof(ChangePassword));
+        }
+
+        [Authorize]
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Logout()

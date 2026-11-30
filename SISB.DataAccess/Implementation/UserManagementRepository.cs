@@ -36,6 +36,9 @@ namespace SISB.DataAccess.Implementation
         public Task<IdentityResult> CreateAsync(ApplicationUser user, string password) =>
             _userManager.CreateAsync(user, password);
 
+        public Task<IdentityResult> DeleteAsync(ApplicationUser user) =>
+            _userManager.DeleteAsync(user);
+
         public Task<IdentityResult> UpdateAsync(ApplicationUser user) =>
             _userManager.UpdateAsync(user);
 

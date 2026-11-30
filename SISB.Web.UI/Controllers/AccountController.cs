@@ -1,6 +1,4 @@
-﻿
-using Microsoft.AspNetCore.Authentication;
-using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using SISB.Entities;
@@ -8,6 +6,7 @@ using SISB.Web.UI.ViewModels.Account;
 
 namespace SISB.Web.UI.Controllers
 {
+    [AllowAnonymous]
     public class AccountController : Controller
     {
         private readonly SignInManager<ApplicationUser> _signInManager;
@@ -21,7 +20,6 @@ namespace SISB.Web.UI.Controllers
             _userManager = userManager;
         }
 
-        // LOGIN GET
         [HttpGet]
         public IActionResult Login(string? returnUrl = null)
         {
@@ -29,7 +27,6 @@ namespace SISB.Web.UI.Controllers
             return View();
         }
 
-        // LOGIN POST
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Login(
@@ -38,159 +35,65 @@ namespace SISB.Web.UI.Controllers
             [FromForm(Name = "RememberMe")] bool rememberMe = false,
             string? returnUrl = null)
         {
+            ViewBag.ReturnUrl = returnUrl;
+
             if (string.IsNullOrWhiteSpace(userName) ||
                 string.IsNullOrWhiteSpace(password))
             {
-                ModelState.AddModelError(
-                    "",
-                    "Username/email and password are required.");
-
-                ViewBag.ReturnUrl = returnUrl;
+                ModelState.AddModelError("", "Email/username and password are required.");
                 return View();
             }
 
-            // First, search by username.
-            var user = await _userManager.FindByNameAsync(userName.Trim());
+            var login = userName.Trim();
+            var user = await _userManager.FindByNameAsync(login)
+                       ?? await _userManager.FindByEmailAsync(login);
 
-            // If not found, search by email.
-            if (user == null)
+            if (user == null || !user.IsActive)
             {
-                user = await _userManager.FindByEmailAsync(userName.Trim());
-            }
-
-            if (user == null)
-            {
-                ModelState.AddModelError(
-                    "",
-                    "Invalid username/email or password.");
-
-                ViewBag.ReturnUrl = returnUrl;
+                ModelState.AddModelError("", "Invalid username/email or password.");
                 return View();
             }
 
             var result = await _signInManager.PasswordSignInAsync(
-                user,
-                password,
-                rememberMe,
-                lockoutOnFailure: true
-            );
+                user, password, rememberMe, lockoutOnFailure: true);
 
             if (result.Succeeded)
             {
-                if (!string.IsNullOrEmpty(returnUrl) &&
-                    Url.IsLocalUrl(returnUrl))
-                {
-                    return Redirect(returnUrl);
-                }
+                if (Url.IsLocalUrl(returnUrl))
+                    return Redirect(returnUrl!);
 
-                return RedirectToAction("Index", "Dashboard");
-            }
+                if (await _userManager.IsInRoleAsync(user, "Owner"))
+                    return RedirectToAction("Index", "Dashboard");
+                if (await _userManager.IsInRoleAsync(user, "Manager"))
+                    return RedirectToAction("Index", "MDashboard");
 
-            if (result.IsLockedOut)
-            {
-                ModelState.AddModelError(
-                    "",
-                    "Your account is temporarily locked. Please try again later.");
-            }
-            else if (result.IsNotAllowed)
-            {
-                ModelState.AddModelError(
-                    "",
-                    "You are not allowed to sign in. Please contact the administrator.");
-            }
-            else
-            {
-                ModelState.AddModelError(
-                    "",
-                    "Invalid username/email or password.");
+                return RedirectToAction("Index", "Mysales");
             }
 
-            ViewBag.ReturnUrl = returnUrl;
+            ModelState.AddModelError("",
+                result.IsLockedOut
+                    ? "Your account is locked for 15 minutes after repeated failed sign-in attempts."
+                    : "Invalid username/email or password.");
             return View();
         }
 
-        // REGISTER GET
+        // Self-registration is disabled; the Owner provisions staff accounts.
         [HttpGet]
-        public IActionResult Register()
-        {
-            return View();
-        }
+        public IActionResult Register() => NotFound();
 
-        // REGISTER POST
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Register(RegisterViewModel model)
-        {
-            if (!ModelState.IsValid)
-                return View(model);
+        public IActionResult Register(RegisterViewModel model) => NotFound();
 
-            var existingUser = await _userManager.FindByEmailAsync(model.Email);
-
-            if (existingUser != null)
-            {
-                ModelState.AddModelError(
-                    nameof(model.Email),
-                    "This email address is already registered.");
-
-                return View(model);
-            }
-
-            var user = new ApplicationUser
-            {
-                FullName = model.FullName,
-                UserName = model.Email,
-                Email = model.Email
-            };
-
-            var result = await _userManager.CreateAsync(user, model.Password);
-
-            if (!result.Succeeded)
-            {
-                foreach (var error in result.Errors)
-                {
-                    ModelState.AddModelError("", error.Description);
-                }
-
-                return View(model);
-            }
-
-            var roleResult = await _userManager.AddToRoleAsync(
-                user,
-                "Sales Staff");
-
-            if (!roleResult.Succeeded)
-            {
-                await _userManager.DeleteAsync(user);
-
-                foreach (var error in roleResult.Errors)
-                {
-                    ModelState.AddModelError("", error.Description);
-                }
-
-                return View(model);
-            }
-
-            await _signInManager.SignInAsync(user, isPersistent: false);
-
-            return RedirectToAction("Index", "Home");
-        }
-
-        // LOGOUT
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Logout()
         {
             await _signInManager.SignOutAsync();
-
-            return RedirectToAction("Login","Account");
+            return RedirectToAction(nameof(Login));
         }
 
-        // ACCESS DENIED
         [HttpGet]
-        public IActionResult AccessDenied()
-        {
-            return View();
-        }
-
+        public IActionResult AccessDenied() => View();
     }
 }

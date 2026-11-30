@@ -19,6 +19,7 @@
     var currentReport = reportTypes.ContainsKey(Model.ReportType)
         ? reportTypes[Model.ReportType]
         : "Sales Report";
+    var canViewCosts = User.IsInRole("Owner");
 
     string Money(decimal amount)
     {
@@ -488,37 +489,32 @@
 
             <!-- Summary Cards -->
             <div class="report-kpis">
-
                 <div class="report-kpi">
                     <span>
-                        @switch (Model.ReportType)
+                        @if (Model.ReportType == "stock" && !canViewCosts)
                         {
-                            case "sales":
-                                @:Total Sales
-                                break;
-                            case "stock":
-                                @:Total Stock Value
-                                break;
-                            case "ledger":
-                                @:Total Movements
-                                break;
-                            case "purchase":
-                                @:Total Purchases
-                                break;
-                            case "payables":
-                                @:Total Payable
-                                break;
-                            case "dues":
-                                @:Total Customer Dues
-                                break;
-                            default:
-                                @:Total Amount
-                                break;
+                            @:Active Products
+                        }
+                        else
+                        {
+                            @switch (Model.ReportType)
+                            {
+                                case "sales": @:Total Sales; break;
+                                case "stock": @:Total Stock Value; break;
+                                case "ledger": @:Total Movements; break;
+                                case "purchase": @:Total Purchases; break;
+                                case "payables": @:Total Payable; break;
+                                case "dues": @:Total Customer Dues; break;
+                                default: @:Total Amount; break;
+                            }
                         }
                     </span>
-
                     <strong>
                         @if (Model.ReportType == "ledger")
+                        {
+                            @Model.TotalRecords
+                        }
+                        else if (Model.ReportType == "stock" && !canViewCosts)
                         {
                             @Model.TotalRecords
                         }
@@ -531,32 +527,13 @@
 
                 <div class="report-kpi">
                     <span>
-                        @if (Model.ReportType == "sales")
-                        {
-                            @:Outstanding Balance
-                        }
-                        else if (Model.ReportType == "stock")
-                        {
-                            @:Products
-                        }
-                        else if (Model.ReportType == "ledger")
-                        {
-                            @:Net Quantity
-                        }
-                        else if (Model.ReportType == "purchase")
-                        {
-                            @:Orders
-                        }
-                        else if (Model.ReportType == "payables")
-                        {
-                            @:Suppliers
-                        }
-                        else
-                        {
-                            @:Customers
-                        }
+                        @if (Model.ReportType == "sales") { @:Outstanding Balance }
+                        else if (Model.ReportType == "stock") { @:Units on Hand }
+                        else if (Model.ReportType == "ledger") { @:Net Quantity }
+                        else if (Model.ReportType == "purchase") { @:Orders }
+                        else if (Model.ReportType == "payables") { @:Suppliers }
+                        else { @:Customers }
                     </span>
-
                     <strong>
                         @if (Model.ReportType == "sales" ||
                              Model.ReportType == "purchase" ||
@@ -567,42 +544,22 @@
                         }
                         else
                         {
-                            @Model.TotalRecords
+                            @Model.SecondaryAmount.ToString("N0")
                         }
                     </strong>
                 </div>
 
                 <div class="report-kpi">
                     <span>
-                        @if (Model.ReportType == "sales")
-                        {
-                            @:Average Sale
-                        }
-                        else if (Model.ReportType == "stock")
-                        {
-                            @:Products Requiring Reorder
-                        }
-                        else if (Model.ReportType == "ledger")
-                        {
-                            @:Stock Movement Records
-                        }
-                        else if (Model.ReportType == "purchase")
-                        {
-                            @:Outstanding Amount
-                        }
-                        else if (Model.ReportType == "payables")
-                        {
-                            @:Active Suppliers
-                        }
-                        else
-                        {
-                            @:Active Customers
-                        }
+                        @if (Model.ReportType == "sales") { @:Average Sale }
+                        else if (Model.ReportType == "stock") { @:Products Requiring Reorder }
+                        else if (Model.ReportType == "ledger") { @:Stock Movement Records }
+                        else if (Model.ReportType == "purchase") { @:Outstanding Amount }
+                        else if (Model.ReportType == "payables") { @:Active Suppliers }
+                        else { @:Active Customers }
                     </span>
-
                     <strong>
-                        @if (Model.ReportType == "sales" ||
-                             Model.ReportType == "purchase")
+                        @if (Model.ReportType == "sales" || Model.ReportType == "purchase")
                         {
                             @Money(Model.ThirdAmount)
                         }
@@ -612,7 +569,6 @@
                         }
                     </strong>
                 </div>
-
             </div>
 
             <!-- Report Table -->
@@ -637,8 +593,11 @@
                                 <th>Product</th>
                                 <th>Category</th>
                                 <th class="text-right">Stock</th>
-                                <th class="text-right">Selling Price</th>
-                                <th class="text-right">Stock Value</th>
+                                @if (canViewCosts)
+                                {
+                                    <th class="text-right">Average Cost (WAC)</th>
+                                    <th class="text-right">Stock Value</th>
+                                }
                                 <th>Status</th>
                             }
                             else if (Model.ReportType == "ledger")
@@ -701,8 +660,11 @@
                                         <td class="fw-semibold">@row.Name</td>
                                         <td>@row.Category</td>
                                         <td class="text-right">@row.Quantity.ToString("N0")</td>
-                                        <td class="text-right">@Money(row.UnitPrice)</td>
-                                        <td class="text-right">@Money(row.Amount)</td>
+                                        @if (canViewCosts)
+                                        {
+                                            <td class="text-right">@Money(row.Cost)</td>
+                                            <td class="text-right">@Money(row.Amount)</td>
+                                        }
                                         <td>
                                             <span class="badge bg-@StatusClass(row.Status)">
                                                 @row.Status

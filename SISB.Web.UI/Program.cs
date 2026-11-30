@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Identity;
 using SISB.DataAccess;
 using SISB.Entities;
@@ -40,8 +41,24 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.Cookie.Name = "SISB.Auth";
     options.Cookie.HttpOnly = true;
     options.Cookie.SameSite = SameSiteMode.Lax;
+    options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
     options.SlidingExpiration = true;
     options.ExpireTimeSpan = TimeSpan.FromHours(8);
+
+    // Immediately revoke cookies for disabled/deleted accounts, not just at the next login.
+    options.Events.OnValidatePrincipal = async context =>
+    {
+        var userManager = context.HttpContext.RequestServices
+            .GetRequiredService<UserManager<ApplicationUser>>();
+        var principal = context.Principal;
+        var user = principal == null ? null : await userManager.GetUserAsync(principal);
+
+        if (user == null || !user.IsActive)
+        {
+            context.RejectPrincipal();
+            await context.HttpContext.SignOutAsync(IdentityConstants.ApplicationScheme);
+        }
+    };
 });
 
 var app = builder.Build();

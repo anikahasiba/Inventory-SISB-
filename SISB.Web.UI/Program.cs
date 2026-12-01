@@ -66,7 +66,7 @@ await using (var identityScope = app.Services.CreateAsyncScope())
     var roleManager = services.GetRequiredService<RoleManager<IdentityRole>>();
     var userManager = services.GetRequiredService<UserManager<ApplicationUser>>();
 
-    foreach (var roleName in new[] { "Owner", "Manager", "Sales Staff" })
+    foreach (var roleName in new[] { "Owner", "Manager", "Sales Staff", "Customer" })
     {
         if (!await roleManager.RoleExistsAsync(roleName))
         {

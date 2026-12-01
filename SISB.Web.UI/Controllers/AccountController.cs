@@ -9,6 +9,8 @@ namespace SISB.Web.UI.Controllers
 {
     public class AccountController : Controller
     {
+        private const string CustomerRole = "Customer";
+
         private readonly SignInManager<ApplicationUser> _signInManager;
         private readonly UserManager<ApplicationUser> _userManager;
         private readonly IEmailNotificationService _emailService;
@@ -60,8 +62,9 @@ namespace SISB.Web.UI.Controllers
             var isOwner = await _userManager.IsInRoleAsync(user, "Owner");
             var isManager = await _userManager.IsInRoleAsync(user, "Manager");
             var isSalesStaff = await _userManager.IsInRoleAsync(user, "Sales Staff");
+            var isCustomer = await _userManager.IsInRoleAsync(user, CustomerRole);
 
-            if (!isOwner && !isManager && !isSalesStaff)
+            if (!isOwner && !isManager && !isSalesStaff && !isCustomer)
             {
                 ModelState.AddModelError("", "This account has no SmartStock role assigned. Contact the Owner.");
                 return View();
@@ -79,8 +82,10 @@ namespace SISB.Web.UI.Controllers
                     return RedirectToAction("Index", "Dashboard");
                 if (isManager)
                     return RedirectToAction("Index", "MDashboard");
+                if (isSalesStaff)
+                    return RedirectToAction("Index", "Mysales");
 
-                return RedirectToAction("Index", "Mysales");
+                return RedirectToAction("Index", "Home");
             }
 
             ModelState.AddModelError("",
@@ -90,15 +95,68 @@ namespace SISB.Web.UI.Controllers
             return View();
         }
 
-        // Public self-registration is disabled. The Owner provisions team accounts.
         [HttpGet]
         [AllowAnonymous]
-        public IActionResult Register() => NotFound();
+        public IActionResult Register()
+        {
+            if (User.Identity?.IsAuthenticated == true)
+                return RedirectToAction(nameof(Login));
+
+            return View(new RegisterViewModel());
+        }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
         [AllowAnonymous]
-        public IActionResult Register(RegisterViewModel model) => NotFound();
+        public async Task<IActionResult> Register(RegisterViewModel model)
+        {
+            if (!ModelState.IsValid)
+                return View(model);
+
+            var email = model.Email.Trim();
+            var existingUser = await _userManager.FindByEmailAsync(email);
+            if (existingUser != null)
+            {
+                ModelState.AddModelError(nameof(model.Email), "An account with this email address already exists.");
+                return View(model);
+            }
+
+            var customer = new ApplicationUser
+            {
+                FullName = model.FullName.Trim(),
+                Email = email,
+                UserName = email,
+                EmailConfirmed = true,
+                IsActive = true
+            };
+
+            var createResult = await _userManager.CreateAsync(customer, model.Password);
+            if (!createResult.Succeeded)
+            {
+                foreach (var error in createResult.Errors)
+                {
+                    if (error.Code == "DuplicateEmail" || error.Code == "DuplicateUserName")
+                        ModelState.AddModelError(nameof(model.Email), "An account with this email address already exists.");
+                    else
+                        ModelState.AddModelError(string.Empty, error.Description);
+                }
+
+                return View(model);
+            }
+
+            var roleResult = await _userManager.AddToRoleAsync(customer, CustomerRole);
+            if (!roleResult.Succeeded)
+            {
+                await _userManager.DeleteAsync(customer);
+                ModelState.AddModelError(string.Empty,
+                    "Your account could not be assigned the Customer role. Please try again later.");
+                return View(model);
+            }
+
+            await _signInManager.SignInAsync(customer, isPersistent: false);
+            TempData["Success"] = "Your customer account has been created successfully.";
+            return RedirectToAction("Index", "Home");
+        }
 
         [HttpGet]
         [AllowAnonymous]

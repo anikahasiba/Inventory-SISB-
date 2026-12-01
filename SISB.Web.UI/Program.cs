@@ -70,17 +70,17 @@ await using (var identityScope = app.Services.CreateAsyncScope())
     var roleManager = services.GetRequiredService<RoleManager<IdentityRole>>();
     var userManager = services.GetRequiredService<UserManager<ApplicationUser>>();
 
-            foreach (var roleName in new[] { "Owner", "Manager", "Sales Staff" })
-            {
-                if (!await roleManager.RoleExistsAsync(roleName))
-                {
-                    var roleResult = await roleManager.CreateAsync(new IdentityRole(roleName));
-                    if (!roleResult.Succeeded)
-                        throw new InvalidOperationException(
-                            $"Could not create role {roleName}: " +
-                            string.Join("; ", roleResult.Errors.Select(e => e.Description)));
-                }
-            }
+    foreach (var roleName in new[] { "Owner", "Manager", "Sales Staff", "Customer" })
+    {
+        if (!await roleManager.RoleExistsAsync(roleName))
+        {
+            var roleResult = await roleManager.CreateAsync(new IdentityRole(roleName));
+            if (!roleResult.Succeeded)
+                throw new InvalidOperationException(
+                    $"Could not create role {roleName}: " +
+                    string.Join("; ", roleResult.Errors.Select(e => e.Description)));
+        }
+    }
 
     // Create the first Owner only when all credentials are explicitly configured.
     // Missing secrets must not prevent the application from starting.

@@ -75,16 +75,30 @@ namespace SISB.Web.UI.Controllers
 
             if (result.Succeeded)
             {
-                if (Url.IsLocalUrl(returnUrl))
-                    return Redirect(returnUrl!);
-
+                // Respect returnUrl only for internal staff roles. A public
+                // Customer account must not be redirected to /Dashboard.
                 if (isOwner)
+                {
+                    if (Url.IsLocalUrl(returnUrl))
+                        return Redirect(returnUrl!);
                     return RedirectToAction("Index", "Dashboard");
-                if (isManager)
-                    return RedirectToAction("Index", "MDashboard");
-                if (isSalesStaff)
-                    return RedirectToAction("Index", "Mysales");
+                }
 
+                if (isManager)
+                {
+                    if (Url.IsLocalUrl(returnUrl))
+                        return Redirect(returnUrl!);
+                    return RedirectToAction("Index", "MDashboard");
+                }
+
+                if (isSalesStaff)
+                {
+                    if (Url.IsLocalUrl(returnUrl))
+                        return Redirect(returnUrl!);
+                    return RedirectToAction("Index", "Mysales");
+                }
+
+                // Customer is the role assigned by public self-registration.
                 return RedirectToAction("Index", "Home");
             }
 

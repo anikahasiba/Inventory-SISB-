@@ -101,11 +101,11 @@ namespace SISB.Web.UI.Controllers
             if (product.PurchasePrice < 0 || product.SellingPrice < 0 || product.ReorderLevel < 0)
                 ModelState.AddModelError("", "Prices and reorder level cannot be negative.");
 
-            if (!ModelState.IsValid)
-            {
-                await LoadDropdowns();
-                return View(product);
-            }
+            //if (!ModelState.IsValid)
+            //{
+            //    await LoadDropdowns();
+            //    return View(product);
+            //}
 
             product.IsActive = true;
             product.StockCount = 0;
@@ -153,11 +153,11 @@ namespace SISB.Web.UI.Controllers
             if (product.PurchasePrice < 0 || product.SellingPrice < 0 || product.ReorderLevel < 0)
                 ModelState.AddModelError("", "Prices and reorder level cannot be negative.");
 
-            if (!ModelState.IsValid)
-            {
-                await LoadDropdowns();
-                return View(product);
-            }
+            //if (!ModelState.IsValid)
+            //{
+            //    await LoadDropdowns();
+            //    return View(product);
+            //}
 
             if (!await _productFacade.UpdateProductAsync(product))
                 return NotFound();
@@ -173,6 +173,7 @@ namespace SISB.Web.UI.Controllers
             var updated = await _productFacade.SetProductActiveAsync(id, isActive);
             if (!updated) return NotFound();
             TempData["SuccessMessage"] = isActive ? "Product reactivated." : "Product deactivated.";
+            
             return RedirectToAction(nameof(Index), new { includeInactive = true });
         }
 

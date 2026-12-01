@@ -10,33 +10,30 @@ public partial class Program
     {
         var builder = WebApplication.CreateBuilder(args);
 
-        builder.Services.AddControllersWithViews();
-        builder.Services.AddAuthorization(options =>
-        {
-            // Every endpoint requires an authenticated user unless explicitly marked AllowAnonymous.
-            options.FallbackPolicy = new Microsoft.AspNetCore.Authorization.AuthorizationPolicyBuilder()
-                .RequireAuthenticatedUser()
-                .Build();
-        });
-        builder.Services.AddSmartStockFacade(builder.Configuration);
+builder.Services.AddControllersWithViews();
+builder.Services.AddAuthorization(options =>
+{
+    options.FallbackPolicy = new Microsoft.AspNetCore.Authorization.AuthorizationPolicyBuilder()
+        .RequireAuthenticatedUser()
+        .Build();
+});
+builder.Services.AddSmartStockFacade(builder.Configuration);
 
-        builder.Services
-            .AddIdentity<ApplicationUser, IdentityRole>(options =>
-            {
-                // SRS FR-AUTH-04: lock after five failed attempts for fifteen minutes.
-                options.Lockout.AllowedForNewUsers = true;
-                options.Lockout.MaxFailedAccessAttempts = 5;
-                options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
-
-                options.Password.RequiredLength = 8;
-                options.Password.RequireDigit = true;
-                options.Password.RequireLowercase = true;
-                options.Password.RequireUppercase = true;
-                options.Password.RequireNonAlphanumeric = true;
-                options.User.RequireUniqueEmail = true;
-            })
-            .AddEntityFrameworkStores<ApplicationDbContext>()
-            .AddDefaultTokenProviders();
+builder.Services
+    .AddIdentity<ApplicationUser, IdentityRole>(options =>
+    {
+        options.Lockout.AllowedForNewUsers = true;
+        options.Lockout.MaxFailedAccessAttempts = 5;
+        options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
+        options.Password.RequiredLength = 8;
+        options.Password.RequireDigit = true;
+        options.Password.RequireLowercase = true;
+        options.Password.RequireUppercase = true;
+        options.Password.RequireNonAlphanumeric = true;
+        options.User.RequireUniqueEmail = true;
+    })
+    .AddEntityFrameworkStores<ApplicationDbContext>()
+    .AddDefaultTokenProviders();
 
         builder.Services.ConfigureApplicationCookie(options =>
         {
@@ -49,13 +46,13 @@ public partial class Program
             options.SlidingExpiration = true;
             options.ExpireTimeSpan = TimeSpan.FromHours(8);
 
-            // Immediately revoke cookies for disabled/deleted accounts, not just at the next login.
-            options.Events.OnValidatePrincipal = async context =>
-            {
-                var userManager = context.HttpContext.RequestServices
-                    .GetRequiredService<UserManager<ApplicationUser>>();
-                var principal = context.Principal;
-                var user = principal == null ? null : await userManager.GetUserAsync(principal);
+    options.Events.OnValidatePrincipal = async context =>
+    {
+        var userManager = context.HttpContext.RequestServices
+            .GetRequiredService<UserManager<ApplicationUser>>();
+        var user = context.Principal == null
+            ? null
+            : await userManager.GetUserAsync(context.Principal);
 
                 if (user == null || !user.IsActive)
                 {
@@ -67,12 +64,11 @@ public partial class Program
 
         var app = builder.Build();
 
-        // Ensure Identity roles exist before the first user signs in.
-        await using (var identityScope = app.Services.CreateAsyncScope())
-        {
-            var services = identityScope.ServiceProvider;
-            var roleManager = services.GetRequiredService<RoleManager<IdentityRole>>();
-            var userManager = services.GetRequiredService<UserManager<ApplicationUser>>();
+await using (var identityScope = app.Services.CreateAsyncScope())
+{
+    var services = identityScope.ServiceProvider;
+    var roleManager = services.GetRequiredService<RoleManager<IdentityRole>>();
+    var userManager = services.GetRequiredService<UserManager<ApplicationUser>>();
 
             foreach (var roleName in new[] { "Owner", "Manager", "Sales Staff" })
             {
@@ -86,68 +82,70 @@ public partial class Program
                 }
             }
 
-            // Bootstrap only the first Owner. Credentials must be supplied through user-secrets
-            // or environment variables; never commit a default password to source control.
-            var owners = await userManager.GetUsersInRoleAsync("Owner");
-            var hasActiveOwner = owners.Any(u => u.IsActive);
-            if (!hasActiveOwner)
+    // Create the first Owner only when all credentials are explicitly configured.
+    // Missing secrets must not prevent the application from starting.
+    var owners = await userManager.GetUsersInRoleAsync("Owner");
+    var hasActiveOwner = owners.Any(u => u.IsActive);
+
+    if (!hasActiveOwner)
+    {
+        var email = builder.Configuration["BootstrapOwner:Email"];
+        var password = builder.Configuration["BootstrapOwner:Password"];
+        var fullName = builder.Configuration["BootstrapOwner:FullName"];
+
+        var bootstrapConfigured =
+            !string.IsNullOrWhiteSpace(email) &&
+            !string.IsNullOrWhiteSpace(password) &&
+            !string.IsNullOrWhiteSpace(fullName);
+
+        if (bootstrapConfigured)
+        {
+            var existingUser = await userManager.FindByEmailAsync(email!.Trim());
+            if (existingUser != null)
             {
-                var email = builder.Configuration["BootstrapOwner:Email"];
-                var password = builder.Configuration["BootstrapOwner:Password"];
-                var fullName = builder.Configuration["BootstrapOwner:FullName"];
+                throw new InvalidOperationException(
+                    "BootstrapOwner email already belongs to an account that is not an Owner. " +
+                    "Use a new email address or grant the Owner role through a controlled database operation.");
+            }
 
-                if (string.IsNullOrWhiteSpace(email) ||
-                    string.IsNullOrWhiteSpace(password) ||
-                    string.IsNullOrWhiteSpace(fullName))
-                {
-                    throw new InvalidOperationException(
-                        "No active Owner exists. Configure BootstrapOwner:Email, " +
-                        "BootstrapOwner:Password and BootstrapOwner:FullName with " +
-                        "User Secrets or environment variables before starting SISB.");
-                }
+            var owner = new ApplicationUser
+            {
+                FullName = fullName!.Trim(),
+                Email = email!.Trim(),
+                UserName = email.Trim(),
+                EmailConfirmed = true,
+                IsActive = true
+            };
 
-                var existingUser = await userManager.FindByEmailAsync(email.Trim());
-                if (existingUser != null)
-                {
-                    throw new InvalidOperationException(
-                        "BootstrapOwner email already belongs to an account that is not an Owner. " +
-                        "Use a new email address or grant the Owner role through a controlled database operation.");
-                }
+            var createOwner = await userManager.CreateAsync(owner, password!);
+            if (!createOwner.Succeeded)
+                throw new InvalidOperationException(
+                    "Bootstrap Owner creation failed: " +
+                    string.Join("; ", createOwner.Errors.Select(e => e.Description)));
 
-                var owner = new ApplicationUser
-                {
-                    FullName = fullName.Trim(),
-                    Email = email.Trim(),
-                    UserName = email.Trim(),
-                    EmailConfirmed = true,
-                    IsActive = true
-                };
-
-                var createOwner = await userManager.CreateAsync(owner, password);
-                if (!createOwner.Succeeded)
-                {
-                    throw new InvalidOperationException(
-                        "Bootstrap Owner creation failed: " +
-                        string.Join("; ", createOwner.Errors.Select(e => e.Description)));
-                }
-
-                var assignOwner = await userManager.AddToRoleAsync(owner, "Owner");
-                if (!assignOwner.Succeeded)
-                {
-                    await userManager.DeleteAsync(owner);
-                    throw new InvalidOperationException(
-                        "Bootstrap Owner role assignment failed: " +
-                        string.Join("; ", assignOwner.Errors.Select(e => e.Description)));
-                }
+            var assignOwner = await userManager.AddToRoleAsync(owner, "Owner");
+            if (!assignOwner.Succeeded)
+            {
+                await userManager.DeleteAsync(owner);
+                throw new InvalidOperationException(
+                    "Bootstrap Owner role assignment failed: " +
+                    string.Join("; ", assignOwner.Errors.Select(e => e.Description)));
             }
         }
-
-
-        if (!app.Environment.IsDevelopment())
+        else
         {
-            app.UseExceptionHandler("/Home/Error");
-            app.UseHsts();
+            app.Logger.LogWarning(
+                "No active Owner exists and BootstrapOwner credentials are not configured. " +
+                "Application startup will continue; create or provision an Owner securely before using administrative features.");
         }
+    }
+}
+
+if (!app.Environment.IsDevelopment())
+{
+    app.UseExceptionHandler("/Home/Error");
+    app.UseHsts();
+}
 
         app.UseHttpsRedirection();
         app.UseStaticFiles();

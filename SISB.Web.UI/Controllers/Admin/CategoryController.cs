@@ -1,10 +1,13 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using SISB.Entities;
 using SISB.Facade.Interface;
 
 namespace SISB.Web.UI.Controllers.Admin
 {
+    [Authorize(Roles = "Owner,Manager")]
+
     public class CategoryController : Controller
     {
         private readonly ICategoryFacade _categoryFacade;
@@ -117,6 +120,21 @@ namespace SISB.Web.UI.Controllers.Admin
 
             TempData["Success"] = "Category updated successfully!";
 
+            return RedirectToAction(nameof(Index));
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Delete(int id)
+        {
+            var deleted = await _categoryFacade.DeleteAsync(id);
+            if (!deleted)
+            {
+                TempData["Error"] = "Category cannot be deleted while products or subcategories reference it.";
+                return RedirectToAction(nameof(Index));
+            }
+
+            TempData["Success"] = "Category deleted successfully.";
             return RedirectToAction(nameof(Index));
         }
 

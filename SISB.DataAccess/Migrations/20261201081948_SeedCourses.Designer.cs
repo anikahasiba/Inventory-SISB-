@@ -12,7 +12,7 @@ using SISB.DataAccess;
 namespace SISB.DataAccess.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20261118091749_SeedCourses")]
+    [Migration("20261201081948_SeedCourses")]
     partial class SeedCourses
     {
         /// <inheritdoc />

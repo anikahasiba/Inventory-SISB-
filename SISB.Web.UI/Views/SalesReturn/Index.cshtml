@@ -1,0 +1,62 @@
+@using SISB.Entities
+@model List<SaleReturn>
+@{
+    Layout = "_PrivateLayout";
+    ViewData["Title"] = "Sales Returns";
+}
+<div class="container-fluid py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div>
+            <h2 class="mb-1">Sales returns</h2>
+            <p class="text-muted mb-0">Process invoice-referenced returns and review the immutable return history.</p>
+        </div>
+        <a asp-controller="Sales" asp-action="Index" class="btn btn-outline-secondary">Find an invoice</a>
+    </div>
+
+    @if (TempData["Success"] is string success)
+    {
+        <div class="alert alert-success">@success</div>
+    }
+
+    <div class="row g-3 mb-3">
+        <div class="col-md-6"><div class="card card-body"><span>Returns in this view</span><strong class="fs-3">@ViewBag.ReturnCount</strong></div></div>
+        <div class="col-md-6"><div class="card card-body"><span>Total refunded</span><strong class="fs-3">৳@(((decimal)ViewBag.TotalRefunded).ToString("N2"))</strong></div></div>
+    </div>
+
+    <form method="get" class="card card-body mb-3">
+        <div class="row g-2">
+            <div class="col-md-10">
+                <label class="form-label">Search return / invoice / customer</label>
+                <input class="form-control" type="search" name="search" value="@ViewBag.Search" placeholder="RET-..., INV-... or customer name" />
+            </div>
+            <div class="col-md-2 d-flex align-items-end"><button class="btn btn-outline-primary w-100">Search</button></div>
+        </div>
+    </form>
+
+    <div class="card">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead><tr><th>Return No.</th><th>Original invoice</th><th>Customer</th><th>Processed by</th><th>Date</th><th>Items</th><th class="text-end">Refund</th><th></th></tr></thead>
+                <tbody>
+                @foreach (var item in Model)
+                {
+                    <tr>
+                        <td class="fw-semibold">@item.ReturnNo</td>
+                        <td>@item.Sale.InvoiceNo</td>
+                        <td>@(item.Sale.Customer?.Name ?? "Walk-in")</td>
+                        <td>@item.ProcessedByUser.FullName</td>
+                        <td>@item.ReturnDate.ToLocalTime().ToString("dd MMM yyyy, hh:mm tt")</td>
+                        <td>@item.Items.Count</td>
+                        <td class="text-end">৳@item.TotalAmount.ToString("N2")</td>
+                        <td><a asp-action="Details" asp-route-id="@item.SaleReturnId" class="btn btn-sm btn-outline-primary">Details</a></td>
+                    </tr>
+                }
+                @if (Model.Count == 0)
+                {
+                    <tr><td colspan="8" class="text-center text-muted py-4">No returns have been processed yet.</td></tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

@@ -9,5 +9,6 @@ namespace SISB.Facade.Interface
         Task AddSupplierAsync(Supplier supplier);
         Task<bool> UpdateSupplierAsync(Supplier supplier);
         Task<bool> DeleteSupplierAsync(int id);
+        Task<bool> SetSupplierActiveAsync(int id, bool isActive);
     }
 }

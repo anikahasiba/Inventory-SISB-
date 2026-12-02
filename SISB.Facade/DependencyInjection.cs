@@ -93,6 +93,9 @@ namespace SISB.Facade
 
             services.AddScoped<IApplicationUserRepository, ApplicationUserRepository>();
             services.AddScoped<IApplicationUserFacade, ApplicationUserFacade>();
+            services.AddScoped<IUserManagementRepository, UserManagementRepository>();
+            services.AddScoped<IUserManagementFacade, UserManagementFacade>();
+            services.AddScoped<IEmailNotificationService, SmtpEmailNotificationService>();
 
             // Permission module repositories and facades
             services.AddScoped<IPermissionRepository, PermissionRepository>();

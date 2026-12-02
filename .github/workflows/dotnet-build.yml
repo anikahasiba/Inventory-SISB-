@@ -1,0 +1,31 @@
+name: .NET 10 build
+
+on:
+  push:
+    branches:
+      - Naim
+  pull_request:
+    branches:
+      - Naim
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Install .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restore solution
+        run: dotnet restore SISB.slnx
+
+      - name: Build solution
+        run: dotnet build SISB.slnx --configuration Release --no-restore

@@ -86,6 +86,11 @@
                    placeholder="Customer name or phone" />
         </div>
 
+        <label class="cu-search">
+            <input type="checkbox" name="showInactive" value="true" checked="@(ViewBag.ShowInactive == true)" />
+            <span>Show inactive</span>
+        </label>
+
         <button type="submit" class="cu-btn cu-search-btn">
             Search
         </button>
@@ -228,9 +233,15 @@
                                         <a asp-controller="Customer"
                                            asp-action="Edit"
                                            asp-route-id="@customer.CustomerId"
-                                           class="cu-action-edit">
-                                            Edit
-                                        </a>
+                                           class="cu-action-edit">Edit</a>
+                                        <form asp-controller="Customer" asp-action="SetActive" method="post">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="id" value="@customer.CustomerId" />
+                                            <input type="hidden" name="isActive" value="@(!customer.IsActive)" />
+                                            <button type="submit" class="cu-action-edit">
+                                                @(customer.IsActive ? "Deactivate" : "Reactivate")
+                                            </button>
+                                        </form>
 
                                     </div>
                                 </td>

@@ -27,9 +27,11 @@
 
     @if (TempData["Success"] != null)
     {
-        <div class="alert-success">
-            @TempData["Success"]
-        </div>
+        <div class="alert-success">@TempData["Success"]</div>
+    }
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-warning">@TempData["Error"]</div>
     }
 
     <div class="category-toolbar">
@@ -99,9 +101,14 @@
                                 <div class="category-actions">
                                     <a asp-action="Edit"
                                        asp-route-id="@category.CategoryId"
-                                       class="edit-btn">
-                                        Edit
-                                    </a>
+                                       class="edit-btn">Edit</a>
+                                    <form asp-action="Delete" method="post" class="d-inline">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@category.CategoryId" />
+                                        <button type="submit" class="btn btn-sm btn-outline-danger"
+                                                disabled="@(category.Products.Count > 0 || category.SubCategories.Count > 0)"
+                                                onclick="return confirm('Delete this category?')">Delete</button>
+                                    </form>
                                 </div>
                             </td>
                         </tr>

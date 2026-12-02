@@ -20,7 +20,25 @@
         </div>
     </header>
 
-    
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success">@TempData["SuccessMessage"]</div>
+    }
+
+    <form asp-action="Index" method="get" class="d-flex flex-wrap gap-2 mb-3">
+        <input class="form-control" style="max-width:280px" type="search" name="search" value="@ViewBag.Search" placeholder="Search product, SKU or barcode" />
+        <select class="form-select" style="max-width:180px" name="stockStatus">
+            <option value="">All stock status</option>
+            <option value="Out" selected="@(ViewBag.StockStatus == "Out")">Out of stock</option>
+            <option value="Low" selected="@(ViewBag.StockStatus == "Low")">Low stock</option>
+            <option value="Healthy" selected="@(ViewBag.StockStatus == "Healthy")">Healthy stock</option>
+        </select>
+        <label class="form-check d-flex align-items-center gap-2">
+            <input class="form-check-input" type="checkbox" name="includeInactive" value="true" checked="@(ViewBag.IncludeInactive == true)" />
+            Show inactive
+        </label>
+        <button class="btn btn-outline-primary" type="submit">Filter</button>
+    </form>
 
     <section class="pr-card">
         <div class="pr-table-wrap">
@@ -65,28 +83,35 @@
                         <td class="pr-num">৳@product.SellingPrice</td>
                         <td class="pr-num"><span class="pr-stock pr-warn">@product.StockCount</span></td>
                         <td class="pr-num">@product.ReorderLevel</td>
-                        <td><span class="pr-pill pr-warn">
-                                            @{
-                                                if (product.StockCount == 0)
-                                                {
-                                                    @:Out of Stock
-                                                }
-                                                else if (product.StockCount <= product.ReorderLevel)
-                                                {
-                                                    @:Low Stock
-                                                }
-                                                else
-                                                {
-                                                    @:In Stock
-                                                }
-                                            }
-                        </span></td>
-                        
-                            <td><div class="pr-actions"><button class="pr-link" type="button">
-                                <a asp-action="Edit" asp-controller="Product" asp-route-id="@product.ProductId">Edit</a>
-                                </button><button class="pr-link pr-danger" type="button">
-                                    Deactivate</button></div>
-                                </td>
+                        <td>
+                            @if (!product.IsActive)
+                            {
+                                <span class="pr-pill">Inactive</span>
+                            }
+                            else if (product.StockCount <= 0)
+                            {
+                                <span class="pr-pill pr-warn">Out of Stock</span>
+                            }
+                            else if (product.StockCount <= product.ReorderLevel)
+                            {
+                                <span class="pr-pill pr-warn">Low Stock</span>
+                            }
+                            else
+                            {
+                                <span class="pr-pill">In Stock</span>
+                            }
+                        </td>
+                        <td>
+                            <div class="pr-actions">
+                                <a class="pr-link" asp-action="Edit" asp-controller="Product" asp-route-id="@product.ProductId">Edit</a>
+                                <form asp-controller="Product" asp-action="SetActive" method="post">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@product.ProductId" />
+                                    <input type="hidden" name="isActive" value="@(!product.IsActive)" />
+                                    <button class="pr-link pr-danger" type="submit">@(product.IsActive ? "Deactivate" : "Reactivate")</button>
+                                </form>
+                            </div>
+                        </td>
                     </tr>
                     }
                    

@@ -1,5 +1,5 @@
-
 using Microsoft.EntityFrameworkCore;
+using System.Data;
 using SISB.DataAccess.Interface;
 using SISB.Entities;
 
@@ -9,69 +9,47 @@ namespace SISB.DataAccess.Implementation
     {
         private readonly ApplicationDbContext _dbContext;
 
-        public SaleRepository(ApplicationDbContext dbContext)
-        {
-            _dbContext = dbContext;
-        }
+        public SaleRepository(ApplicationDbContext dbContext) => _dbContext = dbContext;
 
-        public async Task<List<Sale>> GetAllAsync()
-        {
-            return await _dbContext.Sales
-                .AsNoTracking()
+        public async Task<List<Sale>> GetAllAsync() =>
+            await _dbContext.Sales.AsNoTracking()
                 .Include(s => s.Customer)
                 .Include(s => s.CreatedByUser)
-                .Include(s => s.Items)
-                    .ThenInclude(i => i.Product)
-                .OrderByDescending(s => s.SaleDate)
-                .ToListAsync();
-        }
+                .Include(s => s.Items).ThenInclude(i => i.Product)
+                .OrderByDescending(s => s.SaleDate).ToListAsync();
 
-        public async Task<Sale?> GetByIdAsync(int id)
-        {
-            return await _dbContext.Sales
+        public async Task<Sale?> GetByIdAsync(int id) =>
+            await _dbContext.Sales
                 .Include(s => s.Customer)
                 .Include(s => s.CreatedByUser)
-                .Include(s => s.Items)
-                    .ThenInclude(i => i.Product)
+                .Include(s => s.Items).ThenInclude(i => i.Product)
                 .FirstOrDefaultAsync(s => s.SaleId == id);
-        }
 
         public async Task AddAsync(Sale sale)
         {
-            await using var transaction =
-                await _dbContext.Database.BeginTransactionAsync();
-
+            await using var transaction = await _dbContext.Database.BeginTransactionAsync(IsolationLevel.Serializable);
             try
             {
-                if (sale.Items == null || !sale.Items.Any())
-                    throw new InvalidOperationException(
-                        "Add at least one product to the sale.");
+                if (sale.Items == null || sale.Items.Count == 0)
+                    throw new InvalidOperationException("Add at least one product to the sale.");
 
                 foreach (var item in sale.Items)
                 {
-                    if (item.Quantity <= 0 ||
-                        item.Quantity != decimal.Truncate(item.Quantity))
-                    {
-                        throw new InvalidOperationException(
-                            "Product quantity must be a positive whole number.");
-                    }
+                    if (item.Quantity <= 0 || item.Quantity != decimal.Truncate(item.Quantity))
+                        throw new InvalidOperationException("Product quantity must be a positive whole number.");
 
                     var product = await _dbContext.Products
-                        .FirstOrDefaultAsync(p =>
-                            p.ProductId == item.ProductId && p.IsActive);
+                        .FirstOrDefaultAsync(p => p.ProductId == item.ProductId && p.IsActive);
 
                     if (product == null)
-                        throw new InvalidOperationException(
-                            "A selected product was not found or is inactive.");
+                        throw new InvalidOperationException("A selected product was not found or is inactive.");
 
                     if (product.StockCount < item.Quantity)
-                        throw new InvalidOperationException(
-                            $"Insufficient stock for {product.Name}. Available: {product.StockCount}.");
+                        throw new InvalidOperationException($"Insufficient stock for {product.Name}. Available: {product.StockCount}.");
 
                     item.Product = product;
-                    item.UnitCost = product.WAC;
-
-                    product.StockCount -= (int)item.Quantity;
+                    item.UnitCost = product.WAC; // Preserve the WAC at the moment of sale.
+                    product.StockCount -= checked((int)item.Quantity);
 
                     _dbContext.StockMovements.Add(new StockMovement
                     {
@@ -87,25 +65,39 @@ namespace SISB.DataAccess.Implementation
 
                 sale.SaleDate = DateTime.UtcNow;
                 sale.Status = SaleStatus.Confirmed;
-                sale.InvoiceNo = "INV-" +
-                    DateTime.UtcNow.ToString("yyyyMMddHHmmssfff");
+                sale.InvoiceNo = "INV-" + DateTime.UtcNow.ToString("yyyyMMddHHmmssfff");
 
-                sale.Subtotal = sale.Items.Sum(i =>
-                    i.Quantity * i.UnitPrice - i.Discount);
+                sale.Subtotal = sale.Items.Sum(i => i.Quantity * i.UnitPrice - i.Discount);
+                if (sale.Discount < 0 || sale.Discount > sale.Subtotal)
+                    throw new InvalidOperationException("Discount cannot exceed the subtotal.");
 
                 sale.Total = sale.Subtotal - sale.Discount;
-
-                if (sale.Total < 0)
-                    throw new InvalidOperationException(
-                        "Discount cannot exceed the subtotal.");
-
                 if (sale.PaidAmount < 0 || sale.PaidAmount > sale.Total)
-                    throw new InvalidOperationException(
-                        "Paid amount must be between zero and the sale total.");
+                    throw new InvalidOperationException("Paid amount must be between zero and the sale total.");
+
+                if (sale.PaymentMethod == PaymentMethod.Credit)
+                {
+                    if (!sale.CustomerId.HasValue)
+                        throw new InvalidOperationException("A customer is required for credit sales.");
+
+                    var customer = await _dbContext.Customers
+                        .FirstOrDefaultAsync(c => c.CustomerId == sale.CustomerId.Value && c.IsActive);
+                    if (customer == null)
+                        throw new InvalidOperationException("The selected customer is inactive or missing.");
+
+                    var newDue = sale.Total - sale.PaidAmount;
+                    if (newDue < 0 || customer.DueBalance + newDue > customer.CreditLimit)
+                        throw new InvalidOperationException("The sale exceeds the customer's available credit limit.");
+
+                    customer.DueBalance += newDue;
+                }
+                else if (sale.PaidAmount != sale.Total)
+                {
+                    throw new InvalidOperationException("Non-credit sales must be paid in full.");
+                }
 
                 await _dbContext.Sales.AddAsync(sale);
                 await _dbContext.SaveChangesAsync();
-
                 await transaction.CommitAsync();
             }
             catch
@@ -115,7 +107,6 @@ namespace SISB.DataAccess.Implementation
             }
         }
 
-        // Draft-only update. Confirmed sales must use the return workflow.
         public async Task UpdateAsync(Sale sale)
         {
             var existing = await _dbContext.Sales
@@ -126,30 +117,24 @@ namespace SISB.DataAccess.Implementation
                 throw new KeyNotFoundException("Sale not found.");
 
             if (existing.Status != SaleStatus.Draft)
-                throw new InvalidOperationException(
-                    "Only draft sales can be edited.");
+                throw new InvalidOperationException("Only draft sales can be edited.");
 
             existing.CustomerId = sale.CustomerId;
             existing.PaymentMethod = sale.PaymentMethod;
             existing.Discount = sale.Discount;
             existing.PaidAmount = sale.PaidAmount;
-
             await _dbContext.SaveChangesAsync();
         }
 
-        // Draft-only delete.
         public async Task DeleteAsync(int id)
         {
             var sale = await _dbContext.Sales
                 .Include(s => s.Items)
                 .FirstOrDefaultAsync(s => s.SaleId == id);
 
-            if (sale == null)
-                return;
-
+            if (sale == null) return;
             if (sale.Status != SaleStatus.Draft)
-                throw new InvalidOperationException(
-                    "Only draft sales can be deleted.");
+                throw new InvalidOperationException("Only draft sales can be deleted.");
 
             _dbContext.Sales.Remove(sale);
             await _dbContext.SaveChangesAsync();

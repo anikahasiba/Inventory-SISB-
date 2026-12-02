@@ -5,10 +5,13 @@ using SISB.DataAccess;
 using SISB.Entities;
 using SISB.Web.UI.ViewModels.Stock;
 using System.Security.Claims;
+using System.Data;
 
 namespace SISB.Web.UI.Controllers.Admin
 {
     //[Authorize]
+    [Authorize(Roles = "Owner,Manager,Sales Staff")]
+
     public class StockController : Controller
     {
         private readonly ApplicationDbContext _context;
@@ -22,10 +25,10 @@ namespace SISB.Web.UI.Controllers.Admin
             User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty;
 
         private bool CanApprove =>
-            User.IsInRole("Owner") || User.IsInRole("Admin") ||
-            User.IsInRole("Manager");
+            User.IsInRole("Owner") || User.IsInRole("Manager");
 
-        private bool CanManageCounts => CanApprove;
+        // The SRS allows Sales Staff to enter counts; only Owner/Manager can approve.
+        private bool CanManageCounts => true;
 
         // ----------------------------------------------------
         // STOCK DASHBOARD
@@ -38,6 +41,7 @@ namespace SISB.Web.UI.Controllers.Admin
             string? movementType)
         {
             var productsQuery = _context.Products
+                .Where(p => p.IsActive)
                 .Include(p => p.Category)
                 .AsQueryable();
 
@@ -95,8 +99,27 @@ namespace SISB.Web.UI.Controllers.Admin
                 .Take(200)
                 .ToListAsync();
 
+            // Sales Staff see only their own adjustment/count/ledger activity.
+            if (User.IsInRole("Sales Staff"))
+            {
+                adjustments = adjustments
+                    .Where(a => a.CreatedBy == CurrentUserId)
+                    .ToList();
+                counts = counts
+                    .Where(count => count.StartedBy == CurrentUserId)
+                    .ToList();
+                movements = movements
+                    .Where(m => m.CreatedBy == CurrentUserId)
+                    .ToList();
+            }
+
             var allProducts = await _context.Products
+                .Where(p => p.IsActive)
                 .ToListAsync();
+
+            ViewBag.Search = search;
+            ViewBag.StockStatus = status;
+            ViewBag.MovementType = movementType;
 
             var model = new StockIndexViewModel
             {
@@ -151,7 +174,7 @@ namespace SISB.Web.UI.Controllers.Admin
             }
 
             var product = await _context.Products
-                .FirstOrDefaultAsync(p => p.ProductId == model.ProductId);
+                .FirstOrDefaultAsync(p => p.ProductId == model.ProductId && p.IsActive);
 
             if (product == null)
             {
@@ -270,7 +293,7 @@ namespace SISB.Web.UI.Controllers.Admin
             }
 
             var product = await _context.Products
-                .FirstOrDefaultAsync(p => p.ProductId == model.ProductId);
+                .FirstOrDefaultAsync(p => p.ProductId == model.ProductId && p.IsActive);
 
             if (product == null)
             {
@@ -345,7 +368,7 @@ namespace SISB.Web.UI.Controllers.Admin
                 return Forbid();
 
             await using var transaction =
-                await _context.Database.BeginTransactionAsync();
+                await _context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
 
             var adjustment = await _context.StockAdjustments
                 .FirstOrDefaultAsync(a => a.StockAdjustmentId == id);
@@ -520,6 +543,9 @@ namespace SISB.Web.UI.Controllers.Admin
             if (count == null)
                 return NotFound();
 
+            if (count.StartedBy != CurrentUserId && !CanApprove)
+                return Forbid();
+
             if (count.Status != StockCountStatus.Draft)
                 return BadRequest("Only draft counts can be edited.");
 
@@ -553,6 +579,9 @@ namespace SISB.Web.UI.Controllers.Admin
 
             if (count == null)
                 return NotFound();
+
+            if (count.StartedBy != CurrentUserId && !CanApprove)
+                return Forbid();
 
             if (count.Status != StockCountStatus.Draft)
                 return BadRequest("Only draft counts can be edited.");
@@ -592,6 +621,9 @@ namespace SISB.Web.UI.Controllers.Admin
             if (count == null)
                 return NotFound();
 
+            if (count.StartedBy != CurrentUserId && !CanApprove)
+                return Forbid();
+
             if (count.Status != StockCountStatus.Draft)
                 return BadRequest("Only draft counts can be submitted.");
 
@@ -616,7 +648,7 @@ namespace SISB.Web.UI.Controllers.Admin
                 return Forbid();
 
             await using var transaction =
-                await _context.Database.BeginTransactionAsync();
+                await _context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
 
             var count = await _context.StockCounts
                 .Include(c => c.Items)
@@ -719,6 +751,9 @@ namespace SISB.Web.UI.Controllers.Admin
 
             if (count == null)
                 return NotFound();
+
+            if (count.StartedBy != CurrentUserId && !CanApprove)
+                return Forbid();
 
             if (count.Status != StockCountStatus.Draft)
                 return BadRequest("Only draft counts can be deleted.");

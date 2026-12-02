@@ -8,47 +8,31 @@ namespace SISB.Facade.Implementation
     {
         private readonly IAuditLogRepository _auditLogRepository;
 
-        public AuditLogFacade(IAuditLogRepository auditLogRepository)
-        {
+        public AuditLogFacade(IAuditLogRepository auditLogRepository) =>
             _auditLogRepository = auditLogRepository;
-        }
 
-        public async Task<List<AuditLog>> GetAuditLogsAsync()
-        {
-            return await _auditLogRepository.GetAllAsync();
-        }
+        public Task<List<AuditLog>> GetAuditLogsAsync() =>
+            _auditLogRepository.GetAllAsync();
 
-        public async Task<AuditLog?> GetAuditLogByIdAsync(int id)
-        {
-            return await _auditLogRepository.GetByIdAsync(id);
-        }
+        public Task<AuditLog?> GetAuditLogByIdAsync(int id) =>
+            id <= 0 ? Task.FromResult<AuditLog?>(null) : _auditLogRepository.GetByIdAsync(id);
 
         public async Task AddAuditLogAsync(AuditLog auditLog)
         {
             ArgumentNullException.ThrowIfNull(auditLog);
+            if (string.IsNullOrWhiteSpace(auditLog.UserId) ||
+                string.IsNullOrWhiteSpace(auditLog.Entity) ||
+                string.IsNullOrWhiteSpace(auditLog.Action))
+                throw new ArgumentException("Audit log user, entity and action are required.");
+
             await _auditLogRepository.AddAsync(auditLog);
         }
 
-        public async Task<bool> UpdateAuditLogAsync(AuditLog auditLog)
-        {
-            ArgumentNullException.ThrowIfNull(auditLog);
+        // Audit data must remain append-only.
+        public Task<bool> UpdateAuditLogAsync(AuditLog auditLog) =>
+            Task.FromResult(false);
 
-            var existing = await _auditLogRepository.GetByIdAsync(auditLog.AuditLogId);
-            if (existing == null)
-                return false;
-
-            await _auditLogRepository.UpdateAsync(auditLog);
-            return true;
-        }
-
-        public async Task<bool> DeleteAuditLogAsync(int id)
-        {
-            var existing = await _auditLogRepository.GetByIdAsync(id);
-            if (existing == null)
-                return false;
-
-            await _auditLogRepository.DeleteAsync(id);
-            return true;
-        }
+        public Task<bool> DeleteAuditLogAsync(int id) =>
+            Task.FromResult(false);
     }
 }

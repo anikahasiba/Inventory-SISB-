@@ -50,14 +50,19 @@ namespace SISB.Facade.Implementation
             return true;
         }
 
-        public async Task<bool> DeleteSupplierAsync(int id)
+        public async Task<bool> SetSupplierActiveAsync(int id, bool isActive)
         {
             var existing = await _supplierRepository.GetByIdAsync(id);
             if (existing == null)
                 return false;
 
-            await _supplierRepository.DeleteAsync(id);
+            existing.IsActive = isActive;
+            await _supplierRepository.UpdateAsync(existing);
             return true;
         }
+
+        // Supplier history and balances must be retained; delete is a soft deactivation.
+        public Task<bool> DeleteSupplierAsync(int id) =>
+            SetSupplierActiveAsync(id, false);
     }
 }

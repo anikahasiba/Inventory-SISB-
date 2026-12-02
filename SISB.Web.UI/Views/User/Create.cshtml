@@ -1,0 +1,29 @@
+@model SISB.Web.UI.Controllers.Admin.UserCreateViewModel
+@{
+    Layout = "_PrivateLayout";
+    ViewData["Title"] = "Create User";
+}
+<div class="container py-4">
+    <h2>Create user</h2>
+    <form asp-action="Create" method="post" class="card card-body mt-3">
+        <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+        <label asp-for="FullName" class="form-label"></label>
+        <input asp-for="FullName" class="form-control" />
+        <span asp-validation-for="FullName" class="text-danger"></span>
+        <label asp-for="Email" class="form-label mt-3"></label>
+        <input asp-for="Email" class="form-control" />
+        <span asp-validation-for="Email" class="text-danger"></span>
+        <label asp-for="Password" class="form-label mt-3"></label>
+        <input asp-for="Password" class="form-control" />
+        <span asp-validation-for="Password" class="text-danger"></span>
+        <label asp-for="Role" class="form-label mt-3"></label>
+        <select asp-for="Role" class="form-select">
+            <option>Sales Staff</option><option>Manager</option><option>Owner</option>
+        </select>
+        <div class="mt-4">
+            <button class="btn btn-primary">Create</button>
+            <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+        </div>
+    </form>
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

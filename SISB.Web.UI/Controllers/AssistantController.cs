@@ -71,13 +71,13 @@ public class AssistantController : Controller
         {
             _logger.LogWarning(ex, "AI assistant is not configured.");
             return StatusCode(StatusCodes.Status503ServiceUnavailable,
-                new { error = "The AI Assistant is not configured yet. Add OpenAI:ApiKey to User Secrets or environment variables." });
+                new { error = "The AI Assistant is not configured yet. Add Gemini:ApiKey to SISB.Web.Service User Secrets or environment variables." });
         }
         catch (HttpRequestException ex)
         {
-            _logger.LogError(ex, "OpenAI request failed.");
+            _logger.LogError(ex, "Gemini assistant request failed.");
             return StatusCode(StatusCodes.Status502BadGateway,
-                new { error = "The AI service could not be reached. Please try again shortly." });
+                new { error = "The Gemini AI service could not complete the request. Check the API service logs and Gemini API key." });
         }
         catch (TaskCanceledException) when (!cancellationToken.IsCancellationRequested)
         {

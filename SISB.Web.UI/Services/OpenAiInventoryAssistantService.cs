@@ -50,10 +50,7 @@ public sealed class OpenAiInventoryAssistantService : IInventoryAssistantService
         var payload = new
         {
             model,
-            instructions = instructions + "
-
-CURRENT SISB DATA SNAPSHOT:
-" + inventoryContext,
+            instructions = instructions + "\\n\\nCURRENT SISB DATA SNAPSHOT:\\n" + inventoryContext,
             input = question,
             max_output_tokens = 900
         };
@@ -90,8 +87,7 @@ CURRENT SISB DATA SNAPSHOT:
             }
         }
 
-        var answer = string.Join("
-", parts).Trim();
+        var answer = string.Join("\\n", parts).Trim();
         return string.IsNullOrWhiteSpace(answer)
             ? "I couldn't generate an answer from the available SISB data. Please try rephrasing your question."
             : answer;

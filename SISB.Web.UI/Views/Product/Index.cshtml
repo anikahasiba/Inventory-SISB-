@@ -1,30 +1,120 @@
 ﻿@using SISB.Entities
 @model ProductSupplierCategory
+
 @{
     Layout = "_PrivateLayout";
     ViewData["Title"] = "Products";
 }
 
-<link rel="stylesheet" href="~/css/Admin/Product.css" asp-append-version="true" />
+<link rel="stylesheet"
+      href="~/css/Admin/Product.css"
+      asp-append-version="true" />
 
 <div class="pr">
 
     <header class="pr-top">
         <div>
             <h2>Products</h2>
-            <p>@ViewBag.ActiveProductCount active products · @ViewBag.NeedAttentions need attention</p>
+            <p>
+                @ViewBag.ActiveProductCount active products ·
+                @ViewBag.NeedAttentions need attention
+            </p>
         </div>
+
         <div class="pr-tools">
-            <button class="pr-btn pr-btn-ghost" type="button">Import CSV or Excel</button>
-            <a asp-controller="Product" asp-action="Create"> <button class="pr-btn" type="button" id="open-add">Add product</button></a>
+            <a asp-controller="Product"
+               asp-action="Create"
+               class="pr-btn"
+               id="open-add">
+                Add product
+            </a>
         </div>
     </header>
 
+<<<<<<< Updated upstream
     
+=======
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success">
+            @TempData["SuccessMessage"]
+        </div>
+    }
 
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger">
+            @TempData["ErrorMessage"]
+        </div>
+    }
+
+    <!-- FILTER -->
+    <form asp-action="Index"
+          method="get"
+          class="d-flex flex-wrap gap-2 mb-3">
+
+        <input class="form-control"
+               style="max-width:280px"
+               type="search"
+               name="search"
+               value="@ViewBag.Search"
+               placeholder="Search product, SKU or barcode" />
+
+        <select class="form-select"
+                style="max-width:180px"
+                name="stockStatus">
+
+            <option value="">All stock status</option>
+
+            <option value="Out"
+                    selected="@(ViewBag.StockStatus == "Out")">
+                Out of stock
+            </option>
+
+            <option value="Low"
+                    selected="@(ViewBag.StockStatus == "Low")">
+                Low stock
+            </option>
+
+            <option value="Healthy"
+                    selected="@(ViewBag.StockStatus == "Healthy")">
+                Healthy stock
+            </option>
+
+        </select>
+
+        <label class="form-check d-flex align-items-center gap-2">
+
+            <input class="form-check-input"
+                   type="checkbox"
+                   name="includeInactive"
+                   value="true"
+                   checked="@(ViewBag.IncludeInactive == true)" />
+
+            Show inactive
+
+        </label>
+
+        <button class="btn btn-outline-primary"
+                type="submit">
+            Filter
+        </button>
+
+        <a asp-action="Index"
+           class="btn btn-outline-secondary">
+            Clear
+        </a>
+
+    </form>
+>>>>>>> Stashed changes
+
+    <!-- PRODUCT TABLE -->
     <section class="pr-card">
+
         <div class="pr-table-wrap">
+
             <table class="pr-table">
+
                 <thead>
                     <tr>
                         <th>Product</th>
@@ -35,25 +125,11 @@
                         <th class="pr-num">In stock</th>
                         <th class="pr-num">Reorder at</th>
                         <th>Status</th>
-                        <th></th>
+                        <th>Actions</th>
                     </tr>
                 </thead>
-                <tbody>
-                   
-                    @foreach(var product in Model.product)
-                    {
-                     <tr>
-                       
-                            
-                        <td><div class="pr-prod"><span class="pr-thumb" aria-hidden="true">SO</span><div><b>@product.Name</b><small>@product.SKU</small></div></div></td>
-                            <td>
-                                @{
-                                    var CategoryName = Model.category
-                                        .Where(c => c.CategoryId == product.CategoryId)
-                                        .Select(c => c.Name)
-                                        .FirstOrDefault();
-                                }
 
+<<<<<<< Updated upstream
                                 @CategoryName
                         </td>
                             <td>@{
@@ -88,60 +164,195 @@
                                     Deactivate</button></div>
                                 </td>
                     </tr>
+=======
+                <tbody>
+
+                    @if (Model.product == null ||
+                         !Model.product.Any())
+                    {
+                        <tr>
+                            <td colspan="9"
+                                class="text-center py-4">
+                                No products found.
+                            </td>
+                        </tr>
+>>>>>>> Stashed changes
                     }
-                   
+                    else
+                    {
+                        @foreach (var product in Model.product)
+                        {
+                            var categoryName = Model.category
+                                .FirstOrDefault(c =>
+                                    c.CategoryId == product.CategoryId)?.Name;
+
+                            var supplierName = Model.supplier
+                                .FirstOrDefault(s =>
+                                    s.SupplierId == product.PreferredSupplierId)?.Name;
+
+                            <tr>
+
+                                <!-- PRODUCT -->
+                                <td>
+                                    <div class="pr-prod">
+                                        <span class="pr-thumb"
+                                              aria-hidden="true">
+                                            SO
+                                        </span>
+
+                                        <div>
+                                            <b>@product.Name</b>
+                                            <small>@product.SKU</small>
+                                        </div>
+                                    </div>
+                                </td>
+
+                                <!-- CATEGORY -->
+                                <td>
+                                    @categoryName
+                                </td>
+
+                                <!-- SUPPLIER -->
+                                <td>
+                                    @(supplierName ?? "N/A")
+                                </td>
+
+                                <!-- BUY PRICE -->
+                                <td class="pr-num">
+                                    ৳@product.PurchasePrice.ToString("N2")
+                                </td>
+
+                                <!-- SELL PRICE -->
+                                <td class="pr-num">
+                                    ৳@product.SellingPrice.ToString("N2")
+                                </td>
+
+                                <!-- STOCK -->
+                                <td class="pr-num">
+                                    <span class="pr-stock pr-warn">
+                                        @product.StockCount
+                                    </span>
+                                </td>
+
+                                <!-- REORDER -->
+                                <td class="pr-num">
+                                    @product.ReorderLevel
+                                </td>
+
+                                <!-- STATUS -->
+                                <td>
+
+                                    @if (!product.IsActive)
+                                    {
+                                        <span class="pr-pill">
+                                            Inactive
+                                        </span>
+                                    }
+                                    else if (product.StockCount <= 0)
+                                    {
+                                        <span class="pr-pill pr-warn">
+                                            Out of Stock
+                                        </span>
+                                    }
+                                    else if (product.StockCount <= product.ReorderLevel)
+                                    {
+                                        <span class="pr-pill pr-warn">
+                                            Low Stock
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="pr-pill">
+                                            In Stock
+                                        </span>
+                                    }
+
+                                </td>
+
+                                <!-- ACTIONS -->
+                                <td>
+
+                                    <div class="pr-actions">
+
+                                        <a class="pr-link"
+                                           asp-controller="Product"
+                                           asp-action="Edit"
+                                           asp-route-id="@product.ProductId">
+                                            Edit
+                                        </a>
+
+                                        @if (product.IsActive)
+                                        {
+                                            <!-- DEACTIVATE -->
+                                            <form asp-controller="Product"
+                                                  asp-action="SetActive"
+                                                  method="post">
+
+                                                @Html.AntiForgeryToken()
+
+                                                <input type="hidden"
+                                                       name="id"
+                                                       value="@product.ProductId" />
+
+                                                <input type="hidden"
+                                                       name="isActive"
+                                                       value="false" />
+
+                                                <button type="submit"
+                                                        class="pr-link pr-danger"
+                                                        onclick="return confirm('Are you sure you want to deactivate this product?')">
+                                                    Deactivate
+                                                </button>
+
+                                            </form>
+                                        }
+                                        else
+                                        {
+                                            <!-- REACTIVATE -->
+                                            <form asp-controller="Product"
+                                                  asp-action="SetActive"
+                                                  method="post">
+
+                                                @Html.AntiForgeryToken()
+
+                                                <input type="hidden"
+                                                       name="id"
+                                                       value="@product.ProductId" />
+
+                                                <input type="hidden"
+                                                       name="isActive"
+                                                       value="true" />
+
+                                                <button type="submit"
+                                                        class="pr-link pr-success"
+                                                        onclick="return confirm('Are you sure you want to reactivate this product?')">
+                                                    Reactivate
+                                                </button>
+
+                                            </form>
+                                        }
+
+                                    </div>
+
+                                </td>
+
+                            </tr>
+                        }
+                    }
+
                 </tbody>
+
             </table>
+
         </div>
+
         <div class="pr-foot">
-            <span>Showing 1–7 of 120 products. Products with stock history can be deactivated but not deleted.</span>
-            <div class="pr-pager" aria-label="Pages">
-                <button type="button" aria-label="Previous page">‹</button>
-                <button type="button" aria-current="page">1</button>
-                <button type="button">2</button>
-                <button type="button">3</button>
-                <button type="button" aria-label="Next page">›</button>
-            </div>
+            <span>
+                Showing @Model.product.Count products.
+                Products with stock history can be deactivated but not deleted.
+            </span>
         </div>
+
     </section>
 
-    <dialog id="add-dialog" class="pr-dialog" aria-labelledby="add-title">
-        <form method="dialog">
-            <h3 id="add-title">Add product</h3>
-            <p class="pr-sub">Leave SKU empty and SmartStock will generate one.</p>
-            <div class="pr-fgrid">
-                <label class="pr-field pr-wide">Product name<input type="text" required></label>
-                <label class="pr-field">SKU<input type="text" placeholder="Auto-generated"></label>
-                <label class="pr-field">Barcode<input type="text" inputmode="numeric"></label>
-                <label class="pr-field">
-                    Category
-                    <select><option>Rice and grains</option><option>Cooking oil</option><option>Pulses</option><option>Dairy</option><option>Sugar and salt</option><option>Snacks</option><option>Stationery</option></select>
-                </label>
-                <label class="pr-field">
-                    Unit
-                    <select><option>pcs</option><option>kg</option><option>box</option></select>
-                </label>
-                <label class="pr-field">Purchase price (৳)<input type="number" min="0" step="0.01" required></label>
-                <label class="pr-field">Selling price (৳)<input type="number" min="0" step="0.01" required></label>
-                <label class="pr-field">
-                    Reorder level
-                    <input type="number" min="0">
-                    <span class="pr-hint">Leave empty to use the AI-calculated level once there is enough sales data.</span>
-                </label>
-                <label class="pr-field">
-                    Preferred supplier
-                    <select><option>Karim Wholesale</option><option>Meghna Traders</option><option>Dhaka Dairy Supply</option><option>Paper Point</option></select>
-                </label>
-                <label class="pr-field pr-wide">Product image<input type="file" accept="image/*"></label>
-                <label class="pr-check pr-wide"><input type="checkbox"> Track expiry dates (stock is held in batches)</label>
-            </div>
-            <div class="pr-dfoot">
-                <button class="pr-btn pr-btn-ghost" value="cancel">Cancel</button>
-                <button class="pr-btn" value="save">Save product</button>
-            </div>
-        </form>
-    </dialog>
-
 </div>
-
-

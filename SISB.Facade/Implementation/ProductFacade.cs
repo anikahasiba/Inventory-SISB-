@@ -24,6 +24,9 @@ namespace SISB.Facade.Implementation
             return await _productRepository.GetByIdAsync(id);
         }
 
+            return _productRepository.GetByIdAsync(id);
+        }
+
         public async Task AddProductAsync(Product product)
         {
             ArgumentNullException.ThrowIfNull(product);
@@ -52,6 +55,7 @@ namespace SISB.Facade.Implementation
             existingProduct.IsActive = product.IsActive;
             existingProduct.ImageUrl = product.ImageUrl;
             await _productRepository.UpdateAsync(existingProduct);
+
             return true;
         }
 

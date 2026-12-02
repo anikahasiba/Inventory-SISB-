@@ -7,6 +7,7 @@ using SISB.Web.UI.ViewModels.Account;
 
 namespace SISB.Web.UI.Controllers
 {
+    [AllowAnonymous]
     public class AccountController : Controller
     {
         private const string CustomerRole = "Customer";

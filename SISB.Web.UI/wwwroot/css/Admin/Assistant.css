@@ -516,3 +516,20 @@
         max-width: 100%
     }
 }
+
+
+/* Structured assistant answer formatting */
+.as-bub .as-answer-table-wrap { overflow-x: auto; max-width: 100%; margin: 10px 0; }
+.as-bub .as-answer-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.as-bub .as-answer-table th,
+.as-bub .as-answer-table td { border: 1px solid var(--line); padding: 7px 9px; text-align: left; vertical-align: top; }
+.as-bub .as-answer-table th { background: #f3f7f9; color: #253047; font-weight: 700; }
+.as-bub h3, .as-bub h4, .as-bub h5 { color: #17243a; font-weight: 700; margin: 12px 0 6px; }
+.as-bub h3 { font-size: 15px; }
+.as-bub h4 { font-size: 14px; }
+.as-bub h5 { font-size: 13px; }
+.as-bub .as-answer-list { margin: 6px 0 10px; padding-left: 22px; }
+.as-bub .as-answer-list li { margin: 4px 0; }
+.as-bub strong { font-weight: 700; color: #17243a; }
+.as-me .as-bub strong { color: #fff; }
+.as-bub code { background: #f1f4f8; border-radius: 4px; padding: 1px 4px; }

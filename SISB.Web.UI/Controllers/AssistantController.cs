@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using SISB.DataAccess;
 using SISB.Entities;
+using SISB.Web.UI.Services;
 using System.Security.Claims;
 
 namespace SISB.Web.UI.Controllers;

@@ -1,0 +1,76 @@
+using Microsoft.AspNetCore.Mvc;
+using SISB.Web.Service.Services;
+using System.Security.Cryptography;
+using System.Text;
+
+namespace SISB.Web.Service.Controllers;
+
+[ApiController]
+[Route("api/assistant")]
+public sealed class AssistantApiController : ControllerBase
+{
+    private readonly IOpenAiInventoryAssistant _assistant;
+    private readonly IConfiguration _configuration;
+    private readonly ILogger<AssistantApiController> _logger;
+
+    public AssistantApiController(
+        IOpenAiInventoryAssistant assistant,
+        IConfiguration configuration,
+        ILogger<AssistantApiController> logger)
+    {
+        _assistant = assistant;
+        _configuration = configuration;
+        _logger = logger;
+    }
+
+    [HttpPost("ask")]
+    public async Task<IActionResult> Ask(
+        [FromBody] AssistantApiRequest? request,
+        CancellationToken cancellationToken)
+    {
+        var expectedKey = _configuration["AssistantApi:InternalApiKey"];
+        var suppliedKey = Request.Headers["X-SISB-Internal-Key"].ToString();
+
+        if (string.IsNullOrWhiteSpace(expectedKey) || string.IsNullOrWhiteSpace(suppliedKey))
+            return Unauthorized(new { error = "Assistant API authentication is not configured." });
+
+        var expectedBytes = Encoding.UTF8.GetBytes(expectedKey);
+        var suppliedBytes = Encoding.UTF8.GetBytes(suppliedKey);
+        if (expectedBytes.Length != suppliedBytes.Length ||
+            !CryptographicOperations.FixedTimeEquals(expectedBytes, suppliedBytes))
+            return Unauthorized(new { error = "Invalid service credentials." });
+
+        if (request == null || string.IsNullOrWhiteSpace(request.Question))
+            return BadRequest(new { error = "Please provide a question." });
+
+        var question = request.Question.Trim();
+        if (question.Length > 500)
+            return BadRequest(new { error = "Question must be 500 characters or fewer." });
+
+        try
+        {
+            var answer = await _assistant.AskAsync(question, cancellationToken);
+            return Ok(new AssistantApiResponse(answer, DateTime.UtcNow));
+        }
+        catch (InvalidOperationException ex)
+        {
+            _logger.LogError(ex, "OpenAI assistant configuration error.");
+            return StatusCode(StatusCodes.Status503ServiceUnavailable,
+                new { error = "OpenAI API is not configured on SISB.Web.Service." });
+        }
+        catch (HttpRequestException ex)
+        {
+            _logger.LogError(ex, "OpenAI request failed.");
+            return StatusCode(StatusCodes.Status502BadGateway,
+                new { error = "The OpenAI service could not complete the request." });
+        }
+        catch (TaskCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            return StatusCode(StatusCodes.Status504GatewayTimeout,
+                new { error = "The AI request timed out." });
+        }
+    }
+}
+
+public sealed record AssistantApiRequest(string Question);
+public sealed record AssistantApiResponse(string Answer, DateTime CreatedAtUtc);

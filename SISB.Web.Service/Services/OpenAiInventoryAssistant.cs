@@ -137,70 +137,223 @@ public sealed class GeminiInventoryAssistant : IInventoryAssistantEngine
 
     private async Task<string> BuildInventoryContextAsync(CancellationToken cancellationToken)
     {
+        // This is a read-only, business-data snapshot. Identity, permissions,
+        // user credentials, audit records and AI chat logs are deliberately excluded.
+        // Keep per-table detail bounded to avoid sending an unbounded database dump
+        // to the external model. Counts and totals are calculated across the full tables.
+        const int detailLimit = 150;
         var now = DateTime.UtcNow;
         var since = now.AddDays(-30);
 
+        var categoryCount = await _db.Categories.AsNoTracking().CountAsync(cancellationToken);
+        var categories = await _db.Categories.AsNoTracking()
+            .OrderBy(c => c.Name).Take(detailLimit)
+            .Select(c => new { c.CategoryId, c.Name, c.ParentCategoryId }).ToListAsync(cancellationToken);
+
+        var productCount = await _db.Products.AsNoTracking().CountAsync(cancellationToken);
+        var activeProductCount = await _db.Products.AsNoTracking().CountAsync(p => p.IsActive, cancellationToken);
         var products = await _db.Products.AsNoTracking()
-            .Where(p => p.IsActive)
-            .OrderBy(p => p.StockCount)
-            .Select(p => new
-            {
-                p.Name, p.SKU, p.StockCount, p.Unit, p.PurchasePrice, p.SellingPrice,
-                p.WAC, p.ReorderLevel,
-                Supplier = p.PreferredSupplier == null ? null : p.PreferredSupplier.Name
-            })
-            .Take(150)
+            .OrderBy(p => p.Name).Take(detailLimit)
+            .Select(p => new {
+                p.ProductId, p.Name, p.SKU, p.Barcode, p.CategoryId,
+                Category = p.Category.Name, p.PreferredSupplierId,
+                PreferredSupplier = p.PreferredSupplier == null ? null : p.PreferredSupplier.Name,
+                p.StockCount, p.Unit, p.PurchasePrice, p.SellingPrice, p.WAC,
+                p.ReorderLevel, p.IsExpiryTracked, p.IsActive
+            }).ToListAsync(cancellationToken);
+
+        var batchCount = await _db.ProductBatches.AsNoTracking().CountAsync(cancellationToken);
+        var batches = await _db.ProductBatches.AsNoTracking()
+            .OrderBy(b => b.ExpiryDate).Take(detailLimit)
+            .Select(b => new { b.ProductBatchId, Product = b.Product.Name, b.ProductId, b.BatchNo, b.ExpiryDate, b.Quantity })
             .ToListAsync(cancellationToken);
 
-        var sales = await _db.Sales.AsNoTracking()
-            .Where(s => s.SaleDate >= since && s.SaleDate <= now)
-            .OrderByDescending(s => s.SaleDate)
-            .Select(s => new
-            {
-                s.SaleDate, s.InvoiceNo, s.Total,
-                Items = s.Items.Select(i => new
-                {
-                    Product = i.Product.Name, i.Quantity, i.UnitPrice, i.UnitCost, i.Discount
-                })
-            })
-            .Take(300)
-            .ToListAsync(cancellationToken);
-
+        var supplierCount = await _db.Suppliers.AsNoTracking().CountAsync(cancellationToken);
         var suppliers = await _db.Suppliers.AsNoTracking()
-            .Where(s => s.IsActive)
-            .OrderByDescending(s => s.Balance)
-            .Select(s => new { s.Name, s.Balance, s.LeadTimeDays })
-            .Take(50)
+            .OrderBy(s => s.Name).Take(detailLimit)
+            .Select(s => new { s.SupplierId, s.Name, s.PaymentTerms, s.LeadTimeDays, s.Balance, s.IsActive })
             .ToListAsync(cancellationToken);
 
-        var reorder = await _db.ReorderSuggestions.AsNoTracking()
-            .Where(r => r.Status == ReorderSuggestionStatus.Open)
-            .OrderBy(r => r.DaysOfStockLeft)
-            .Select(r => new
-            {
-                Product = r.Product.Name, r.SuggestedQty, r.DaysOfStockLeft,
-                Supplier = r.Supplier == null ? null : r.Supplier.Name, r.GeneratedAt
-            })
-            .Take(50)
+        var customerCount = await _db.Customers.AsNoTracking().CountAsync(cancellationToken);
+        var customers = await _db.Customers.AsNoTracking()
+            .OrderBy(c => c.Name).Take(detailLimit)
+            .Select(c => new { c.CustomerId, c.Name, c.CreditLimit, c.DueBalance, c.IsActive })
             .ToListAsync(cancellationToken);
+
+        var purchaseOrderCount = await _db.PurchaseOrders.AsNoTracking().CountAsync(cancellationToken);
+        var purchaseOrders = await _db.PurchaseOrders.AsNoTracking()
+            .OrderByDescending(p => p.OrderDate).Take(detailLimit)
+            .Select(p => new {
+                p.PurchaseOrderId, p.PoNumber, Supplier = p.Supplier.Name, p.SupplierId,
+                Status = p.Status.ToString(), p.OrderDate, p.ExpectedDate, p.ReceivedDate, p.TotalAmount,
+                Items = p.Items.Select(i => new {
+                    Product = i.Product.Name, i.ProductId, i.QtyOrdered, i.QtyReceived, i.UnitCost
+                })
+            }).ToListAsync(cancellationToken);
+
+        var purchaseItemCount = await _db.PurchaseOrderItems.AsNoTracking().CountAsync(cancellationToken);
+        var purchaseItemTotals = await _db.PurchaseOrderItems.AsNoTracking()
+            .GroupBy(_ => 1)
+            .Select(g => new { OrderedQuantity = g.Sum(i => i.QtyOrdered), ReceivedQuantity = g.Sum(i => i.QtyReceived), PurchaseValue = g.Sum(i => i.QtyOrdered * i.UnitCost) })
+            .FirstOrDefaultAsync(cancellationToken);
+
+        var goodsReceiptCount = await _db.GoodsReceipts.AsNoTracking().CountAsync(cancellationToken);
+        var goodsReceipts = await _db.GoodsReceipts.AsNoTracking()
+            .OrderByDescending(g => g.ReceivedAt).Take(detailLimit)
+            .Select(g => new {
+                g.GoodsReceiptId, g.GrnNumber, PurchaseOrder = g.PurchaseOrder.PoNumber,
+                Supplier = g.PurchaseOrder.Supplier.Name, g.ReceivedAt, g.Notes,
+                Items = g.Items.Select(i => new { Product = i.Product.Name, i.QuantityReceived, i.UnitCost, Batch = i.ProductBatch == null ? null : i.ProductBatch.BatchNo })
+            }).ToListAsync(cancellationToken);
+
+        var saleCount = await _db.Sales.AsNoTracking().CountAsync(cancellationToken);
+        var salesPeriod = await _db.Sales.AsNoTracking()
+            .Where(s => s.SaleDate >= since && s.SaleDate <= now)
+            .GroupBy(_ => 1)
+            .Select(g => new { Count = g.Count(), Total = g.Sum(s => s.Total), Paid = g.Sum(s => s.PaidAmount), Discount = g.Sum(s => s.Discount) })
+            .FirstOrDefaultAsync(cancellationToken);
+        var sales = await _db.Sales.AsNoTracking()
+            .OrderByDescending(s => s.SaleDate).Take(detailLimit)
+            .Select(s => new {
+                s.SaleId, s.InvoiceNo, Customer = s.Customer == null ? "Walk-in customer" : s.Customer.Name,
+                s.SaleDate, s.Subtotal, s.Discount, s.Total, s.PaidAmount,
+                PaymentMethod = s.PaymentMethod.ToString(), Status = s.Status.ToString(),
+                Items = s.Items.Select(i => new {
+                    Product = i.Product.Name, i.Quantity, i.UnitPrice, i.UnitCost, i.Discount,
+                    Batch = i.ProductBatch == null ? null : i.ProductBatch.BatchNo
+                })
+            }).ToListAsync(cancellationToken);
+
+        var saleReturnCount = await _db.SaleReturns.AsNoTracking().CountAsync(cancellationToken);
+        var saleReturns = await _db.SaleReturns.AsNoTracking()
+            .OrderByDescending(r => r.ReturnDate).Take(detailLimit)
+            .Select(r => new {
+                r.SaleReturnId, r.ReturnNo, OriginalInvoice = r.Sale.InvoiceNo,
+                r.ReturnDate, r.Reason, r.TotalAmount,
+                Items = r.Items.Select(i => new { Product = i.Product.Name, i.Quantity, i.UnitPrice, i.RefundAmount })
+            }).ToListAsync(cancellationToken);
+
+        var supplierPaymentCount = await _db.SupplierPayments.AsNoTracking().CountAsync(cancellationToken);
+        var supplierPayments = await _db.SupplierPayments.AsNoTracking()
+            .OrderByDescending(p => p.PaymentDate).Take(detailLimit)
+            .Select(p => new {
+                p.SupplierPaymentId, Supplier = p.Supplier.Name,
+                PurchaseOrder = p.PurchaseOrder == null ? null : p.PurchaseOrder.PoNumber,
+                p.Amount, PaymentMethod = p.PaymentMethod.ToString(),
+                p.PaymentDate, p.ReferenceNumber, p.PaymentStatus
+            }).ToListAsync(cancellationToken);
+
+        var customerPaymentCount = await _db.CustomerPayments.AsNoTracking().CountAsync(cancellationToken);
+        var customerPayments = await _db.CustomerPayments.AsNoTracking()
+            .OrderByDescending(p => p.PaymentDate).Take(detailLimit)
+            .Select(p => new {
+                p.CustomerPaymentId, Customer = p.Customer.Name,
+                Invoice = p.Sale == null ? null : p.Sale.InvoiceNo,
+                p.Amount, PaymentMethod = p.PaymentMethod.ToString(), p.PaymentDate, p.ReferenceNumber
+            }).ToListAsync(cancellationToken);
+
+        var movementCount = await _db.StockMovements.AsNoTracking().CountAsync(cancellationToken);
+        var movements = await _db.StockMovements.AsNoTracking()
+            .OrderByDescending(m => m.CreatedAt).Take(detailLimit)
+            .Select(m => new {
+                m.StockMovementId, Product = m.Product.Name,
+                Batch = m.ProductBatch == null ? null : m.ProductBatch.BatchNo,
+                Type = m.Type.ToString(), m.Quantity, m.ReferenceType, m.ReferenceId, m.Reason, m.CreatedAt
+            }).ToListAsync(cancellationToken);
+
+        var adjustmentCount = await _db.StockAdjustments.AsNoTracking().CountAsync(cancellationToken);
+        var adjustments = await _db.StockAdjustments.AsNoTracking()
+            .OrderByDescending(a => a.CreatedAt).Take(detailLimit)
+            .Select(a => new {
+                a.StockAdjustmentId, Product = a.Product.Name,
+                Batch = a.ProductBatch == null ? null : a.ProductBatch.BatchNo,
+                a.Quantity, a.Reason, Status = a.Status.ToString(), a.CreatedAt, a.ApprovedAt
+            }).ToListAsync(cancellationToken);
+
+        var alertCount = await _db.Alerts.AsNoTracking().CountAsync(cancellationToken);
+        var alerts = await _db.Alerts.AsNoTracking()
+            .OrderByDescending(a => a.CreatedAt).Take(detailLimit)
+            .Select(a => new { a.AlertId, Type = a.Type.ToString(), Product = a.Product == null ? null : a.Product.Name, a.Message, a.CreatedAt, a.IsRead })
+            .ToListAsync(cancellationToken);
+
+        var forecastCount = await _db.ForecastResults.AsNoTracking().CountAsync(cancellationToken);
+        var forecasts = await _db.ForecastResults.AsNoTracking()
+            .OrderByDescending(f => f.GeneratedAt).Take(detailLimit)
+            .Select(f => new {
+                f.ForecastResultId, Product = f.Product.Name, f.GeneratedAt, f.Horizon,
+                f.PredictedQty, f.LowerBound, f.UpperBound, f.Mae, f.Mape,
+                Method = f.Method.ToString(), Confidence = f.Confidence.ToString()
+            }).ToListAsync(cancellationToken);
+
+        var reorderCount = await _db.ReorderSuggestions.AsNoTracking().CountAsync(cancellationToken);
+        var reorder = await _db.ReorderSuggestions.AsNoTracking()
+            .OrderByDescending(r => r.GeneratedAt).Take(detailLimit)
+            .Select(r => new {
+                r.ReorderSuggestionId, Product = r.Product.Name,
+                Supplier = r.Supplier == null ? null : r.Supplier.Name,
+                r.SuggestedQty, r.ROP, r.DaysOfStockLeft,
+                Status = r.Status.ToString(), r.GeneratedAt
+            }).ToListAsync(cancellationToken);
+
+        var stockCountCount = await _db.StockCounts.AsNoTracking().CountAsync(cancellationToken);
+        var stockCounts = await _db.StockCounts.AsNoTracking()
+            .OrderByDescending(c => c.StartedAt).Take(detailLimit)
+            .Select(c => new {
+                c.StockCountId, c.CountNumber, c.StartedAt, c.ApprovedAt,
+                Status = c.Status.ToString(),
+                Items = c.Items.Select(i => new {
+                    Product = i.Product.Name, i.SystemQuantity, i.CountedQuantity, i.Variance
+                })
+            }).ToListAsync(cancellationToken);
+
+        var stockCountItemCount = await _db.StockCountItems.AsNoTracking().CountAsync(cancellationToken);
+        var stockVariance = await _db.StockCountItems.AsNoTracking()
+            .GroupBy(_ => 1)
+            .Select(g => new { TotalSystemQuantity = g.Sum(i => i.SystemQuantity), TotalCountedQuantity = g.Sum(i => i.CountedQuantity), NetVariance = g.Sum(i => i.Variance) })
+            .FirstOrDefaultAsync(cancellationToken);
 
         var snapshot = new
         {
             GeneratedAtUtc = now.ToString("O", CultureInfo.InvariantCulture),
-            SalesPeriodUtc = $"Last 30 days: {since:yyyy-MM-dd} through {now:yyyy-MM-dd}",
-            ActiveProductCountInSnapshot = products.Count,
-            LowStockProducts = products
-                .Where(p => p.StockCount <= p.ReorderLevel)
-                .Select(p => new { p.Name, p.SKU, p.StockCount, p.Unit, p.ReorderLevel, p.Supplier })
-                .ToList(),
+            Currency = "BDT (৳)",
+            SnapshotPolicy = new {
+                Description = "Counts and aggregate totals cover all rows. Detail arrays are the most recent or alphabetically first records, capped per table.",
+                DetailLimitPerTable = detailLimit,
+                Excluded = new[] { "Identity users and roles", "Credentials and authentication tokens", "Permissions and permission mappings", "Audit logs", "AI chat logs", "User account identifiers" }
+            },
+            SalesPeriodUtc = new { From = since.ToString("O"), To = now.ToString("O"), Aggregate = salesPeriod },
+            EstimatedGrossProfitLast30Days = await _db.SaleItems.AsNoTracking()
+                .Where(i => i.Sale.SaleDate >= since && i.Sale.SaleDate <= now)
+                .SumAsync(i => (decimal?)(((i.UnitPrice - i.UnitCost) * i.Quantity) - i.Discount), cancellationToken) ?? 0m,
+            EntityCounts = new {
+                Categories = categoryCount, Products = productCount, ActiveProducts = activeProductCount,
+                ProductBatches = batchCount, Suppliers = supplierCount, Customers = customerCount,
+                PurchaseOrders = purchaseOrderCount, PurchaseOrderItems = purchaseItemCount,
+                GoodsReceipts = goodsReceiptCount, Sales = saleCount, SaleReturns = saleReturnCount,
+                SupplierPayments = supplierPaymentCount, CustomerPayments = customerPaymentCount,
+                StockMovements = movementCount, StockAdjustments = adjustmentCount, Alerts = alertCount,
+                ForecastResults = forecastCount, ReorderSuggestions = reorderCount,
+                StockCounts = stockCountCount, StockCountItems = stockCountItemCount
+            },
+            PurchaseItemAggregates = purchaseItemTotals,
+            StockCountAggregates = stockVariance,
+            Categories = categories,
             Products = products,
-            SalesRecordCountInSnapshot = sales.Count,
-            SalesTotalLast30Days = sales.Sum(s => s.Total),
-            EstimatedGrossProfitLast30Days = sales.SelectMany(s => s.Items)
-                .Sum(i => ((i.UnitPrice - i.UnitCost) * i.Quantity) - i.Discount),
+            ProductBatches = batches,
+            Suppliers = suppliers,
+            Customers = customers,
+            PurchaseOrders = purchaseOrders,
+            GoodsReceipts = goodsReceipts,
             Sales = sales,
-            ActiveSuppliers = suppliers,
-            OpenReorderSuggestions = reorder
+            SaleReturns = saleReturns,
+            SupplierPayments = supplierPayments,
+            CustomerPayments = customerPayments,
+            StockMovements = movements,
+            StockAdjustments = adjustments,
+            Alerts = alerts,
+            ForecastResults = forecasts,
+            ReorderSuggestions = reorder,
+            StockCounts = stockCounts
         };
 
         return JsonSerializer.Serialize(snapshot);

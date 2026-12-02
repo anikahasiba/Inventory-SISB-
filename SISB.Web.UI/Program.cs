@@ -19,7 +19,7 @@ builder.Services.AddAuthorization(options =>
         .Build();
 });
 builder.Services.AddSmartStockFacade(builder.Configuration);
-builder.Services.AddHttpClient<IInventoryAssistantService, OpenAiInventoryAssistantService>(client =>
+builder.Services.AddHttpClient<IInventoryAssistantService, InventoryAssistantApiClient>(client =>
 {
     client.Timeout = TimeSpan.FromSeconds(60);
 });

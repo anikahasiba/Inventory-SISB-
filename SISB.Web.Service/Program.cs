@@ -7,22 +7,19 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
 
-// Register only the database context required by the read-only AI service.
-// Do not register the full Facade here: it also registers user-management
-// repositories that depend on ASP.NET Core Identity's UserManager.
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
 if (string.IsNullOrWhiteSpace(connectionString))
 {
     throw new InvalidOperationException(
-        "ConnectionStrings:DefaultConnection is not configured for SISB.Web.Service.");
+        "ConnectionStrings:DefaultConnection is not configured for SISB.Web.Service. Set it with dotnet user-secrets.");
 }
 
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseSqlServer(connectionString));
 
-builder.Services.AddHttpClient<IOpenAiInventoryAssistant, OpenAiInventoryAssistant>(client =>
+builder.Services.AddHttpClient<IInventoryAssistantEngine, GeminiInventoryAssistant>(client =>
 {
-    client.Timeout = TimeSpan.FromSeconds(60);
+    client.Timeout = TimeSpan.FromSeconds(90);
 });
 
 var app = builder.Build();

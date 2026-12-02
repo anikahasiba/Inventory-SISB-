@@ -9,12 +9,12 @@ namespace SISB.Web.Service.Controllers;
 [Route("api/assistant")]
 public sealed class AssistantApiController : ControllerBase
 {
-    private readonly IOpenAiInventoryAssistant _assistant;
+    private readonly IInventoryAssistantEngine _assistant;
     private readonly IConfiguration _configuration;
     private readonly ILogger<AssistantApiController> _logger;
 
     public AssistantApiController(
-        IOpenAiInventoryAssistant assistant,
+        IInventoryAssistantEngine assistant,
         IConfiguration configuration,
         ILogger<AssistantApiController> logger)
     {
@@ -54,15 +54,15 @@ public sealed class AssistantApiController : ControllerBase
         }
         catch (InvalidOperationException ex)
         {
-            _logger.LogError(ex, "OpenAI assistant configuration error.");
+            _logger.LogError(ex, "Gemini assistant configuration error.");
             return StatusCode(StatusCodes.Status503ServiceUnavailable,
-                new { error = "OpenAI API is not configured on SISB.Web.Service." });
+                new { error = "Gemini API is not configured on SISB.Web.Service. Set Gemini:ApiKey." });
         }
         catch (HttpRequestException ex)
         {
-            _logger.LogError(ex, "OpenAI request failed.");
+            _logger.LogError(ex, "Gemini request failed.");
             return StatusCode(StatusCodes.Status502BadGateway,
-                new { error = "The OpenAI service could not complete the request." });
+                new { error = "The Gemini service could not complete the request." });
         }
         catch (TaskCanceledException) when (!cancellationToken.IsCancellationRequested)
         {

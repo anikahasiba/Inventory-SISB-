@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using SISB.DataAccess;
+using SISB.Entities;
 using System.Globalization;
 using System.Net.Http.Headers;
 using System.Text;
@@ -131,7 +132,7 @@ CURRENT SISB DATA SNAPSHOT:
             .ToListAsync(cancellationToken);
 
         var reorder = await _db.ReorderSuggestions.AsNoTracking()
-            .Where(r => r.Status == Entities.ReorderSuggestionStatus.Open)
+            .Where(r => r.Status == ReorderSuggestionStatus.Open)
             .OrderBy(r => r.DaysOfStockLeft)
             .Select(r => new
             {

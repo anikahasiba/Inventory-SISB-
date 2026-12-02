@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Identity;
 using SISB.DataAccess;
 using SISB.Entities;
 using SISB.Facade;
+using SISB.Web.UI.Services;
 
 public partial class Program
 {
@@ -18,6 +19,10 @@ builder.Services.AddAuthorization(options =>
         .Build();
 });
 builder.Services.AddSmartStockFacade(builder.Configuration);
+builder.Services.AddHttpClient<IInventoryAssistantService, OpenAiInventoryAssistantService>(client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(60);
+});
 
 builder.Services
     .AddIdentity<ApplicationUser, IdentityRole>(options =>

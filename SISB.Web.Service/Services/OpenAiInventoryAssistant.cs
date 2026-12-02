@@ -8,18 +8,18 @@ using System.Text.Json;
 
 namespace SISB.Web.Service.Services;
 
-public interface IOpenAiInventoryAssistant
+public interface IInventoryAssistantEngine
 {
     Task<string> AskAsync(string question, CancellationToken cancellationToken = default);
 }
 
-public sealed class OpenAiInventoryAssistant : IOpenAiInventoryAssistant
+public sealed class GeminiInventoryAssistant : IInventoryAssistantEngine
 {
     private readonly HttpClient _http;
     private readonly ApplicationDbContext _db;
     private readonly IConfiguration _configuration;
 
-    public OpenAiInventoryAssistant(HttpClient http, ApplicationDbContext db, IConfiguration configuration)
+    public GeminiInventoryAssistant(HttpClient http, ApplicationDbContext db, IConfiguration configuration)
     {
         _http = http;
         _db = db;
@@ -28,15 +28,16 @@ public sealed class OpenAiInventoryAssistant : IOpenAiInventoryAssistant
 
     public async Task<string> AskAsync(string question, CancellationToken cancellationToken = default)
     {
-        var apiKey = _configuration["OpenAI:ApiKey"];
+        var apiKey = _configuration["Gemini:ApiKey"];
         if (string.IsNullOrWhiteSpace(apiKey))
-            throw new InvalidOperationException("OpenAI:ApiKey is not configured.");
+            throw new InvalidOperationException("Gemini:ApiKey is not configured.");
 
-        var model = _configuration["OpenAI:Model"];
-        if (string.IsNullOrWhiteSpace(model)) model = "gpt-4.1-mini";
+        var model = _configuration["Gemini:Model"];
+        if (string.IsNullOrWhiteSpace(model))
+            model = "gemini-2.5-flash";
 
         var snapshot = await BuildInventoryContextAsync(cancellationToken);
-        const string instructions = """
+        var prompt = """
             You are the read-only AI inventory and business assistant for SISB (SmartStock Inventory Management System).
             Answer in the same language as the user (English or Bangla). Be concise, practical and professional.
             Use ONLY the supplied SISB database snapshot for business facts. Never invent quantities, prices, dates,
@@ -47,49 +48,72 @@ public sealed class OpenAiInventoryAssistant : IOpenAiInventoryAssistant
             It excludes overheads, tax and other expenses; clearly label it as an estimate.
             """;
 
+        var fullPrompt = prompt + "\n\nCURRENT SISB DATA SNAPSHOT:\n" + snapshot
+            + "\n\nUSER QUESTION:\n" + question;
+
         var payload = new
         {
-            model,
-            instructions = instructions + "\n\nCURRENT SISB DATA SNAPSHOT:\n" + snapshot,
-            input = question,
-            max_output_tokens = 900
+            contents = new[]
+            {
+                new
+                {
+                    role = "user",
+                    parts = new[] { new { text = fullPrompt } }
+                }
+            },
+            generationConfig = new
+            {
+                temperature = 0.2,
+                maxOutputTokens = 900
+            }
         };
 
-        using var request = new HttpRequestMessage(HttpMethod.Post, "https://api.openai.com/v1/responses");
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
-        request.Content = new StringContent(JsonSerializer.Serialize(payload), Encoding.UTF8, "application/json");
+        using var request = new HttpRequestMessage(
+            HttpMethod.Post,
+            $"https://generativelanguage.googleapis.com/v1beta/models/{Uri.EscapeDataString(model)}:generateContent");
+        request.Headers.Add("x-goog-api-key", apiKey);
+        request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+        request.Content = new StringContent(
+            JsonSerializer.Serialize(payload), Encoding.UTF8, "application/json");
 
-        using var response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+        using var response = await _http.SendAsync(
+            request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
         var body = await response.Content.ReadAsStringAsync(cancellationToken);
+
         if (!response.IsSuccessStatusCode)
         {
             var detail = TryReadApiError(body);
-            throw new HttpRequestException($"OpenAI returned {(int)response.StatusCode}: {detail}");
+            throw new HttpRequestException(
+                $"Gemini returned HTTP {(int)response.StatusCode}: {detail}",
+                null,
+                response.StatusCode);
         }
 
         using var document = JsonDocument.Parse(body);
         var root = document.RootElement;
-        if (root.TryGetProperty("output_text", out var outputText) &&
-            outputText.ValueKind == JsonValueKind.String &&
-            !string.IsNullOrWhiteSpace(outputText.GetString()))
-            return outputText.GetString()!.Trim();
 
-        var parts = new List<string>();
-        if (root.TryGetProperty("output", out var output) && output.ValueKind == JsonValueKind.Array)
+        if (root.TryGetProperty("candidates", out var candidates) &&
+            candidates.ValueKind == JsonValueKind.Array &&
+            candidates.GetArrayLength() > 0)
         {
-            foreach (var item in output.EnumerateArray())
-            {
-                if (!item.TryGetProperty("content", out var content) || content.ValueKind != JsonValueKind.Array) continue;
-                foreach (var part in content.EnumerateArray())
-                    if (part.TryGetProperty("text", out var text) && text.ValueKind == JsonValueKind.String)
-                        parts.Add(text.GetString() ?? string.Empty);
-            }
+            var parts = candidates[0].GetProperty("content").GetProperty("parts");
+            var answer = string.Join("\n", parts.EnumerateArray()
+                .Where(part => part.TryGetProperty("text", out _))
+                .Select(part => part.GetProperty("text").GetString()))
+                .Trim();
+
+            if (!string.IsNullOrWhiteSpace(answer))
+                return answer;
         }
 
-        var answer = string.Join("\n", parts).Trim();
-        return string.IsNullOrWhiteSpace(answer)
-            ? "I couldn't generate an answer from the available SISB data. Please try rephrasing your question."
-            : answer;
+        var blockReason = root.TryGetProperty("promptFeedback", out var feedback) &&
+                          feedback.TryGetProperty("blockReason", out var reason)
+            ? reason.GetString()
+            : null;
+
+        throw new HttpRequestException(string.IsNullOrWhiteSpace(blockReason)
+            ? "Gemini returned an empty response."
+            : $"Gemini blocked the prompt: {blockReason}");
     }
 
     private async Task<string> BuildInventoryContextAsync(CancellationToken cancellationToken)
@@ -170,9 +194,10 @@ public sealed class OpenAiInventoryAssistant : IOpenAiInventoryAssistant
             using var doc = JsonDocument.Parse(body);
             if (doc.RootElement.TryGetProperty("error", out var error) &&
                 error.TryGetProperty("message", out var message))
-                return message.GetString() ?? "Unknown OpenAI API error";
+                return message.GetString() ?? "Unknown Gemini API error";
         }
         catch (JsonException) { }
-        return "Unknown OpenAI API error";
+
+        return "Unknown Gemini API error";
     }
 }

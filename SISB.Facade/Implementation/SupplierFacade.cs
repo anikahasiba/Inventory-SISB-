@@ -1,4 +1,3 @@
-using Microsoft.EntityFrameworkCore;
 using SISB.DataAccess.Interface;
 using SISB.Entities;
 using SISB.Facade.Interface;
@@ -27,12 +26,16 @@ namespace SISB.Facade.Implementation
         public async Task AddSupplierAsync(Supplier supplier)
         {
             ArgumentNullException.ThrowIfNull(supplier);
+
             await _supplierRepository.AddAsync(supplier);
         }
 
         public async Task<bool> UpdateSupplierAsync(Supplier supplier)
         {
-            var existingSupplier = await _supplierRepository.GetByIdAsync(supplier.SupplierId);
+            ArgumentNullException.ThrowIfNull(supplier);
+
+            var existingSupplier =
+                await _supplierRepository.GetByIdAsync(supplier.SupplierId);
 
             if (existingSupplier == null)
                 return false;
@@ -50,19 +53,28 @@ namespace SISB.Facade.Implementation
             return true;
         }
 
-        public async Task<bool> SetSupplierActiveAsync(int id, bool isActive)
+        public async Task<bool> SetSupplierActiveAsync(
+            int id,
+            bool isActive)
         {
-            var existing = await _supplierRepository.GetByIdAsync(id);
-            if (existing == null)
+            var existingSupplier =
+                await _supplierRepository.GetByIdAsync(id);
+
+            if (existingSupplier == null)
                 return false;
 
-            existing.IsActive = isActive;
-            await _supplierRepository.UpdateAsync(existing);
+            existingSupplier.IsActive = isActive;
+
+            await _supplierRepository.UpdateAsync(existingSupplier);
+
             return true;
         }
 
-        // Supplier history and balances must be retained; delete is a soft deactivation.
-        public Task<bool> DeleteSupplierAsync(int id) =>
-            SetSupplierActiveAsync(id, false);
+        // Keep supplier history and balances.
+        // Delete means soft deactivation.
+        public async Task<bool> DeleteSupplierAsync(int id)
+        {
+            return await SetSupplierActiveAsync(id, false);
+        }
     }
 }

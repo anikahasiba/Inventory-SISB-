@@ -1,5 +1,4 @@
 using Microsoft.EntityFrameworkCore;
-using SISB.DataAccess;
 using SISB.DataAccess.Interface;
 using SISB.Entities;
 
@@ -14,9 +13,7 @@ namespace SISB.DataAccess.Implementation
             _context = context;
         }
 
-        // =========================
-        // READ ALL CUSTOMERS
-        // =========================
+        // GET ALL CUSTOMERS
         public async Task<List<Customer>> GetAllAsync()
         {
             return await _context.Customers
@@ -25,9 +22,7 @@ namespace SISB.DataAccess.Implementation
                 .ToListAsync();
         }
 
-        // =========================
-        // READ CUSTOMER BY ID
-        // =========================
+        // GET CUSTOMER BY ID
         public async Task<Customer?> GetByIdAsync(int id)
         {
             return await _context.Customers
@@ -35,19 +30,14 @@ namespace SISB.DataAccess.Implementation
                 .FirstOrDefaultAsync(c => c.CustomerId == id);
         }
 
-        // =========================
         // ADD CUSTOMER
-        // =========================
         public async Task AddAsync(Customer customer)
         {
             await _context.Customers.AddAsync(customer);
-
             await _context.SaveChangesAsync();
         }
 
-        // =========================
-        // UPDATE CUSTOMER
-        // =========================
+        // UPDATE CUSTOMER INFORMATION
         public async Task UpdateAsync(Customer customer)
         {
             var existingCustomer = await _context.Customers
@@ -63,27 +53,38 @@ namespace SISB.DataAccess.Implementation
             existingCustomer.Email = customer.Email?.Trim();
             existingCustomer.Address = customer.Address?.Trim();
             existingCustomer.CreditLimit = customer.CreditLimit;
-            existingCustomer.IsActive = customer.IsActive;
 
-            // DueBalance is intentionally not updated here.
+            // Do not update IsActive here.
+            // Activation/deactivation has a separate method.
+
+            // DueBalance is maintained by sales and payment operations.
 
             await _context.SaveChangesAsync();
         }
 
-        // =========================
-        // DELETE CUSTOMER
-        // =========================
-        public async Task DeleteAsync(int id)
+        // ACTIVATE / DEACTIVATE CUSTOMER
+        public async Task<bool> SetActiveAsync(int id, bool isActive)
         {
             var customer = await _context.Customers
                 .FirstOrDefaultAsync(c => c.CustomerId == id);
 
             if (customer == null)
-                return;
+            {
+                return false;
+            }
 
-            _context.Customers.Remove(customer);
+            customer.IsActive = isActive;
 
             await _context.SaveChangesAsync();
+
+            return true;
+        }
+
+        // DELETE CUSTOMER
+        // Soft deactivation is safer for customers with transaction history.
+        public async Task DeleteAsync(int id)
+        {
+            await SetActiveAsync(id, false);
         }
     }
 }

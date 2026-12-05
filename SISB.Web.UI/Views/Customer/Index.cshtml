@@ -42,29 +42,23 @@
 
         <div class="cu-card cu-stat cu-due">
             <span>Total dues</span>
-
             <strong>
                 ৳@(((decimal)ViewBag.TotalDues).ToString("N0"))
             </strong>
-
             <em>Outstanding customer balances</em>
         </div>
 
         <div class="cu-card cu-stat cu-risk">
             <span>Near credit limit</span>
-
             <strong>@ViewBag.NearCreditLimit</strong>
-
             <em>At 80% or more of their limit</em>
         </div>
 
         <div class="cu-card cu-stat">
             <span>Credit given</span>
-
             <strong>
                 ৳@(((decimal)ViewBag.CreditGiven).ToString("N0"))
             </strong>
-
             <em>Total of all credit limits</em>
         </div>
 
@@ -83,11 +77,15 @@
                    type="search"
                    name="search"
                    value="@ViewBag.Search"
-                   placeholder="Customer name or phone" />
+                   placeholder="Customer name, phone or email" />
         </div>
 
         <label class="cu-search">
-            <input type="checkbox" name="showInactive" value="true" checked="@(ViewBag.ShowInactive == true)" />
+            <input type="checkbox"
+                   name="showInactive"
+                   value="true"
+                   checked="@(ViewBag.ShowInactive == true)" />
+
             <span>Show inactive</span>
         </label>
 
@@ -189,10 +187,10 @@
                                         <div class="cu-track">
                                             <i style="width: @(percentage)%"
                                                class="@(percentage >= 100
-                                                    ? "cu-meter-danger"
-                                                    : percentage >= 80
-                                                        ? "cu-meter-warning"
-                                                        : "")">
+                                                   ? "cu-meter-danger"
+                                                   : percentage >= 80
+                                                       ? "cu-meter-warning"
+                                                       : "")">
                                             </i>
                                         </div>
 
@@ -233,14 +231,34 @@
                                         <a asp-controller="Customer"
                                            asp-action="Edit"
                                            asp-route-id="@customer.CustomerId"
-                                           class="cu-action-edit">Edit</a>
-                                        <form asp-controller="Customer" asp-action="SetActive" method="post">
+                                           class="cu-action-edit">
+                                            Edit
+                                        </a>
+
+                                        <form asp-controller="Customer"
+                                              asp-action="SetActive"
+                                              method="post">
+
                                             @Html.AntiForgeryToken()
-                                            <input type="hidden" name="id" value="@customer.CustomerId" />
-                                            <input type="hidden" name="isActive" value="@(!customer.IsActive)" />
-                                            <button type="submit" class="cu-action-edit">
-                                                @(customer.IsActive ? "Deactivate" : "Reactivate")
+
+                                            <input type="hidden"
+                                                   name="id"
+                                                   value="@customer.CustomerId" />
+
+                                            <input type="hidden"
+                                                   name="isActive"
+                                                   value="@(customer.IsActive ? "false" : "true")" />
+
+                                            <button type="submit"
+                                                    class="cu-action-edit"
+                                                    onclick="return confirm('@(customer.IsActive ? "Deactivate" : "Reactivate") this customer?');">
+
+                                                @(customer.IsActive
+                                                    ? "Deactivate"
+                                                    : "Reactivate")
+
                                             </button>
+
                                         </form>
 
                                     </div>

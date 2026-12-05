@@ -9,7 +9,8 @@
     var activeSuppliers = ViewBag.ActiveSuppliers ?? Model.Count(s => s.IsActive);
     var totalPayable = ViewBag.TotalPayable ?? Model.Where(s => s.Balance > 0).Sum(s => s.Balance);
     var suppliersWithDue = ViewBag.SuppliersWithDue ?? Model.Count(s => s.Balance > 0);
-    var averageLeadTime = ViewBag.AverageLeadTime ?? (Model.Any() ? Model.Average(s => s.LeadTimeDays) : 0);
+    var averageLeadTime = ViewBag.AverageLeadTime ??
+        (Model.Any() ? Model.Average(s => s.LeadTimeDays) : 0);
 }
 
 <link rel="stylesheet"
@@ -18,7 +19,6 @@
 
 <div class="sp">
 
-    <!-- PAGE HEADER -->
     <header class="sp-top">
         <div class="sp-heading">
             <div class="sp-title-icon">▦</div>
@@ -36,7 +36,6 @@
         </a>
     </header>
 
-    <!-- SUCCESS MESSAGE -->
     @if (TempData["Success"] != null)
     {
         <div class="sp-success">
@@ -45,7 +44,15 @@
         </div>
     }
 
+    @if (TempData["Info"] != null)
+    {
+        <div class="alert alert-info">
+            @TempData["Info"]
+        </div>
+    }
+
     <!-- SUMMARY CARDS -->
+
     <section class="sp-stats">
 
         <div class="sp-stat-card sp-stat-payable">
@@ -97,6 +104,7 @@
     </section>
 
     <!-- FILTER PANEL -->
+
     <form asp-controller="Supplier"
           asp-action="Index"
           method="get"
@@ -165,6 +173,7 @@
         </div>
 
         <div class="sp-filter-actions">
+
             <button type="submit" class="sp-btn sp-search-btn">
                 Search Suppliers
             </button>
@@ -174,11 +183,13 @@
                class="sp-reset-btn">
                 Reset filters
             </a>
+
         </div>
 
     </form>
 
-    <!-- TABLE -->
+    <!-- SUPPLIER TABLE -->
+
     <section class="sp-table-card">
 
         <div class="sp-table-header">
@@ -224,31 +235,37 @@
                             <tr class="@(supplier.IsActive ? "" : "sp-inactive-row")">
 
                                 <!-- SUPPLIER -->
+
                                 <td>
                                     <div class="sp-supplier-cell">
+
                                         <div class="sp-avatar">
                                             @initials
                                         </div>
 
                                         <div class="sp-supplier-info">
                                             <strong>@supplier.Name</strong>
+
                                             <span>
                                                 @(string.IsNullOrWhiteSpace(supplier.Address)
                                                     ? "No address provided"
                                                     : supplier.Address)
                                             </span>
                                         </div>
+
                                     </div>
                                 </td>
 
                                 <!-- PHONE -->
+
                                 <td>
                                     <span class="sp-phone">
                                         @(supplier.Phone ?? "N/A")
                                     </span>
                                 </td>
 
-                                <!-- TERMS -->
+                                <!-- PAYMENT TERMS -->
+
                                 <td>
                                     <span class="sp-term">
                                         @(supplier.PaymentTerms ?? "N/A")
@@ -256,6 +273,7 @@
                                 </td>
 
                                 <!-- LEAD TIME -->
+
                                 <td class="sp-center">
                                     <span class="sp-lead-time">
                                         @supplier.LeadTimeDays days
@@ -263,6 +281,7 @@
                                 </td>
 
                                 <!-- BALANCE -->
+
                                 <td class="sp-right">
                                     @if (supplier.Balance > 0)
                                     {
@@ -279,6 +298,7 @@
                                 </td>
 
                                 <!-- STATUS -->
+
                                 <td>
                                     @if (supplier.IsActive)
                                     {
@@ -297,21 +317,49 @@
                                 </td>
 
                                 <!-- ACTION -->
+
                                 <td class="sp-right">
+
                                     <div class="d-flex align-items-center gap-2">
+
                                         <a asp-controller="Supplier"
                                            asp-action="Edit"
                                            asp-route-id="@supplier.SupplierId"
-                                           class="sp-edit-btn">Edit</a>
-                                        <form asp-controller="Supplier" asp-action="SetActive" method="post">
+                                           class="sp-edit-btn">
+                                            Edit
+                                        </a>
+
+                                        <form asp-controller="Supplier"
+                                              asp-action="SetActive"
+                                              method="post"
+                                              class="d-inline">
+
                                             @Html.AntiForgeryToken()
-                                            <input type="hidden" name="id" value="@supplier.SupplierId" />
-                                            <input type="hidden" name="isActive" value="@(!supplier.IsActive)" />
-                                            <button type="submit" class="sp-edit-btn">
-                                                @(supplier.IsActive ? "Deactivate" : "Reactivate")
+
+                                            <input type="hidden"
+                                                   name="id"
+                                                   value="@supplier.SupplierId" />
+
+                                            <input type="hidden"
+                                                   name="isActive"
+                                                   value="@(supplier.IsActive ? "false" : "true")" />
+
+                                            <button type="submit"
+                                                    class="sp-edit-btn"
+                                                    onclick="return confirm('@(supplier.IsActive
+                                                        ? "Are you sure you want to deactivate this supplier?"
+                                                        : "Are you sure you want to reactivate this supplier?")');">
+
+                                                @(supplier.IsActive
+                                                    ? "Deactivate"
+                                                    : "Reactivate")
+
                                             </button>
+
                                         </form>
+
                                     </div>
+
                                 </td>
 
                             </tr>
@@ -321,9 +369,12 @@
                     {
                         <tr>
                             <td colspan="7">
+
                                 <div class="sp-empty">
                                     <div class="sp-empty-icon">⌕</div>
+
                                     <strong>No suppliers found</strong>
+
                                     <p>Try changing your search or filter criteria.</p>
 
                                     <a asp-controller="Supplier"
@@ -332,16 +383,19 @@
                                         Clear filters
                                     </a>
                                 </div>
+
                             </td>
                         </tr>
                     }
 
                 </tbody>
+
             </table>
 
         </div>
 
         <div class="sp-table-footer">
+
             <span>
                 Showing <strong>@Model.Count</strong> supplier records
             </span>
@@ -349,6 +403,7 @@
             <span>
                 Supplier balances are maintained through purchasing and payments.
             </span>
+
         </div>
 
     </section>

@@ -13,5 +13,7 @@ namespace SISB.DataAccess.Interface
         Task UpdateAsync(Customer customer);
 
         Task DeleteAsync(int id);
+
+        Task<bool> SetActiveAsync(int id, bool isActive);
     }
 }

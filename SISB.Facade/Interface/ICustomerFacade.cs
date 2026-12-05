@@ -13,5 +13,7 @@ namespace SISB.Facade.Interface
         Task<bool> UpdateCustomerAsync(Customer customer);
 
         Task<bool> DeleteCustomerAsync(int id);
+
+        Task<bool> SetCustomerActiveAsync(int id, bool isActive);
     }
 }

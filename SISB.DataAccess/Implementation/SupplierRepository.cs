@@ -1,10 +1,6 @@
+using Microsoft.EntityFrameworkCore;
 using SISB.DataAccess.Interface;
 using SISB.Entities;
-using System;
-using System.Collections.Generic;
-using System.Text;
-using Microsoft.EntityFrameworkCore;
-using System.Linq;
 
 namespace SISB.DataAccess.Implementation
 {
@@ -20,35 +16,42 @@ namespace SISB.DataAccess.Implementation
         public async Task<List<Supplier>> GetAllAsync()
         {
             return await _dbContext.Suppliers
-                .OrderByDescending(x => x.SupplierId)
+                .AsNoTracking()
+                .OrderByDescending(s => s.SupplierId)
                 .ToListAsync();
         }
 
         public async Task<Supplier?> GetByIdAsync(int id)
         {
-            return await _dbContext.Suppliers.FindAsync(id);
+            return await _dbContext.Suppliers
+                .FirstOrDefaultAsync(s => s.SupplierId == id);
         }
 
         public async Task AddAsync(Supplier supplier)
         {
             await _dbContext.Suppliers.AddAsync(supplier);
+
             await _dbContext.SaveChangesAsync();
         }
 
         public async Task UpdateAsync(Supplier supplier)
         {
-            _dbContext.Suppliers.Update(supplier);
+            // The entity returned by GetByIdAsync is already tracked.
             await _dbContext.SaveChangesAsync();
         }
 
         public async Task DeleteAsync(int id)
         {
-            var supplier = await _dbContext.Suppliers.FindAsync(id);
+            var supplier = await _dbContext.Suppliers
+                .FindAsync(id);
 
             if (supplier == null)
                 return;
 
-            _dbContext.Suppliers.Remove(supplier);
+            // Physical deletion is not recommended for suppliers
+            // because purchasing history and balances must be retained.
+            supplier.IsActive = false;
+
             await _dbContext.SaveChangesAsync();
         }
     }

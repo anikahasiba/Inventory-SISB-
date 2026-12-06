@@ -127,6 +127,14 @@
                 </tbody>
             </table>
         </div>
+        @{
+            ViewData["PageParam"] = "productPage";
+            ViewBag.PageNumber = ViewBag.ProductPageNumber;
+            ViewBag.TotalItems = ViewBag.ProductTotalItems;
+            ViewBag.TotalPages = ViewBag.ProductTotalPages;
+            ViewBag.PageSize = ViewBag.StockPageSize;
+        }
+        @await Html.PartialAsync("_Pagination")
     </section>
 
     <section class="card mb-4">
@@ -155,6 +163,14 @@
             </table>
         </div>
         <div class="card-footer small text-muted">Ledger entries are append-only. Correct errors with a reversing transaction.</div>
+        @{
+            ViewData["PageParam"] = "movementPage";
+            ViewBag.PageNumber = ViewBag.MovementPageNumber;
+            ViewBag.TotalItems = ViewBag.MovementTotalItems;
+            ViewBag.TotalPages = ViewBag.MovementTotalPages;
+            ViewBag.PageSize = ViewBag.StockPageSize;
+        }
+        @await Html.PartialAsync("_Pagination")
     </section>
 
     <section class="card mb-4">
@@ -210,6 +226,14 @@
                 </tbody>
             </table>
         </div>
+        @{
+            ViewData["PageParam"] = "adjustmentPage";
+            ViewBag.PageNumber = ViewBag.AdjustmentPageNumber;
+            ViewBag.TotalItems = ViewBag.AdjustmentTotalItems;
+            ViewBag.TotalPages = ViewBag.AdjustmentTotalPages;
+            ViewBag.PageSize = ViewBag.StockPageSize;
+        }
+        @await Html.PartialAsync("_Pagination")
     </section>
 
     <section class="card">
@@ -270,5 +294,13 @@
                 </tbody>
             </table>
         </div>
+        @{
+            ViewData["PageParam"] = "countPage";
+            ViewBag.PageNumber = ViewBag.CountPageNumber;
+            ViewBag.TotalItems = ViewBag.CountTotalItems;
+            ViewBag.TotalPages = ViewBag.CountTotalPages;
+            ViewBag.PageSize = ViewBag.StockPageSize;
+        }
+        @await Html.PartialAsync("_Pagination")
     </section>
 </div>

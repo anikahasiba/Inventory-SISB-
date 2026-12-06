@@ -21,7 +21,7 @@
     function renderBarcode(svg) {
         const value = (svg.getAttribute("data-ean13") || "").trim();
 
-        if (!/^\\d{13}$/.test(value)) {
+        if (!/^\d{13}$/.test(value)) {
             svg.setAttribute("aria-label", "Barcode unavailable: expected 13 digits");
             return;
         }

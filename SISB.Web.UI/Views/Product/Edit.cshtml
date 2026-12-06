@@ -65,8 +65,8 @@
                     Barcode
                     <input asp-for="Barcode" readonly aria-readonly="true" />
                     <span class="pr-hint">System-generated EAN-13 value; cannot be changed.</span>
-                    <svg id="productBarcode" class="mt-2"
-                         role="img" aria-label="Product barcode"></svg>
+                    <svg id="productBarcode" class="sisb-barcode mt-2"
+                         data-ean13="@Model.Barcode"></svg>
                     <button type="button" class="btn btn-outline-secondary btn-sm mt-2"
                             onclick="window.print()">
                         Print barcode
@@ -218,19 +218,5 @@
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
-    <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
-    <script>
-        document.addEventListener("DOMContentLoaded", function () {
-            const barcodeValue = document.getElementById("Barcode")?.value;
-            if (barcodeValue && window.JsBarcode) {
-                JsBarcode("#productBarcode", barcodeValue, {
-                    format: "EAN13",
-                    width: 2,
-                    height: 64,
-                    displayValue: true,
-                    margin: 8
-                });
-            }
-        });
-    </script>
+    <script src="~/js/sisb-barcode.js" asp-append-version="true"></script>
 }

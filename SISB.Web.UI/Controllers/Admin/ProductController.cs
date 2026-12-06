@@ -27,7 +27,7 @@ namespace SISB.Web.UI.Controllers
         }
 
         [HttpGet]
-        public async Task<IActionResult> Index(string? search, string? stockStatus, bool includeInactive = false)
+        public async Task<IActionResult> Index(string? search, string? stockStatus, bool includeInactive = false, int page = 1)
         {
             var products = await _productFacade.GetProductsAsync();
             var all = products.ToList();
@@ -61,9 +61,19 @@ namespace SISB.Web.UI.Controllers
             var categories = await _categoryFacade.GetAllAsync();
             var suppliers = await _supplierFacade.GetSuppliersAsync();
 
+            const int pageSize = 12;
+            var filteredProducts = products.OrderBy(p => p.Name).ToList();
+            var totalPages = Math.Max(1, (int)Math.Ceiling(filteredProducts.Count / (double)pageSize));
+            page = Math.Clamp(page, 1, totalPages);
+
+            ViewBag.PageNumber = page;
+            ViewBag.PageSize = pageSize;
+            ViewBag.TotalItems = filteredProducts.Count;
+            ViewBag.TotalPages = totalPages;
+
             return View(new ProductSupplierCategory
             {
-                product = products,
+                product = filteredProducts.Skip((page - 1) * pageSize).Take(pageSize).ToList(),
                 supplier = suppliers,
                 category = categories
             });

@@ -70,6 +70,29 @@ namespace SISB.Web.UI.Controllers
         }
 
         [HttpGet]
+        public async Task<IActionResult> Details(int id)
+        {
+            if (id <= 0)
+                return BadRequest();
+
+            var product = await _productFacade.GetProductByIdAsync(id);
+            if (product == null)
+                return NotFound();
+
+            var categories = await _categoryFacade.GetAllAsync();
+            var suppliers = await _supplierFacade.GetSuppliersAsync();
+
+            ViewBag.CategoryName = categories
+                .FirstOrDefault(c => c.CategoryId == product.CategoryId)?.Name ?? "Uncategorized";
+
+            ViewBag.SupplierName = product.PreferredSupplierId.HasValue
+                ? suppliers.FirstOrDefault(s => s.SupplierId == product.PreferredSupplierId.Value)?.Name ?? "Not assigned"
+                : "Not assigned";
+
+            return View(product);
+        }
+
+        [HttpGet]
         public async Task<IActionResult> Create()
         {
             await LoadDropdowns();

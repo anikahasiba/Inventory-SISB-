@@ -129,13 +129,6 @@ namespace SISB.Web.UI.Controllers
             }
 
             if (product.PurchasePrice < 0 || product.SellingPrice < 0 || product.ReorderLevel < 0)
-
-            if (!string.IsNullOrWhiteSpace(product.ImageUrl) &&
-                (!Uri.TryCreate(product.ImageUrl.Trim(), UriKind.Absolute, out var imageUri) ||
-                 (imageUri.Scheme != Uri.UriSchemeHttp && imageUri.Scheme != Uri.UriSchemeHttps)))
-            {
-                ModelState.AddModelError(nameof(product.ImageUrl), "Enter a valid HTTP or HTTPS image URL.");
-            }
                 ModelState.AddModelError("", "Prices and reorder level cannot be negative.");
 
             if (!ModelState.IsValid)
@@ -188,6 +181,13 @@ namespace SISB.Web.UI.Controllers
                 var supplier = await _supplierFacade.GetSupplierByIdAsync(product.PreferredSupplierId.Value);
                 if (supplier == null || !supplier.IsActive)
                     ModelState.AddModelError(nameof(product.PreferredSupplierId), "Select an active supplier.");
+            }
+
+            if (!string.IsNullOrWhiteSpace(product.ImageUrl) &&
+                (!Uri.TryCreate(product.ImageUrl.Trim(), UriKind.Absolute, out var imageUri) ||
+                 (imageUri.Scheme != Uri.UriSchemeHttp && imageUri.Scheme != Uri.UriSchemeHttps)))
+            {
+                ModelState.AddModelError(nameof(product.ImageUrl), "Enter a valid HTTP or HTTPS image URL.");
             }
 
             if (product.PurchasePrice < 0 || product.SellingPrice < 0 || product.ReorderLevel < 0)

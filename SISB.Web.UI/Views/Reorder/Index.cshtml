@@ -486,7 +486,7 @@
 
         <div class="d-flex justify-content-between mt-3">
             <small class="text-muted">
-                Showing @Model.Suggestions.Count suggestions
+                Showing @ViewBag.TotalItems suggestions
             </small>
             <small class="text-muted">
                 Smart Inventory Management System
@@ -495,3 +495,5 @@
 
     </div>
 </div>
+
+@await Html.PartialAsync("_Pagination")

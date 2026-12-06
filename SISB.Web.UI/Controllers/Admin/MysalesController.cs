@@ -15,7 +15,7 @@ namespace SISB.Web.UI.Controllers.Admin
         [HttpGet]
         public async Task<IActionResult> Index(
             string? search, string? paymentMethod, string? status,
-            DateTime? fromDate, DateTime? toDate)
+            DateTime? fromDate, DateTime? toDate, int page = 1)
         {
             var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
             if (string.IsNullOrWhiteSpace(userId)) return Challenge();
@@ -54,7 +54,20 @@ namespace SISB.Web.UI.Controllers.Admin
             ViewBag.Status = status;
             ViewBag.FromDate = fromDate?.ToString("yyyy-MM-dd");
             ViewBag.ToDate = toDate?.ToString("yyyy-MM-dd");
-            return View(sales);
+
+            const int pageSize = 10;
+            var totalPages = Math.Max(1, (int)Math.Ceiling(sales.Count / (double)pageSize));
+            page = Math.Clamp(page, 1, totalPages);
+
+            ViewBag.PageNumber = page;
+            ViewBag.PageSize = pageSize;
+            ViewBag.TotalItems = sales.Count;
+            ViewBag.TotalPages = totalPages;
+
+            return View(sales
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
+                .ToList());
         }
     }
 }

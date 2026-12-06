@@ -33,7 +33,8 @@ namespace SISB.Web.UI.Controllers.Admin
         public async Task<IActionResult> Index(
             string? search,
             string? status,
-            int? supplierId)
+            int? supplierId,
+            int page = 1)
         {
             var orders = await _purchaseFacade.GetPurchaseOrdersAsync();
 
@@ -93,7 +94,20 @@ namespace SISB.Web.UI.Controllers.Admin
             ViewBag.SupplierId = supplierId;
             ViewBag.Suppliers = await _supplierFacade.GetSuppliersAsync();
 
-            return View(orders);
+            const int pageSize = 10;
+            var totalPages = Math.Max(1, (int)Math.Ceiling(orders.Count / (double)pageSize));
+            page = Math.Clamp(page, 1, totalPages);
+
+            ViewBag.PageNumber = page;
+            ViewBag.PageSize = pageSize;
+            ViewBag.TotalItems = orders.Count;
+            ViewBag.TotalPages = totalPages;
+
+            return View(orders
+                .OrderByDescending(x => x.OrderDate)
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
+                .ToList());
         }
 
         // =========================================

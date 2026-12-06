@@ -19,7 +19,8 @@ namespace SISB.Web.UI.Controllers.Admin
         [HttpGet]
         public async Task<IActionResult> Index(
             string? search,
-            bool showInactive = false)
+            bool showInactive = false,
+            int page = 1)
         {
             var all = await _customerFacade.GetCustomersAsync();
 
@@ -72,7 +73,20 @@ namespace SISB.Web.UI.Controllers.Admin
             ViewBag.Search = search;
             ViewBag.ShowInactive = showInactive;
 
-            return View(customers.OrderBy(c => c.Name).ToList());
+            const int pageSize = 10;
+            var filteredCustomers = customers.OrderBy(c => c.Name).ToList();
+            var totalPages = Math.Max(1, (int)Math.Ceiling(filteredCustomers.Count / (double)pageSize));
+            page = Math.Clamp(page, 1, totalPages);
+
+            ViewBag.PageNumber = page;
+            ViewBag.PageSize = pageSize;
+            ViewBag.TotalItems = filteredCustomers.Count;
+            ViewBag.TotalPages = totalPages;
+
+            return View(filteredCustomers
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
+                .ToList());
         }
 
         // CREATE GET

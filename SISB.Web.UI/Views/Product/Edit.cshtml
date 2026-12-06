@@ -173,11 +173,14 @@
                     Image URL
 
                     <input asp-for="ImageUrl"
-                           type="text"
-                           placeholder="Enter product image URL" />
+                           type="url"
+                           placeholder="https://example.com/product-image.jpg" />
 
                     <span asp-validation-for="ImageUrl"
                           class="text-danger"></span>
+                    <div id="productImagePreview" class="product-image-preview is-empty">
+                        Paste an image URL to preview
+                    </div>
                 </label>
 
                 <!-- EXPIRY TRACKING -->
@@ -219,4 +222,5 @@
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
     <script src="~/js/sisb-barcode.js" asp-append-version="true"></script>
+    <script src="~/js/product-image-preview.js" asp-append-version="true"></script>
 }

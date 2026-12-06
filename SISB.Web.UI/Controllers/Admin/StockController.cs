@@ -38,7 +38,11 @@ namespace SISB.Web.UI.Controllers.Admin
         public async Task<IActionResult> Index(
             string? search,
             string? status,
-            string? movementType)
+            string? movementType,
+            int productPage = 1,
+            int movementPage = 1,
+            int adjustmentPage = 1,
+            int countPage = 1)
         {
             var productsQuery = _context.Products
                 .Where(p => p.IsActive)
@@ -121,12 +125,43 @@ namespace SISB.Web.UI.Controllers.Admin
             ViewBag.StockStatus = status;
             ViewBag.MovementType = movementType;
 
+            const int pageSize = 10;
+
+            var productPages = Math.Max(1, (int)Math.Ceiling(products.Count / (double)pageSize));
+            productPage = Math.Clamp(productPage, 1, productPages);
+
+            var movementPages = Math.Max(1, (int)Math.Ceiling(movements.Count / (double)pageSize));
+            movementPage = Math.Clamp(movementPage, 1, movementPages);
+
+            var adjustmentPages = Math.Max(1, (int)Math.Ceiling(adjustments.Count / (double)pageSize));
+            adjustmentPage = Math.Clamp(adjustmentPage, 1, adjustmentPages);
+
+            var countPages = Math.Max(1, (int)Math.Ceiling(counts.Count / (double)pageSize));
+            countPage = Math.Clamp(countPage, 1, countPages);
+
+            ViewBag.ProductPageNumber = productPage;
+            ViewBag.ProductTotalPages = productPages;
+            ViewBag.ProductTotalItems = products.Count;
+
+            ViewBag.MovementPageNumber = movementPage;
+            ViewBag.MovementTotalPages = movementPages;
+            ViewBag.MovementTotalItems = movements.Count;
+
+            ViewBag.AdjustmentPageNumber = adjustmentPage;
+            ViewBag.AdjustmentTotalPages = adjustmentPages;
+            ViewBag.AdjustmentTotalItems = adjustments.Count;
+
+            ViewBag.CountPageNumber = countPage;
+            ViewBag.CountTotalPages = countPages;
+            ViewBag.CountTotalItems = counts.Count;
+            ViewBag.StockPageSize = pageSize;
+
             var model = new StockIndexViewModel
             {
-                Products = products,
-                Movements = movements,
-                Adjustments = adjustments,
-                StockCounts = counts,
+                Products = products.Skip((productPage - 1) * pageSize).Take(pageSize).ToList(),
+                Movements = movements.Skip((movementPage - 1) * pageSize).Take(pageSize).ToList(),
+                Adjustments = adjustments.Skip((adjustmentPage - 1) * pageSize).Take(pageSize).ToList(),
+                StockCounts = counts.Skip((countPage - 1) * pageSize).Take(pageSize).ToList(),
 
                 TotalStockValue = allProducts.Sum(p =>
                     p.StockCount * p.WAC),

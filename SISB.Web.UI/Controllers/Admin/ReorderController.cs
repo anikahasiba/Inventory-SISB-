@@ -33,7 +33,8 @@ namespace SISB.Web.UI.Controllers.Admin
         [HttpGet]
         public async Task<IActionResult> Index(
             string? search,
-            string? status)
+            string? status,
+            int page = 1)
         {
             var query = _context.ReorderSuggestions
                 .Include(r => r.Product)
@@ -60,12 +61,24 @@ namespace SISB.Web.UI.Controllers.Admin
                 .AsNoTracking()
                 .ToListAsync();
 
+            const int pageSize = 10;
+            var filteredCount = await query.CountAsync();
+            var totalPages = Math.Max(1, (int)Math.Ceiling(filteredCount / (double)pageSize));
+            page = Math.Clamp(page, 1, totalPages);
+
+            ViewBag.PageNumber = page;
+            ViewBag.PageSize = pageSize;
+            ViewBag.TotalItems = filteredCount;
+            ViewBag.TotalPages = totalPages;
+
             var model = new ReorderIndexViewModel
             {
                 Suggestions = await query
                     .OrderBy(r => r.Status)
                     .ThenBy(r => r.DaysOfStockLeft)
                     .ThenByDescending(r => r.GeneratedAt)
+                    .Skip((page - 1) * pageSize)
+                    .Take(pageSize)
                     .ToListAsync(),
 
                 Search = search,

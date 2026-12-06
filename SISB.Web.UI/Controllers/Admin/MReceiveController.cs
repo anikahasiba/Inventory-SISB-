@@ -23,17 +23,46 @@ namespace SISB.Web.UI.Controllers.Admin
         }
 
         [HttpGet]
-        public async Task<IActionResult> Index()
+        public async Task<IActionResult> Index(int page = 1, int ordersPage = 1)
         {
-            var receipts = await _goodsReceiptFacade.GetGoodsReceiptsAsync();
-            var orders = await _purchaseOrderFacade.GetPurchaseOrdersAsync();
-
-            ViewBag.ReceivableOrders = orders
-                .Where(po => po.Status == PurchaseOrderStatus.Approved ||
-                             po.Status == PurchaseOrderStatus.PartiallyReceived)
+            var allReceipts = (await _goodsReceiptFacade.GetGoodsReceiptsAsync())
+                .OrderByDescending(r => r.ReceivedAt)
                 .ToList();
 
-            return View(receipts);
+            var allReceivableOrders = (await _purchaseOrderFacade.GetPurchaseOrdersAsync())
+                .Where(po => po.Status == PurchaseOrderStatus.Approved ||
+                             po.Status == PurchaseOrderStatus.PartiallyReceived)
+                .OrderByDescending(po => po.OrderDate)
+                .ToList();
+
+            const int pageSize = 10;
+
+            var receiptPages = Math.Max(1, (int)Math.Ceiling(allReceipts.Count / (double)pageSize));
+            page = Math.Clamp(page, 1, receiptPages);
+
+            var orderPages = Math.Max(1, (int)Math.Ceiling(allReceivableOrders.Count / (double)pageSize));
+            ordersPage = Math.Clamp(ordersPage, 1, orderPages);
+
+            ViewBag.TotalReceipts = allReceipts.Count;
+            ViewBag.ReceivedToday = allReceipts.Count(r => r.ReceivedAt.Date == DateTime.UtcNow.Date);
+            ViewBag.TotalReceivableOrders = allReceivableOrders.Count;
+            ViewBag.ReceivableOrders = allReceivableOrders
+                .Skip((ordersPage - 1) * pageSize)
+                .Take(pageSize)
+                .ToList();
+
+            ViewBag.ReceiptPageNumber = page;
+            ViewBag.ReceiptPageSize = pageSize;
+            ViewBag.ReceiptTotalPages = receiptPages;
+
+            ViewBag.OrdersPageNumber = ordersPage;
+            ViewBag.OrdersPageSize = pageSize;
+            ViewBag.OrdersTotalPages = orderPages;
+
+            return View(allReceipts
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
+                .ToList());
         }
 
         [HttpGet]

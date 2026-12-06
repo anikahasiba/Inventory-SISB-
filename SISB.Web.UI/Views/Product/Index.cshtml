@@ -171,10 +171,12 @@
             }
         </section>
 
-        <p class="catalog-results-count">Showing @Model.product.Count product(s).</p>
+        <p class="catalog-results-count">Showing @ViewBag.TotalItems product(s).</p>
     }
 </div>
 
 @section Scripts {
     <script src="~/js/sisb-barcode.js" asp-append-version="true"></script>
 }
+
+@await Html.PartialAsync("_Pagination")

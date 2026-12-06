@@ -24,7 +24,9 @@ namespace SISB.Web.UI.Controllers.Admin
             string reportType = "sales",
             DateTime? fromDate = null,
             DateTime? toDate = null,
-            string? search = null)
+            string? search = null,
+            int page = 1,
+            bool exportAll = false)
         {
             var today = DateTime.Today;
             var from = (fromDate ?? today.AddDays(-29)).Date;
@@ -287,6 +289,24 @@ namespace SISB.Web.UI.Controllers.Admin
                     return RedirectToAction(nameof(Index));
             }
 
+            var totalRows = model.Rows.Count;
+            const int pageSize = 20;
+            var totalPages = Math.Max(1, (int)Math.Ceiling(totalRows / (double)pageSize));
+            page = Math.Clamp(page, 1, totalPages);
+
+            ViewBag.PageNumber = page;
+            ViewBag.PageSize = pageSize;
+            ViewBag.TotalItems = totalRows;
+            ViewBag.TotalPages = totalPages;
+
+            if (!exportAll)
+            {
+                model.Rows = model.Rows
+                    .Skip((page - 1) * pageSize)
+                    .Take(pageSize)
+                    .ToList();
+            }
+
             return View("~/Views/Report/Index.cshtml", model);
         }
 
@@ -305,7 +325,9 @@ namespace SISB.Web.UI.Controllers.Admin
                 reportType,
                 fromDate,
                 toDate,
-                search
+                search,
+                1,
+                true
             );
 
             if (result is not ViewResult view ||

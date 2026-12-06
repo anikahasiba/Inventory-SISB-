@@ -6,16 +6,10 @@
     ViewData["Title"] = "Sales";
 
     var sales = Model ?? new List<Sale>();
-    var today = DateTime.Today;
-
-    var todaySales = sales
-        .Where(s => s.SaleDate.Date == today &&
-                    s.Status != SaleStatus.Voided)
-        .ToList();
-
-    var todayTotal = todaySales.Sum(s => s.Total);
-    var todayPaid = todaySales.Sum(s => s.PaidAmount);
-    var todayDue = todaySales.Sum(s => s.Total - s.PaidAmount);
+    var todayTotal = Convert.ToDecimal(ViewBag.TodayTotal ?? 0m);
+    var todayPaid = Convert.ToDecimal(ViewBag.TodayPaid ?? 0m);
+    var todayInvoices = Convert.ToInt32(ViewBag.TodayInvoices ?? 0);
+    var todayDue = todayTotal - todayPaid;
 }
 
 <link rel="stylesheet"
@@ -63,7 +57,7 @@
         <div class="sa-card sa-stat">
             <span>Today's Sales</span>
             <strong>৳@todayTotal.ToString("N2")</strong>
-            <em>@todaySales.Count invoices today</em>
+            <em>@todayInvoices invoices today</em>
         </div>
 
         <div class="sa-card sa-stat">
@@ -89,56 +83,49 @@
             </div>
 
             <span class="badge bg-light text-dark">
-                @sales.Count Records
+                @ViewBag.TotalItems Records
             </span>
         </div>
 
-        <div class="sa-filters">
-
+        <form method="get" asp-action="Index" class="sa-filters">
             <label class="sa-field">
                 Search
-                <input type="search"
-                       id="saleSearch"
+                <input type="search" name="search" value="@ViewBag.Search"
                        placeholder="Invoice or customer name..." />
             </label>
 
             <label class="sa-field">
                 Payment Method
-                <select id="paymentFilter">
+                <select name="paymentMethod">
                     <option value="">All Methods</option>
                     @foreach (var method in Enum.GetValues<PaymentMethod>())
                     {
-                        <option value="@method">@method</option>
+                        <option value="@method" selected="@(ViewBag.PaymentMethod?.ToString() == method.ToString())">@method</option>
                     }
                 </select>
             </label>
 
             <label class="sa-field">
                 Status
-                <select id="statusFilter">
+                <select name="status">
                     <option value="">All Statuses</option>
-                    @foreach (var status in Enum.GetValues<SaleStatus>())
+                    @foreach (var statusOption in Enum.GetValues<SaleStatus>())
                     {
-                        <option value="@status">@status</option>
+                        <option value="@statusOption" selected="@(ViewBag.Status?.ToString() == statusOption.ToString())">@statusOption</option>
                     }
                 </select>
             </label>
 
             <label class="sa-field">
                 Date
-                <input type="date" id="dateFilter" />
+                <input type="date" name="date" value="@ViewBag.Date" />
             </label>
 
-        </div>
-
-        <div class="d-flex justify-content-end mt-3">
-            <button type="button"
-                    class="btn btn-sm btn-outline-secondary"
-                    id="clearFilters">
-                <i class="bi bi-arrow-counterclockwise"></i>
-                Clear Filters
-            </button>
-        </div>
+            <div class="d-flex gap-2 align-items-end">
+                <button type="submit" class="btn btn-primary">Filter</button>
+                <a asp-action="Index" class="btn btn-outline-secondary">Clear</a>
+            </div>
+        </form>
     </section>
 
     <!-- SALES TABLE -->
@@ -309,71 +296,4 @@
 
 </div>
 
-@section Scripts {
-
-    <script>
-
-        const searchInput = document.getElementById("saleSearch");
-        const paymentFilter = document.getElementById("paymentFilter");
-        const statusFilter = document.getElementById("statusFilter");
-        const dateFilter = document.getElementById("dateFilter");
-
-        function filterSales() {
-
-            const search = searchInput.value.toLowerCase().trim();
-            const payment = paymentFilter.value;
-            const status = statusFilter.value;
-            const date = dateFilter.value;
-
-            let visibleCount = 0;
-
-            document.querySelectorAll(".sale-row").forEach(row => {
-
-                const invoiceAndCustomer = row.innerText.toLowerCase();
-
-                const matchesSearch =
-                    invoiceAndCustomer.includes(search);
-
-                const matchesPayment =
-                    !payment || row.dataset.payment === payment;
-
-                const matchesStatus =
-                    !status || row.dataset.status === status;
-
-                const matchesDate =
-                    !date || row.dataset.date === date;
-
-                const visible =
-                    matchesSearch &&
-                    matchesPayment &&
-                    matchesStatus &&
-                    matchesDate;
-
-                row.style.display = visible ? "" : "none";
-
-                if (visible) visibleCount++;
-            });
-
-            document.getElementById("noFilterResults").style.display =
-                visibleCount === 0 ? "" : "none";
-        }
-
-        searchInput.addEventListener("input", filterSales);
-        paymentFilter.addEventListener("change", filterSales);
-        statusFilter.addEventListener("change", filterSales);
-        dateFilter.addEventListener("change", filterSales);
-
-        document.getElementById("clearFilters")
-            .addEventListener("click", function () {
-
-                searchInput.value = "";
-                paymentFilter.value = "";
-                statusFilter.value = "";
-                dateFilter.value = "";
-
-                filterSales();
-            });
-
-    </script>
-
-}
+@await Html.PartialAsync("_Pagination")

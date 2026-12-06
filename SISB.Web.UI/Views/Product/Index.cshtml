@@ -114,6 +114,7 @@
                 <thead>
                     <tr>
                         <th>Product</th>
+                        <th>Barcode</th>
                         <th>Category</th>
                         <th>Supplier</th>
                         <th class="pr-num">Buy price</th>
@@ -131,7 +132,7 @@
                          !Model.product.Any())
                     {
                         <tr>
-                            <td colspan="9"
+                            <td colspan="10"
                                 class="text-center py-4">
                                 No products found.
                             </td>
@@ -173,6 +174,22 @@
                                             <small>@product.SKU</small>
                                         </div>
                                     </div>
+                                </td>
+
+                                <!-- BARCODE -->
+                                <td>
+                                    @if (!string.IsNullOrWhiteSpace(product.Barcode))
+                                    {
+                                        <div class="d-flex flex-column align-items-start">
+                                            <svg class="sisb-barcode"
+                                                 data-ean13="@product.Barcode"></svg>
+                                            <small class="text-muted">@product.Barcode</small>
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">Not generated</span>
+                                    }
                                 </td>
 
                                 <!-- CATEGORY -->
@@ -324,3 +341,7 @@
     </section>
 
 </div>
+
+@section Scripts {
+    <script src="~/js/sisb-barcode.js" asp-append-version="true"></script>
+}

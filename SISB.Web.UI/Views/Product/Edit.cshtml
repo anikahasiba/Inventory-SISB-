@@ -53,29 +53,25 @@
                           class="text-danger"></span>
                 </label>
 
-                <!-- SKU -->
-                <label class="pr-field">
+                <!-- SYSTEM-GENERATED SKU -->
+                <div class="pr-field">
                     SKU
+                    <input asp-for="SKU" readonly aria-readonly="true" />
+                    <span class="pr-hint">System-generated identifier; cannot be changed.</span>
+                </div>
 
-                    <input asp-for="SKU"
-                           type="text"
-                           placeholder="Enter SKU" />
-
-                    <span asp-validation-for="SKU"
-                          class="text-danger"></span>
-                </label>
-
-                <!-- BARCODE -->
-                <label class="pr-field">
+                <!-- SYSTEM-GENERATED BARCODE -->
+                <div class="pr-field">
                     Barcode
-
-                    <input asp-for="Barcode"
-                           type="text"
-                           placeholder="Enter barcode" />
-
-                    <span asp-validation-for="Barcode"
-                          class="text-danger"></span>
-                </label>
+                    <input asp-for="Barcode" readonly aria-readonly="true" />
+                    <span class="pr-hint">System-generated EAN-13 value; cannot be changed.</span>
+                    <svg id="productBarcode" class="mt-2"
+                         role="img" aria-label="Product barcode"></svg>
+                    <button type="button" class="btn btn-outline-secondary btn-sm mt-2"
+                            onclick="window.print()">
+                        Print barcode
+                    </button>
+                </div>
 
                 <!-- CATEGORY -->
                 <label class="pr-field">
@@ -222,4 +218,19 @@
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const barcodeValue = document.getElementById("Barcode")?.value;
+            if (barcodeValue && window.JsBarcode) {
+                JsBarcode("#productBarcode", barcodeValue, {
+                    format: "EAN13",
+                    width: 2,
+                    height: 64,
+                    displayValue: true,
+                    margin: 8
+                });
+            }
+        });
+    </script>
 }

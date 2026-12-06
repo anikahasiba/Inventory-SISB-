@@ -33,7 +33,8 @@ namespace SISB.Web.UI.Controllers.Admin
         public async Task<IActionResult> Index(
             string? search,
             string? role,
-            string? status)
+            string? status,
+            int page = 1)
         {
             var users = await _users.GetAllAsync();
             var rows = new List<UserRowViewModel>();
@@ -100,7 +101,19 @@ namespace SISB.Web.UI.Controllers.Admin
             ViewBag.InactiveUsers = users.Count(x => !x.IsActive);
             ViewBag.LockedUsers = rows.Count(x => x.IsLockedOut);
 
-            return View(rows);
+            const int pageSize = 10;
+            var totalPages = Math.Max(1, (int)Math.Ceiling(rows.Count / (double)pageSize));
+            page = Math.Clamp(page, 1, totalPages);
+
+            ViewBag.PageNumber = page;
+            ViewBag.PageSize = pageSize;
+            ViewBag.TotalItems = rows.Count;
+            ViewBag.TotalPages = totalPages;
+
+            return View(rows
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
+                .ToList());
         }
 
         [HttpGet]

@@ -19,7 +19,7 @@ namespace SISB.Web.UI.Controllers.Admin
 
         // READ ALL
         [HttpGet]
-        public async Task<IActionResult> Index(string? search)
+        public async Task<IActionResult> Index(string? search, int page = 1)
         {
             var categories = await _categoryFacade.GetAllAsync();
 
@@ -34,7 +34,20 @@ namespace SISB.Web.UI.Controllers.Admin
 
             ViewBag.Search = search;
 
-            return View(categories);
+            const int pageSize = 10;
+            var filteredCategories = categories.OrderBy(c => c.Name).ToList();
+            var totalPages = Math.Max(1, (int)Math.Ceiling(filteredCategories.Count / (double)pageSize));
+            page = Math.Clamp(page, 1, totalPages);
+
+            ViewBag.PageNumber = page;
+            ViewBag.PageSize = pageSize;
+            ViewBag.TotalItems = filteredCategories.Count;
+            ViewBag.TotalPages = totalPages;
+
+            return View(filteredCategories
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
+                .ToList());
         }
 
         // READ SINGLE FOR EDIT

@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
 using SISB.Entities;
 using SISB.Facade.Interface;
 using SISB.Web.UI.Models;
@@ -128,16 +130,29 @@ namespace SISB.Web.UI.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit(int id, Product product)
         {
-            if (id != product.ProductId) return BadRequest();
+            if (id != product.ProductId)
+                return BadRequest();
 
             var existing = await _productFacade.GetProductByIdAsync(id);
-            if (existing == null) return NotFound();
+            if (existing == null)
+                return NotFound();
+
+            product.SKU = product.SKU?.Trim() ?? string.Empty;
 
             if (string.IsNullOrWhiteSpace(product.SKU))
+            {
                 ModelState.AddModelError(nameof(product.SKU), "SKU is required.");
-            else if (!string.Equals(existing.SKU, product.SKU.Trim(), StringComparison.OrdinalIgnoreCase) &&
+            }
+            else if (!string.Equals(
+                         existing.SKU,
+                         product.SKU,
+                         StringComparison.OrdinalIgnoreCase) &&
                      await _productFacade.IsSkuExistsAsync(product.SKU))
-                ModelState.AddModelError(nameof(product.SKU), "SKU already exists.");
+            {
+                ModelState.AddModelError(
+                    nameof(product.SKU),
+                    $"The SKU '{product.SKU}' is already assigned to another product.");
+            }
 
             var categories = await _categoryFacade.GetAllAsync();
             if (!categories.Any(c => c.CategoryId == product.CategoryId))
@@ -153,17 +168,35 @@ namespace SISB.Web.UI.Controllers
             if (product.PurchasePrice < 0 || product.SellingPrice < 0 || product.ReorderLevel < 0)
                 ModelState.AddModelError("", "Prices and reorder level cannot be negative.");
 
-            //if (!ModelState.IsValid)
-            //{
-            //    await LoadDropdowns();
-            //    return View(product);
-            //}
+            // Do not call the database update when validation has failed.
+            if (!ModelState.IsValid)
+            {
+                await LoadDropdowns();
+                return View(product);
+            }
 
-            if (!await _productFacade.UpdateProductAsync(product))
-                return NotFound();
+            try
+            {
+                if (!await _productFacade.UpdateProductAsync(product))
+                    return NotFound();
 
-            TempData["SuccessMessage"] = "Product updated successfully.";
-            return RedirectToAction(nameof(Index));
+                TempData["SuccessMessage"] = "Product updated successfully.";
+                return RedirectToAction(nameof(Index));
+            }
+            catch (DbUpdateException ex) when (IsDuplicateKeyException(ex))
+            {
+                var model = new ErrorViewModel
+                {
+                    Title = "Product SKU already exists",
+                    Message = $"The SKU '{product.SKU}' is already assigned to another product. Choose a different SKU and try again.",
+                    ErrorCode = "SKU_DUPLICATE",
+                    RequestId = HttpContext.TraceIdentifier,
+                    ReturnUrl = Url.Action(nameof(Index), "Product") ?? "/Product/Index"
+                };
+
+                Response.StatusCode = StatusCodes.Status409Conflict;
+                return View("~/Views/Shared/Error.cshtml", model);
+            }
         }
 
         [HttpPost]
@@ -173,8 +206,22 @@ namespace SISB.Web.UI.Controllers
             var updated = await _productFacade.SetProductActiveAsync(id, isActive);
             if (!updated) return NotFound();
             TempData["SuccessMessage"] = isActive ? "Product reactivated." : "Product deactivated.";
-            
+
             return RedirectToAction(nameof(Index), new { includeInactive = true });
+        }
+
+        private static bool IsDuplicateKeyException(Exception exception)
+        {
+            for (Exception? current = exception; current != null; current = current.InnerException)
+            {
+                if (current is SqlException sqlException &&
+                    (sqlException.Number == 2601 || sqlException.Number == 2627))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         private async Task LoadDropdowns()

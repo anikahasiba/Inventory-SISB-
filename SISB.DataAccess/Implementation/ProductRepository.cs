@@ -104,5 +104,14 @@ namespace SISB.DataAccess.Implementation
             return await _dbContext.Products
                 .AnyAsync(p => p.SKU == sku.Trim());
         }
+
+        public async Task<bool> IsBarcodeExistsAsync(string barcode)
+        {
+            if (string.IsNullOrWhiteSpace(barcode))
+                return false;
+
+            return await _dbContext.Products
+                .AnyAsync(p => p.Barcode == barcode.Trim());
+        }
     }
 }

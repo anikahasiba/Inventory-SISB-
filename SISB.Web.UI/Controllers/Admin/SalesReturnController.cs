@@ -22,7 +22,7 @@ namespace SISB.Web.UI.Controllers.Admin
         }
 
         [HttpGet]
-        public async Task<IActionResult> Index(string? search)
+        public async Task<IActionResult> Index(string? search, int page = 1)
         {
             var returns = await _returnFacade.GetSaleReturnsAsync();
 
@@ -39,7 +39,21 @@ namespace SISB.Web.UI.Controllers.Admin
             ViewBag.Search = search;
             ViewBag.ReturnCount = returns.Count;
             ViewBag.TotalRefunded = returns.Sum(r => r.TotalAmount);
-            return View(returns);
+
+            const int pageSize = 10;
+            var orderedReturns = returns.OrderByDescending(r => r.ReturnDate).ToList();
+            var totalPages = Math.Max(1, (int)Math.Ceiling(orderedReturns.Count / (double)pageSize));
+            page = Math.Clamp(page, 1, totalPages);
+
+            ViewBag.PageNumber = page;
+            ViewBag.PageSize = pageSize;
+            ViewBag.TotalItems = orderedReturns.Count;
+            ViewBag.TotalPages = totalPages;
+
+            return View(orderedReturns
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
+                .ToList());
         }
 
         [HttpGet]

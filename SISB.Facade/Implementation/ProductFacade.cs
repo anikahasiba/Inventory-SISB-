@@ -42,11 +42,14 @@ namespace SISB.Facade.Implementation
             }
             while (await _productRepository.IsSkuExistsAsync(product.SKU));
 
+            string barcode;
             do
             {
-                product.Barcode = GenerateInternalEan13();
+                barcode = GenerateInternalEan13();
             }
-            while (await _productRepository.IsBarcodeExistsAsync(product.Barcode));
+            while (await _productRepository.IsBarcodeExistsAsync(barcode));
+
+            product.Barcode = barcode;
 
             product.StockCount = 0;
             product.WAC = 0m;

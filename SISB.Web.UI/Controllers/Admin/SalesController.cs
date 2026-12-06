@@ -28,7 +28,12 @@ namespace SISB.Web.UI.Controllers.Admin
         }
 
         [HttpGet]
-        public async Task<IActionResult> Index()
+        public async Task<IActionResult> Index(
+            string? search,
+            string? paymentMethod,
+            string? status,
+            DateTime? date,
+            int page = 1)
         {
             var sales = await _saleFacade.GetSalesAsync();
 
@@ -47,7 +52,49 @@ namespace SISB.Web.UI.Controllers.Admin
             ViewBag.TodayPaid = today.Sum(s => s.PaidAmount);
             ViewBag.TodayInvoices = today.Count;
 
-            return View(sales);
+            var filteredSales = sales.AsEnumerable();
+
+            if (!string.IsNullOrWhiteSpace(search))
+            {
+                var term = search.Trim();
+                filteredSales = filteredSales.Where(s =>
+                    s.InvoiceNo.Contains(term, StringComparison.OrdinalIgnoreCase) ||
+                    (s.Customer?.Name.Contains(term, StringComparison.OrdinalIgnoreCase) ?? false));
+            }
+
+            if (!string.IsNullOrWhiteSpace(paymentMethod))
+                filteredSales = filteredSales.Where(s =>
+                    s.PaymentMethod.ToString().Equals(paymentMethod, StringComparison.OrdinalIgnoreCase));
+
+            if (!string.IsNullOrWhiteSpace(status))
+                filteredSales = filteredSales.Where(s =>
+                    s.Status.ToString().Equals(status, StringComparison.OrdinalIgnoreCase));
+
+            if (date.HasValue)
+                filteredSales = filteredSales.Where(s => s.SaleDate.Date == date.Value.Date);
+
+            var orderedSales = filteredSales
+                .OrderByDescending(s => s.SaleDate)
+                .ThenByDescending(s => s.SaleId)
+                .ToList();
+
+            const int pageSize = 10;
+            var totalPages = Math.Max(1, (int)Math.Ceiling(orderedSales.Count / (double)pageSize));
+            page = Math.Clamp(page, 1, totalPages);
+
+            ViewBag.Search = search;
+            ViewBag.PaymentMethod = paymentMethod;
+            ViewBag.Status = status;
+            ViewBag.Date = date?.ToString("yyyy-MM-dd");
+            ViewBag.PageNumber = page;
+            ViewBag.PageSize = pageSize;
+            ViewBag.TotalItems = orderedSales.Count;
+            ViewBag.TotalPages = totalPages;
+
+            return View(orderedSales
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
+                .ToList());
         }
 
         [HttpGet]

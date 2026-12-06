@@ -105,7 +105,7 @@
     <div class="col-md-4">
         <div class="receive-card">
             <div class="receive-label">Total Goods Receipts</div>
-            <div class="receive-stat">@Model.Count</div>
+            <div class="receive-stat">@ViewBag.TotalReceipts</div>
             <small class="text-success">Recorded GRNs</small>
         </div>
     </div>
@@ -113,7 +113,7 @@
     <div class="col-md-4">
         <div class="receive-card">
             <div class="receive-label">Pending Purchase Orders</div>
-            <div class="receive-stat">@orders.Count</div>
+            <div class="receive-stat">@ViewBag.TotalReceivableOrders</div>
             <small class="text-secondary">Orders ready to receive</small>
         </div>
     </div>
@@ -122,7 +122,7 @@
         <div class="receive-card">
             <div class="receive-label">Received Today</div>
             <div class="receive-stat">
-                @Model.Count(x => x.ReceivedAt.Date == DateTime.UtcNow.Date)
+                @ViewBag.ReceivedToday
             </div>
             <small class="text-success">Goods receipt records</small>
         </div>
@@ -185,6 +185,14 @@
             </table>
         </div>
     }
+    @{
+        ViewData["PageParam"] = "ordersPage";
+        ViewBag.PageNumber = ViewBag.OrdersPageNumber;
+        ViewBag.PageSize = ViewBag.OrdersPageSize;
+        ViewBag.TotalItems = ViewBag.TotalReceivableOrders;
+        ViewBag.TotalPages = ViewBag.OrdersTotalPages;
+    }
+    @await Html.PartialAsync("_Pagination")
 </div>
 
 <div class="receive-card">
@@ -229,3 +237,12 @@
         </table>
     </div>
 </div>
+
+@{
+    ViewData["PageParam"] = "page";
+    ViewBag.PageNumber = ViewBag.ReceiptPageNumber;
+    ViewBag.PageSize = ViewBag.ReceiptPageSize;
+    ViewBag.TotalItems = ViewBag.TotalReceipts;
+    ViewBag.TotalPages = ViewBag.ReceiptTotalPages;
+}
+@await Html.PartialAsync("_Pagination")

@@ -1,3 +1,5 @@
+@using Microsoft.AspNetCore.Http
+
 @{
     var pageNumber = Convert.ToInt32(ViewBag.PageNumber ?? ViewBag.Page ?? 1);
     var totalPages = Convert.ToInt32(ViewBag.TotalPages ?? ViewBag.PageCount ?? 1);
@@ -18,7 +20,7 @@
     {
         var values = baseQueryValues.ToList();
         values.Add(new KeyValuePair<string, string?>(pageParam, targetPage.ToString()));
-        return Context.Request.Path + QueryString.Create(values);
+        return $"{Context.Request.Path}{QueryString.Create(values)}";
     };
 
     var firstItem = totalItems == 0 ? 0 : ((pageNumber - 1) * pageSize) + 1;

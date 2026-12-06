@@ -1,4 +1,5 @@
 
+using System.Security.Cryptography;
 using SISB.DataAccess.Interface;
 using SISB.Entities;
 using SISB.Facade.Interface;
@@ -33,20 +34,25 @@ namespace SISB.Facade.Implementation
 
             product.Name = product.Name.Trim();
 
-            // Insert first so SQL Server assigns the permanent ProductId.
-            // The temporary SKU satisfies the required/unique database column.
-            product.SKU = $"TMP-{Guid.NewGuid():N}";
-            product.Barcode = null;
+            // Generate both identifiers before the INSERT so the product is saved
+            // once, with its final SKU and barcode (no temporary identifier/update).
+            do
+            {
+                product.SKU = GenerateSku();
+            }
+            while (await _productRepository.IsSkuExistsAsync(product.SKU));
+
+            do
+            {
+                product.Barcode = GenerateInternalEan13();
+            }
+            while (await _productRepository.IsBarcodeExistsAsync(product.Barcode));
+
             product.StockCount = 0;
             product.WAC = 0m;
             product.IsActive = true;
 
             await _productRepository.AddAsync(product);
-
-            // Stable, human-readable SKU and an EAN-13 internal-use barcode.
-            product.SKU = $"SISB-{product.ProductId:D6}-{Guid.NewGuid():N}"[..18].ToUpperInvariant();
-            product.Barcode = GenerateInternalEan13(product.ProductId);
-            await _productRepository.UpdateAsync(product);
         }
 
         public async Task<bool> UpdateProductAsync(Product product)
@@ -98,11 +104,20 @@ namespace SISB.Facade.Implementation
             return SetProductActiveAsync(id, false);
         }
 
-        private static string GenerateInternalEan13(int productId)
+        private static string GenerateSku()
         {
-            // 200 is the GS1 prefix range commonly reserved for restricted-circulation
-            // numbers; this value is for internal SISB use, not retail GS1 registration.
-            var body = $"200{productId:D9}";
+            // SISB- plus 13 hexadecimal characters; the database unique index
+            // remains the final protection against a duplicate identifier.
+            return $"SISB-{Guid.NewGuid():N}"[..18].ToUpperInvariant();
+        }
+
+        private static string GenerateInternalEan13()
+        {
+            // EAN-13 restricted-circulation prefix for internal inventory use.
+            // Ten cryptographically generated digits provide a large barcode space.
+            var randomNumber = ((long)RandomNumberGenerator.GetInt32(0, 100000) * 100000L)
+                               + RandomNumberGenerator.GetInt32(0, 100000);
+            var body = $"20{randomNumber:D10}";
             var weightedSum = 0;
 
             for (var i = 0; i < body.Length; i++)

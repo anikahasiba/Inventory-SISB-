@@ -54,29 +54,24 @@
                           class="text-danger"></span>
                 </label>
 
-                <!-- SKU -->
-                <label class="pr-field">
+                <!-- GENERATED IDENTIFIERS -->
+                <div class="pr-field">
                     SKU
+                    <input type="text"
+                           value="Generated automatically after saving"
+                           readonly
+                           aria-readonly="true" />
+                    <span class="pr-hint">A unique SISB SKU is assigned by the system.</span>
+                </div>
 
-                    <input asp-for="SKU"
-                           type="text"
-                           placeholder="Enter SKU" />
-
-                    <span asp-validation-for="SKU"
-                          class="text-danger"></span>
-                </label>
-
-                <!-- BARCODE -->
-                <label class="pr-field">
+                <div class="pr-field">
                     Barcode
-
-                    <input asp-for="Barcode"
-                           type="text"
-                           placeholder="Enter barcode" />
-
-                    <span asp-validation-for="Barcode"
-                          class="text-danger"></span>
-                </label>
+                    <input type="text"
+                           value="Generated automatically after saving"
+                           readonly
+                           aria-readonly="true" />
+                    <span class="pr-hint">An internal EAN-13 barcode is generated after saving.</span>
+                </div>
 
                 <!-- CATEGORY -->
                 <label class="pr-field">

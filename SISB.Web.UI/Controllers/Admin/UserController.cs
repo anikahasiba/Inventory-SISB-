@@ -1,3 +1,4 @@
+
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -10,7 +11,13 @@ namespace SISB.Web.UI.Controllers.Admin
     [Authorize(Roles = "Owner")]
     public class UserController : Controller
     {
-        private static readonly string[] AllowedRoles = { "Owner", "Manager", "Sales Staff" };
+        private static readonly string[] AllowedRoles =
+        {
+            "Owner",
+            "Manager",
+            "Sales Staff"
+        };
+
         private readonly IUserManagementFacade _users;
         private readonly UserManager<ApplicationUser> _userManager;
 
@@ -23,14 +30,20 @@ namespace SISB.Web.UI.Controllers.Admin
         }
 
         [HttpGet]
-        public async Task<IActionResult> Index(string? search, string? role, string? status)
+        public async Task<IActionResult> Index(
+            string? search,
+            string? role,
+            string? status)
         {
             var users = await _users.GetAllAsync();
             var rows = new List<UserRowViewModel>();
 
+            var currentUserId = _userManager.GetUserId(User);
+
             foreach (var user in users)
             {
                 var roles = await _users.GetRolesAsync(user);
+
                 rows.Add(new UserRowViewModel
                 {
                     Id = user.Id,
@@ -40,27 +53,48 @@ namespace SISB.Web.UI.Controllers.Admin
                     IsActive = user.IsActive,
                     IsLockedOut = await _users.IsLockedOutAsync(user),
                     LockoutEnd = await _users.GetLockoutEndDateAsync(user),
-                    IsCurrentUser = user.Id == _userManager.GetUserId(User)
+                    IsCurrentUser = user.Id == currentUserId
                 });
             }
 
             if (!string.IsNullOrWhiteSpace(search))
             {
                 var term = search.Trim();
+
                 rows = rows.Where(x =>
-                    x.FullName.Contains(term, StringComparison.OrdinalIgnoreCase) ||
-                    x.Email.Contains(term, StringComparison.OrdinalIgnoreCase)).ToList();
+                    x.FullName.Contains(
+                        term,
+                        StringComparison.OrdinalIgnoreCase) ||
+                    x.Email.Contains(
+                        term,
+                        StringComparison.OrdinalIgnoreCase)
+                ).ToList();
             }
+
             if (!string.IsNullOrWhiteSpace(role))
+            {
                 rows = rows.Where(x => x.Role == role).ToList();
-            if (status == "Active") rows = rows.Where(x => x.IsActive && !x.IsLockedOut).ToList();
-            if (status == "Inactive") rows = rows.Where(x => !x.IsActive).ToList();
-            if (status == "Locked") rows = rows.Where(x => x.IsLockedOut).ToList();
+            }
+
+            if (status == "Active")
+            {
+                rows = rows.Where(x =>
+                    x.IsActive && !x.IsLockedOut).ToList();
+            }
+            else if (status == "Inactive")
+            {
+                rows = rows.Where(x => !x.IsActive).ToList();
+            }
+            else if (status == "Locked")
+            {
+                rows = rows.Where(x => x.IsLockedOut).ToList();
+            }
 
             ViewBag.Search = search;
             ViewBag.SelectedRole = role;
             ViewBag.SelectedStatus = status;
             ViewBag.Roles = AllowedRoles;
+
             ViewBag.TotalUsers = users.Count;
             ViewBag.ActiveUsers = users.Count(x => x.IsActive);
             ViewBag.InactiveUsers = users.Count(x => !x.IsActive);
@@ -70,16 +104,25 @@ namespace SISB.Web.UI.Controllers.Admin
         }
 
         [HttpGet]
-        public IActionResult Create() => View(new UserCreateViewModel());
+        public IActionResult Create()
+        {
+            return View(new UserCreateViewModel());
+        }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(UserCreateViewModel model)
         {
-            if (!ModelState.IsValid || !AllowedRoles.Contains(model.Role))
+            if (!ModelState.IsValid ||
+                !AllowedRoles.Contains(model.Role))
             {
                 if (!AllowedRoles.Contains(model.Role))
-                    ModelState.AddModelError(nameof(model.Role), "Select a valid role.");
+                {
+                    ModelState.AddModelError(
+                        nameof(model.Role),
+                        "Select a valid role.");
+                }
+
                 return View(model);
             }
 
@@ -92,14 +135,20 @@ namespace SISB.Web.UI.Controllers.Admin
                 EmailConfirmed = true
             };
 
-            var result = await _users.CreateAsync(user, model.Password, model.Role);
+            var result = await _users.CreateAsync(
+                user,
+                model.Password,
+                model.Role);
+
             if (!result.Succeeded)
             {
                 AddErrors(result);
                 return View(model);
             }
 
-            TempData["Success"] = "User created and role assigned.";
+            TempData["Success"] =
+                "User created and role assigned.";
+
             return RedirectToAction(nameof(Index));
         }
 
@@ -107,9 +156,12 @@ namespace SISB.Web.UI.Controllers.Admin
         public async Task<IActionResult> Edit(string id)
         {
             var user = await _users.GetByIdAsync(id);
-            if (user == null) return NotFound();
+
+            if (user == null)
+                return NotFound();
 
             var roles = await _users.GetRolesAsync(user);
+
             return View(new UserEditViewModel
             {
                 Id = user.Id,
@@ -124,16 +176,26 @@ namespace SISB.Web.UI.Controllers.Admin
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit(UserEditViewModel model)
         {
-            if (!ModelState.IsValid || !AllowedRoles.Contains(model.Role))
+            if (!ModelState.IsValid ||
+                !AllowedRoles.Contains(model.Role))
             {
                 if (!AllowedRoles.Contains(model.Role))
-                    ModelState.AddModelError(nameof(model.Role), "Select a valid role.");
+                {
+                    ModelState.AddModelError(
+                        nameof(model.Role),
+                        "Select a valid role.");
+                }
+
                 return View(model);
             }
 
             var result = await _users.UpdateAsync(
-                model.Id, model.FullName, model.Email, model.Role,
-                model.IsActive, _userManager.GetUserId(User));
+                model.Id,
+                model.FullName,
+                model.Email,
+                model.Role,
+                model.IsActive,
+                _userManager.GetUserId(User));
 
             if (!result.Succeeded)
             {
@@ -142,20 +204,43 @@ namespace SISB.Web.UI.Controllers.Admin
             }
 
             TempData["Success"] = "User updated.";
+
             return RedirectToAction(nameof(Index));
         }
 
+        // ACTIVATE / DEACTIVATE / REACTIVATE
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> SetActive(string id, bool active)
+        public async Task<IActionResult> SetActive(
+            string id,
+            bool active)
         {
+            if (string.IsNullOrWhiteSpace(id))
+            {
+                TempData["Error"] = "Invalid user ID.";
+                return RedirectToAction(nameof(Index));
+            }
+
+            var currentUserId = _userManager.GetUserId(User);
+
             var result = await _users.SetActiveAsync(
-                id, active, _userManager.GetUserId(User));
+                id,
+                active,
+                currentUserId);
 
             if (!result.Succeeded)
-                return BadRequest(string.Join("; ", result.Errors.Select(e => e.Description)));
+            {
+                TempData["Error"] = string.Join(
+                    "; ",
+                    result.Errors.Select(e => e.Description));
 
-            TempData["Success"] = active ? "User reactivated." : "User deactivated.";
+                return RedirectToAction(nameof(Index));
+            }
+
+            TempData["Success"] = active
+                ? "User reactivated successfully."
+                : "User deactivated successfully.";
+
             return RedirectToAction(nameof(Index));
         }
 
@@ -164,17 +249,27 @@ namespace SISB.Web.UI.Controllers.Admin
         public async Task<IActionResult> Unlock(string id)
         {
             var result = await _users.UnlockAsync(id);
+
             if (!result.Succeeded)
-                return BadRequest(string.Join("; ", result.Errors.Select(e => e.Description)));
+            {
+                TempData["Error"] = string.Join(
+                    "; ",
+                    result.Errors.Select(e => e.Description));
+
+                return RedirectToAction(nameof(Index));
+            }
 
             TempData["Success"] = "Account unlocked.";
+
             return RedirectToAction(nameof(Index));
         }
 
         private void AddErrors(IdentityResult result)
         {
             foreach (var error in result.Errors)
+            {
                 ModelState.AddModelError("", error.Description);
+            }
         }
     }
 

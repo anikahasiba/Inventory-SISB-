@@ -3,3 +3,15 @@
 **/obj/
 *.user
 *.suo
+
+# Python environments and caches
+**/.venv/
+**/venv/
+**/__pycache__/
+**/.pytest_cache/
+**/.mypy_cache/
+
+# Local ML configuration and generated model files
+SISB.ML.Service/.env
+SISB.ML.Service/artifacts/*.joblib
+SISB.ML.Service/artifacts/*.json

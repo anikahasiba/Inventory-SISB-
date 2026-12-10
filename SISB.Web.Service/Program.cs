@@ -22,6 +22,11 @@ builder.Services.AddHttpClient<IInventoryAssistantEngine, GeminiInventoryAssista
     client.Timeout = TimeSpan.FromSeconds(90);
 });
 
+builder.Services.AddHttpClient<IDemandForecastApiClient, DemandForecastApiClient>(client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(60);
+});
+
 var app = builder.Build();
 
 if (app.Environment.IsDevelopment())

@@ -1,4 +1,4 @@
-﻿
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Identity;
@@ -183,7 +183,7 @@ namespace SISB.Web.UI.Controllers
         {
             await _signInManager.SignOutAsync();
 
-            return RedirectToAction("Login","Account");
+            return RedirectToAction("Login", "Account");
         }
 
         // ACCESS DENIED
@@ -192,6 +192,5 @@ namespace SISB.Web.UI.Controllers
         {
             return View();
         }
-
     }
 }

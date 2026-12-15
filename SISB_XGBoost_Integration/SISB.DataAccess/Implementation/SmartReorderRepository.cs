@@ -294,7 +294,7 @@ namespace SISB.DataAccess.Implementation
 
             if (suggestions.Any(x =>
                 !x.SupplierId.HasValue ||
-                !(x.Supplier ?? x.Product.PreferredSupplier)?.IsActive == true))
+                (x.Supplier ?? x.Product.PreferredSupplier) is not { IsActive: true }))
             {
                 throw new InvalidOperationException(
                     "Assign an active supplier to every selected product before creating draft purchase orders.");

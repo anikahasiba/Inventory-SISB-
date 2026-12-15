@@ -1,13 +1,11 @@
 using SISB.Entities;
-using System;
-using System.Collections.Generic;
-using System.Text;
 
 namespace SISB.DataAccess.Interface
 {
     public interface IAiChatLogRepository
     {
         Task<List<AiChatLog>> GetAllAsync();
+        Task<List<AiChatLog>> GetRecentForUserAsync(string userId, int take);
         Task<AiChatLog?> GetByIdAsync(int id);
         Task AddAsync(AiChatLog aiChatLog);
         Task UpdateAsync(AiChatLog aiChatLog);

@@ -8,6 +8,11 @@ namespace SISB.Facade.Implementation
 {
     public sealed class SmartReorderFacade : ISmartReorderFacade
     {
+        // The worker and manual Refresh button can run in the same web process.
+        // Serialize refreshes to prevent duplicate open suggestions and duplicate
+        // forecast writes when both triggers fire together.
+        private static readonly SemaphoreSlim RefreshGate = new(1, 1);
+
         private readonly ISmartReorderRepository _repository;
         private readonly IDemandForecastFacade _forecastFacade;
         private readonly DemandForecastOptions _options;
@@ -25,9 +30,12 @@ namespace SISB.Facade.Implementation
         public async Task<SmartReorderRefreshResult> RefreshSuggestionsAsync(
             CancellationToken cancellationToken = default)
         {
-            var result = new SmartReorderRefreshResult();
+            await RefreshGate.WaitAsync(cancellationToken);
+            try
+            {
+                var result = new SmartReorderRefreshResult();
 
-            if (_options.KaggleStoreNumber is not (>= 1 and <= 54))
+                if (_options.KaggleStoreNumber is not (>= 1 and <= 54))
             {
                 result.Warnings.Add("Set DemandForecasting:KaggleStoreNumber to a Kaggle store number from 1 to 54.");
                 return result;
@@ -141,7 +149,12 @@ namespace SISB.Facade.Implementation
                 }
             }
 
-            return result;
+                return result;
+            }
+            finally
+            {
+                RefreshGate.Release();
+            }
         }
 
         public Task<List<SmartReorderDashboardItem>> GetDashboardItemsAsync(

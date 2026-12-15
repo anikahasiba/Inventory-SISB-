@@ -8,6 +8,8 @@ namespace SISB.Entities.Forecasting
         public string CategoryName { get; set; } = string.Empty;
         public int CurrentStock { get; set; }
         public int ObservedSalesDays { get; set; }
+        public decimal ProductSalesShare { get; set; }
         public List<DailyDemandRecord> DailySales { get; set; } = new();
+        public List<DailyDemandRecord> CategoryDailySales { get; set; } = new();
     }
 }

@@ -41,15 +41,22 @@ namespace SISB.Facade.Implementation
             var data = await _historyRepository.GetProductHistoryAsync(
                 productId, historyStart, todayUtc, cancellationToken);
 
-            if (data == null) throw new KeyNotFoundException($"Active product {productId} was not found.");
+            if (data == null)
+                throw new KeyNotFoundException($"Active product {productId} was not found.");
+
             if (!_options.CategoryFamilyCodes.TryGetValue(data.CategoryId, out var familyCode))
                 throw new InvalidOperationException(
                     $"SISB category '{data.CategoryName}' (CategoryId {data.CategoryId}) has no Kaggle family mapping.");
             if (familyCode is < 0 or > 32)
                 throw new InvalidOperationException($"Invalid Kaggle family code {familyCode}.");
-            if (data.DailySales.Count < 28)
-                throw new InvalidOperationException("At least 28 days of calendar history are required.");
+            if (data.CategoryDailySales.Count < 28)
+                throw new InvalidOperationException("At least 28 days of category calendar history are required.");
 
+            if (data.ProductSalesShare < 0m || data.ProductSalesShare > 1m)
+                throw new InvalidOperationException("Calculated SKU sales share is outside the 0–1 range.");
+
+            // The model's target is a store-family aggregate, not an individual SKU.
+            // Use the category aggregate series then allocate each forecast day to this SKU.
             var request = new MlForecastRequest
             {
                 ProductId = productId,
@@ -57,7 +64,7 @@ namespace SISB.Facade.Implementation
                 FamilyCode = familyCode,
                 ForecastStartDate = todayUtc,
                 Horizon = horizon,
-                History = data.DailySales.Select(x => new MlHistoryPoint
+                History = data.CategoryDailySales.Select(x => new MlHistoryPoint
                 {
                     Date = x.Date,
                     Sales = (double)x.Quantity
@@ -78,12 +85,14 @@ namespace SISB.Facade.Implementation
                 if (day.Horizon < 1 || day.Horizon > horizon || day.PredictedQty < 0)
                     throw new InvalidOperationException("ML service returned an invalid forecast row.");
 
+                var skuPrediction = day.PredictedQty * data.ProductSalesShare;
+
                 return new ForecastResult
                 {
                     ProductId = productId,
                     GeneratedAt = generatedAt,
                     Horizon = day.Horizon,
-                    PredictedQty = decimal.Round(day.PredictedQty, 3),
+                    PredictedQty = decimal.Round(skuPrediction, 3),
                     Method = ForecastMethod.XGBoost,
                     Confidence = confidence
                 };

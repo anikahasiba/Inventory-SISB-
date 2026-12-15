@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Mvc.Rendering;
 using SISB.Entities;
 
 namespace SISB.Entities.Forecasting
@@ -12,7 +13,7 @@ namespace SISB.Entities.Forecasting
         public string CategoryName { get; set; } = string.Empty;
         public int CurrentStock { get; set; }
         public decimal PurchasePrice { get; set; }
-        public int? PreferredSupplierId { get; set; }
+        public int? SupplierId { get; set; }
         public string? SupplierName { get; set; }
         public int SupplierLeadTimeDays { get; set; }
         public decimal IncomingQuantity { get; set; }

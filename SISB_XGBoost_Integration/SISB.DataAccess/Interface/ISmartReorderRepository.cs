@@ -10,6 +10,7 @@ namespace SISB.DataAccess.Interface
         Task<bool> UpsertAutoSuggestionAsync(ReorderSuggestion suggestion, CancellationToken cancellationToken = default);
         Task<bool> RemoveOpenAutoSuggestionAsync(int productId, CancellationToken cancellationToken = default);
         Task<bool> DismissSuggestionAsync(int suggestionId, CancellationToken cancellationToken = default);
+        Task<bool> AssignSupplierAsync(int suggestionId, int supplierId, CancellationToken cancellationToken = default);
         Task<SmartReorderDraftResult> CreateDraftPurchaseOrdersAsync(
             IReadOnlyCollection<int> suggestionIds,
             string createdBy,

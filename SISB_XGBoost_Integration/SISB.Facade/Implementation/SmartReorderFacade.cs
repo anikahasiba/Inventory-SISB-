@@ -107,7 +107,7 @@ namespace SISB.Facade.Implementation
                             var suggestion = new ReorderSuggestion
                             {
                                 ProductId = product.ProductId,
-                                SupplierId = product.PreferredSupplierId,
+                                SupplierId = product.SupplierId,
                                 SuggestedQty = suggestedQuantity,
                                 ROP = decimal.Round(reorderPoint, 3),
                                 DaysOfStockLeft = decimal.Round(daysOfStockLeft, 2),
@@ -152,6 +152,12 @@ namespace SISB.Facade.Implementation
             int suggestionId,
             CancellationToken cancellationToken = default) =>
             _repository.DismissSuggestionAsync(suggestionId, cancellationToken);
+
+        public Task<bool> AssignSupplierAsync(
+            int suggestionId,
+            int supplierId,
+            CancellationToken cancellationToken = default) =>
+            _repository.AssignSupplierAsync(suggestionId, supplierId, cancellationToken);
 
         public Task<SmartReorderDraftResult> CreateDraftPurchaseOrdersAsync(
             IReadOnlyCollection<int> suggestionIds,

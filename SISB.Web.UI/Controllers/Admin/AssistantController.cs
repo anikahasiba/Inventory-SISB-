@@ -1,12 +1,110 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using SISB.Entities;
+using SISB.Facade.Interface;
+using SISB.Web.UI.Services;
+using SISB.Web.UI.ViewModels.Assistant;
 
-namespace SISB.Web.UI.Controllers.Admin
+namespace SISB.Web.UI.Controllers.Admin;
+
+[Authorize(Roles = "Owner,Manager")]
+public sealed class AssistantController : Controller
 {
-    public class AssistantController : Controller
+    private readonly IInventoryAssistantService _assistant;
+    private readonly IAiChatLogFacade _chatLogFacade;
+    private readonly ILogger<AssistantController> _logger;
+
+    public AssistantController(
+        IInventoryAssistantService assistant,
+        IAiChatLogFacade chatLogFacade,
+        ILogger<AssistantController> logger)
     {
-        public IActionResult Index()
+        _assistant = assistant;
+        _chatLogFacade = chatLogFacade;
+        _logger = logger;
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Index(CancellationToken cancellationToken)
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrWhiteSpace(userId))
+            return Challenge();
+
+        var history = await _chatLogFacade.GetRecentForUserAsync(userId, 10);
+        var model = history
+            .Select(item => new AssistantHistoryItem
+            {
+                Question = item.Question,
+                CreatedAt = item.CreatedAt
+            })
+            .ToList();
+
+        return View(model);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Ask(
+        [FromBody] AssistantQuestionRequest? request,
+        CancellationToken cancellationToken)
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrWhiteSpace(userId))
+            return Unauthorized(new { error = "Your sign-in session is no longer valid. Please sign in again." });
+
+        if (request == null || string.IsNullOrWhiteSpace(request.Question))
+            return BadRequest(new { error = "Please enter a question." });
+
+        var question = request.Question.Trim();
+        if (question.Length > 500)
+            return BadRequest(new { error = "Your question must be 500 characters or fewer." });
+
+        try
         {
-            return View();
+            var answer = await _assistant.AskAsync(question, cancellationToken);
+
+            // Chat history is scoped to the signed-in user. A history write failure
+            // must not discard an answer that Gemini has already returned.
+            try
+            {
+                await _chatLogFacade.AddAiChatLogAsync(new AiChatLog
+                {
+                    UserId = userId,
+                    Question = question,
+                    Answer = answer,
+                    ToolsCalled = "GeminiInventorySnapshot",
+                    Tokens = 0,
+                    CreatedAt = DateTime.UtcNow
+                });
+            }
+            catch (Exception logException)
+            {
+                _logger.LogWarning(logException, "Could not save AI assistant history for the current user.");
+            }
+
+            return Ok(new { answer });
+        }
+        catch (InvalidOperationException ex)
+        {
+            _logger.LogError(ex, "Gemini assistant configuration is incomplete.");
+            return StatusCode(StatusCodes.Status503ServiceUnavailable,
+                new { error = "The AI assistant is not configured. Check Gemini and Assistant API User Secrets." });
+        }
+        catch (HttpRequestException ex)
+        {
+            _logger.LogError(ex, "The SISB Gemini assistant request failed.");
+            return StatusCode(StatusCodes.Status502BadGateway,
+                new { error = "Gemini could not complete the request. Check the SISB.Web.Service terminal for details." });
+        }
+        catch (TaskCanceledException ex) when (!cancellationToken.IsCancellationRequested)
+        {
+            _logger.LogError(ex, "The SISB Gemini assistant request timed out.");
+            return StatusCode(StatusCodes.Status504GatewayTimeout,
+                new { error = "The AI request timed out. Please try again." });
         }
     }
 }
+
+public sealed record AssistantQuestionRequest(string Question);

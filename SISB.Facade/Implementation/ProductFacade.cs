@@ -1,4 +1,3 @@
-using Microsoft.EntityFrameworkCore;
 using SISB.DataAccess.Interface;
 using SISB.Entities;
 using SISB.Facade.Interface;
@@ -14,18 +13,11 @@ namespace SISB.Facade.Implementation
             _productRepository = productRepository;
         }
 
-        public async Task<List<Product>> GetProductsAsync()
-        {
-            return await _productRepository.GetAllAsync();
-        }
+        public Task<List<Product>> GetProductsAsync()
+            => _productRepository.GetAllAsync();
 
-        public async Task<Product?> GetProductByIdAsync(int id)
-        {
-            return await _productRepository.GetByIdAsync(id);
-        }
-
-            return _productRepository.GetByIdAsync(id);
-        }
+        public Task<Product?> GetProductByIdAsync(int id)
+            => _productRepository.GetByIdAsync(id);
 
         public async Task AddProductAsync(Product product)
         {
@@ -37,27 +29,19 @@ namespace SISB.Facade.Implementation
         {
             ArgumentNullException.ThrowIfNull(product);
 
-            var existingProduct = product;
-
-            if (existingProduct == null)
+            try
+            {
+                await _productRepository.UpdateAsync(product);
+                return true;
+            }
+            catch (KeyNotFoundException)
+            {
                 return false;
-
-            existingProduct.Name = product.Name;
-            existingProduct.SKU = product.SKU;
-            existingProduct.Barcode = product.Barcode;
-            existingProduct.CategoryId = product.CategoryId;
-            existingProduct.PreferredSupplierId = product.PreferredSupplierId;
-            existingProduct.Unit = product.Unit;
-            existingProduct.PurchasePrice = product.PurchasePrice;
-            existingProduct.SellingPrice = product.SellingPrice;
-            existingProduct.ReorderLevel = product.ReorderLevel;
-            existingProduct.IsExpiryTracked = product.IsExpiryTracked;
-            existingProduct.IsActive = product.IsActive;
-            existingProduct.ImageUrl = product.ImageUrl;
-            await _productRepository.UpdateAsync(existingProduct);
-
-            return true;
+            }
         }
+
+        public Task<bool> SetProductActiveAsync(int id, bool isActive)
+            => _productRepository.SetActiveAsync(id, isActive);
 
         public async Task<bool> DeleteProductAsync(int id)
         {
@@ -68,13 +52,13 @@ namespace SISB.Facade.Implementation
             await _productRepository.DeleteAsync(id);
             return true;
         }
-        public async Task<bool> IsSkuExistsAsync(string sku)
-        {
-            bool flag = await _productRepository.IsSkuExistsAsync(sku);
-            if (!flag)
-                return false;
 
-            return await _productRepository.IsSkuExistsAsync(sku.Trim());
+        public Task<bool> IsSkuExistsAsync(string sku)
+        {
+            if (string.IsNullOrWhiteSpace(sku))
+                return Task.FromResult(false);
+
+            return _productRepository.IsSkuExistsAsync(sku.Trim());
         }
     }
 }

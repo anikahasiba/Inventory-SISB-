@@ -66,6 +66,7 @@ namespace SISB.DataAccess.Implementation
                 {
                     x.ProductId,
                     x.SupplierId,
+                    x.GeneratedAt,
                     SupplierName = x.Supplier!.Name,
                     LeadTimeDays = x.Supplier!.LeadTimeDays
                 })
@@ -73,7 +74,7 @@ namespace SISB.DataAccess.Implementation
 
             var latestAssignment = assignedSuppliers
                 .GroupBy(x => x.ProductId)
-                .ToDictionary(g => g.Key, g => g.OrderByDescending(x => x.ProductId).First());
+                .ToDictionary(g => g.Key, g => g.OrderByDescending(x => x.GeneratedAt).First());
 
             foreach (var product in products)
             {

@@ -125,7 +125,7 @@
                     <tr>
                         <th>Select</th>
                         <th>Product</th>
-                        <th class="sr-number">On hand / incoming</th>
+                        <th class="sr-number">On hand / planned inbound</th>
                         <th class="sr-number">Days left</th>
                         <th class="sr-number">Next 7 days</th>
                         <th class="sr-number">Reorder point</th>
@@ -170,7 +170,7 @@
                             </td>
                             <td class="sr-number">
                                 @item.CurrentStock.ToString("N0")
-                                <span class="sr-sub">+ @item.IncomingQuantity.ToString("N1") incoming</span>
+                                <span class="sr-sub">+ @item.IncomingQuantity.ToString("N1") planned inbound</span>
                             </td>
                             <td class="sr-number">
                                 <span class="sr-pill @(item.DaysOfStockLeft <= 3 ? "sr-red" : item.DaysOfStockLeft <= 7 ? "sr-amber" : "sr-gray")">
@@ -180,7 +180,27 @@
                             <td class="sr-number">@item.ForecastNext7Days.ToString("N1")</td>
                             <td class="sr-number">@item.ReorderPoint.ToString("N1")</td>
                             <td class="sr-number"><strong>@item.SuggestedQty.ToString("N0")</strong></td>
-                            <td>@item.SupplierName</td>
+                            <td>
+                                @if (item.Status == ReorderSuggestionStatus.Open)
+                                {
+                                    <form asp-action="AssignSupplier" method="post" class="d-flex gap-1 align-items-center">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@item.ReorderSuggestionId" />
+                                        <select name="supplierId" class="form-select form-select-sm" required>
+                                            <option value="">Select supplier</option>
+                                            @foreach (var supplier in Model.Suppliers)
+                                            {
+                                                <option value="@supplier.Value" selected="@(supplier.Value == item.SupplierId?.ToString())">@supplier.Text</option>
+                                            }
+                                        </select>
+                                        <button class="btn btn-sm btn-outline-primary" type="submit">Save</button>
+                                    </form>
+                                }
+                                else
+                                {
+                                    @item.SupplierName
+                                }
+                            </td>
                             <td class="sr-number">৳@item.EstimatedCost.ToString("N2")</td>
                             <td>
                                 <span class="sr-pill @(item.Confidence == ConfidenceLevel.High ? "sr-green" : item.Confidence == ConfidenceLevel.Medium ? "sr-amber" : "sr-gray")">@item.Confidence</span>
@@ -230,9 +250,9 @@
     <section class="sr-panel">
         <h5 class="fw-bold">How automatic reorder works</h5>
         <ol class="mb-0 text-secondary small">
-            <li>The XGBoost service predicts the next seven days of demand for each mapped active product.</li>
+            <li>XGBoost predicts mapped category-level demand for the next seven days; the category forecast is allocated to each SKU using its recent share of category sales.</li>
             <li>Reorder point = forecast demand during supplier lead time + safety stock.</li>
-            <li>Inventory position = on-hand stock + quantities in approved or partially received purchase orders.</li>
+            <li>Inventory position = on-hand stock + unreceived quantities in draft, approved or partially received purchase orders. Drafts are counted to avoid duplicate reorder proposals.</li>
             <li>Suggested order quantity covers lead-time demand plus the next seven-day review window and safety stock.</li>
             <li>Selected suggestions are grouped by supplier into draft purchase orders. A manager must review and approve each draft on Purchases.</li>
         </ol>
@@ -252,7 +272,7 @@
         const selected = picks.filter(x => x.checked);
         const amount = selected.reduce((sum, input) => {
             const cells = input.closest('tr').querySelectorAll('td');
-            const costText = cells[8].textContent.replace(/[৳,\\s]/g, '');
+            const costText = cells[8].textContent.replace(/[৳,\s]/g, '');
             return sum + (Number(costText) || 0);
         }, 0);
 
@@ -272,6 +292,11 @@
 
     picks.forEach(x => x.addEventListener('change', update));
     update();
+
+    // Keep the page current with background evaluations, but do not discard a selection.
+    if (!picks.some(x => x.checked)) {
+        window.setTimeout(() => window.location.reload(), 300000);
+    }
 })();
 </script>
 }

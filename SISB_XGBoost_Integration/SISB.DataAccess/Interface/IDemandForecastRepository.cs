@@ -6,6 +6,7 @@ namespace SISB.DataAccess.Interface
     {
         Task<ProductForecastHistoryData?> GetProductHistoryAsync(
             int productId,
+            IReadOnlyDictionary<int, int> categoryFamilyCodes,
             DateOnly fromDate,
             DateOnly toDateExclusive,
             CancellationToken cancellationToken = default);

@@ -16,6 +16,7 @@ namespace SISB.DataAccess.Implementation
 
         public async Task<ProductForecastHistoryData?> GetProductHistoryAsync(
             int productId,
+            IReadOnlyDictionary<int, int> categoryFamilyCodes,
             DateOnly fromDate,
             DateOnly toDateExclusive,
             CancellationToken cancellationToken = default)
@@ -39,15 +40,26 @@ namespace SISB.DataAccess.Implementation
             if (product == null)
                 return null;
 
+            // A Kaggle family can be mapped from one or more SISB categories.
+            // Aggregate all SISB categories sharing the current product's family code.
+            var familyCategoryIds = categoryFamilyCodes.TryGetValue(product.CategoryId, out var familyCode)
+                ? categoryFamilyCodes
+                    .Where(x => x.Value == familyCode)
+                    .Select(x => x.Key)
+                    .Append(product.CategoryId)
+                    .Distinct()
+                    .ToArray()
+                : new[] { product.CategoryId };
+
             var fromDateTime = fromDate.ToDateTime(TimeOnly.MinValue);
             var toDateTime = toDateExclusive.ToDateTime(TimeOnly.MinValue);
 
             // The trained target is store x product-family demand, not a single SKU.
-            // Forecast this SISB category aggregate, then allocate the result by the SKU's
-            // share of category sales over the same lookback window.
-            var categorySalesRows = await _dbContext.SaleItems
+            // Feed the aggregate for the mapped family, then allocate that forecast
+            // to an individual SKU by its share of the mapped-family sales history.
+            var familySalesRows = await _dbContext.SaleItems
                 .AsNoTracking()
-                .Where(i => i.Product.CategoryId == product.CategoryId
+                .Where(i => familyCategoryIds.Contains(i.Product.CategoryId)
                     && i.Sale.SaleDate >= fromDateTime
                     && i.Sale.SaleDate < toDateTime
                     && i.Sale.Status != SaleStatus.Draft
@@ -56,9 +68,9 @@ namespace SISB.DataAccess.Implementation
                 .Select(g => new { Date = g.Key, Quantity = g.Sum(i => i.Quantity) })
                 .ToListAsync(cancellationToken);
 
-            var categoryReturnRows = await _dbContext.SaleReturnItems
+            var familyReturnRows = await _dbContext.SaleReturnItems
                 .AsNoTracking()
-                .Where(i => i.Product.CategoryId == product.CategoryId
+                .Where(i => familyCategoryIds.Contains(i.Product.CategoryId)
                     && i.SaleReturn.ReturnDate >= fromDateTime
                     && i.SaleReturn.ReturnDate < toDateTime)
                 .GroupBy(i => i.SaleReturn.ReturnDate.Date)
@@ -85,21 +97,21 @@ namespace SISB.DataAccess.Implementation
                 .Select(g => new { Date = g.Key, Quantity = g.Sum(i => i.Quantity) })
                 .ToListAsync(cancellationToken);
 
-            var categoryByDate = BuildNetDailyQuantities(
-                categorySalesRows.Select(x => (x.Date, x.Quantity)),
-                categoryReturnRows.Select(x => (x.Date, x.Quantity)));
+            var familyByDate = BuildNetDailyQuantities(
+                familySalesRows.Select(x => (x.Date, x.Quantity)),
+                familyReturnRows.Select(x => (x.Date, x.Quantity)));
 
             var productByDate = BuildNetDailyQuantities(
                 productSalesRows.Select(x => (x.Date, x.Quantity)),
                 productReturnRows.Select(x => (x.Date, x.Quantity)));
 
-            var categoryDailySales = BuildDailySeries(fromDate, toDateExclusive, categoryByDate);
+            var familyDailySales = BuildDailySeries(fromDate, toDateExclusive, familyByDate);
             var dailySales = BuildDailySeries(fromDate, toDateExclusive, productByDate);
 
-            var categoryTotal = categoryDailySales.Sum(x => x.Quantity);
+            var familyTotal = familyDailySales.Sum(x => x.Quantity);
             var productTotal = dailySales.Sum(x => x.Quantity);
-            var productSalesShare = categoryTotal > 0m
-                ? Math.Clamp(productTotal / categoryTotal, 0m, 1m)
+            var productShare = familyTotal > 0m
+                ? Math.Clamp(productTotal / familyTotal, 0m, 1m)
                 : 0m;
 
             return new ProductForecastHistoryData
@@ -110,9 +122,9 @@ namespace SISB.DataAccess.Implementation
                 CategoryName = product.CategoryName,
                 CurrentStock = product.StockCount,
                 ObservedSalesDays = dailySales.Count(x => x.Quantity > 0m),
-                ProductSalesShare = productSalesShare,
+                ProductSalesShareOfFamily = productShare,
                 DailySales = dailySales,
-                CategoryDailySales = categoryDailySales
+                FamilyDailySales = familyDailySales
             };
         }
 

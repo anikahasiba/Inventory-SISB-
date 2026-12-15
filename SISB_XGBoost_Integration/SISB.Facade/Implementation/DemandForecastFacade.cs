@@ -39,7 +39,7 @@ namespace SISB.Facade.Implementation
             var todayUtc = DateOnly.FromDateTime(DateTime.UtcNow);
             var historyStart = todayUtc.AddDays(-_options.HistoryDays);
             var data = await _historyRepository.GetProductHistoryAsync(
-                productId, historyStart, todayUtc, cancellationToken);
+                productId, _options.CategoryFamilyCodes, historyStart, todayUtc, cancellationToken);
 
             if (data == null)
                 throw new KeyNotFoundException($"Active product {productId} was not found.");
@@ -49,10 +49,10 @@ namespace SISB.Facade.Implementation
                     $"SISB category '{data.CategoryName}' (CategoryId {data.CategoryId}) has no Kaggle family mapping.");
             if (familyCode is < 0 or > 32)
                 throw new InvalidOperationException($"Invalid Kaggle family code {familyCode}.");
-            if (data.CategoryDailySales.Count < 28)
+            if (data.FamilyDailySales.Count < 28)
                 throw new InvalidOperationException("At least 28 days of category calendar history are required.");
 
-            if (data.ProductSalesShare < 0m || data.ProductSalesShare > 1m)
+            if (data.ProductSalesShareOfFamily < 0m || data.ProductSalesShare > 1m)
                 throw new InvalidOperationException("Calculated SKU sales share is outside the 0–1 range.");
 
             // The model's target is a store-family aggregate, not an individual SKU.

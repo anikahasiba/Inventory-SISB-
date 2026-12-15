@@ -56,7 +56,7 @@ Set `DemandForecasting` in both `SISB.Web.UI/appsettings.json` and `SISB.Web.Ser
 }
 ```
 
-Configure a real Kaggle store number (1–54) and map actual SISB CategoryId values to semantically equivalent Kaggle family codes (0–32). Do not copy example mappings blindly. The mapping reference is in `SISB.ML/artifacts/family_mapping.json`.
+The current local test config uses Kaggle store number `1` and the verified development mappings Beverages (SISB CategoryId 1 → family 3), Dairy (2 → 8), and Grocery I (3 → 12). Kaggle store number 1 is a temporary model input, not a SISB warehouse ID; choose a representative Kaggle store before treating outputs as business forecasts. For new categories, map actual SISB CategoryId values to semantically equivalent Kaggle family codes (0–32). The mapping reference is in `SISB.ML/artifacts/family_mapping.json`.
 
 ## Gemini inventory assistant
 

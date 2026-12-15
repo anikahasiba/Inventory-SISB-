@@ -40,8 +40,10 @@ class DemandPredictor:
         expected_version = str(self.metadata.get("xgboost_version", ""))
         if expected_version and expected_version != xgboost.__version__:
             warnings.warn(
-                f"Model exported with XGBoost {expected_version}, runtime has {xgboost.__version__}. "
-                "Install the exact training version to avoid joblib compatibility problems.",
+                f"Artifact metadata records training XGBoost {expected_version}, "
+                f"while runtime is {xgboost.__version__}. "
+                "This joblib artifact was verified to load and predict with XGBoost 3.1.3; "
+                "use the pinned runtime in requirements.txt.",
                 RuntimeWarning,
             )
 
@@ -57,6 +59,7 @@ class DemandPredictor:
             "status": "ready",
             "model_name": self.model_name,
             "model_version": self.model_version,
+            "xgboost_runtime_version": xgboost.__version__,
             "feature_count": len(self.features),
         }
 

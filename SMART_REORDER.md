@@ -12,7 +12,15 @@ The feature is integrated into the existing SISB projects. There is no separate 
 
 ## Required model artifact
 
-The trained binary `SISB.ML/artifacts/sisb_demand_xgb.joblib` is not stored in Git. Copy it from the Kaggle model export into that exact location. The artifact metadata and required feature list are committed.
+The trained binary `SISB.ML/artifacts/sisb_demand_xgb.ubj` is not stored in Git. Export the native XGBoost Booster in UBJSON format from the Kaggle training environment and copy it into that exact location. Do not rename the old `.joblib` file; it must be re-exported using XGBoost's `save_model()`.
+
+Example Kaggle export, assuming the trained XGBRegressor is named `model`:
+
+```python
+model.get_booster().save_model("/kaggle/working/sisb_demand_xgb.ubj")
+```
+
+Download `sisb_demand_xgb.ubj` from Kaggle and place it in `SISB.ML/artifacts/`. The API uses `xgboost.Booster.load_model()` to read the portable model format rather than unpickling a Python estimator snapshot. XGBoost documents JSON/UBJSON as the portable model IO formats; Python pickle is a memory snapshot and is not a portable model interchange format.
 
 ## Python setup
 

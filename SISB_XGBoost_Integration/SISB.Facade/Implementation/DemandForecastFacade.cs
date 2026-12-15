@@ -72,6 +72,7 @@ namespace SISB.Facade.Implementation
             var confidence = data.ObservedSalesDays >= 60 ? ConfidenceLevel.High
                 : data.ObservedSalesDays >= 28 ? ConfidenceLevel.Medium : ConfidenceLevel.Low;
 
+            var generatedAt = DateTime.UtcNow;
             var entities = response.Forecasts.OrderBy(x => x.Horizon).Select(day =>
             {
                 if (day.Horizon < 1 || day.Horizon > horizon || day.PredictedQty < 0)
@@ -80,7 +81,7 @@ namespace SISB.Facade.Implementation
                 return new ForecastResult
                 {
                     ProductId = productId,
-                    GeneratedAt = DateTime.UtcNow,
+                    GeneratedAt = generatedAt,
                     Horizon = day.Horizon,
                     PredictedQty = decimal.Round(day.PredictedQty, 3),
                     Method = ForecastMethod.XGBoost,

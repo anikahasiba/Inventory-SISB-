@@ -1,15 +1,20 @@
-using SISB.Facade.Interface;
-using SISB.Facade.Implementation;
-using SISB.Entities.Forecasting;
-using Microsoft.Extensions.Options;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Options;
 using SISB.DataAccess;
 using SISB.Entities;
+using SISB.Entities.Forecasting;
 using SISB.Facade;
+using SISB.Facade.Implementation;
+using SISB.Facade.Interface;
+using SISB.Web.UI.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllersWithViews();
+builder.Services.AddAntiforgery(options =>
+{
+    options.HeaderName = "RequestVerificationToken";
+});
 
 builder.Services.AddSmartStockFacade(builder.Configuration);
 
@@ -24,6 +29,13 @@ builder.Services.AddHttpClient<ISisbMlClient, SisbMlClient>((serviceProvider, cl
 
     client.BaseAddress = baseAddress;
     client.Timeout = TimeSpan.FromSeconds(120);
+});
+
+// Server-to-server client. The internal key is read from UI User Secrets,
+// never rendered into the browser.
+builder.Services.AddHttpClient<IInventoryAssistantService, InventoryAssistantApiClient>(client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(100);
 });
 
 builder.Services
@@ -50,12 +62,9 @@ if (!app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 app.UseStaticFiles();
-
 app.UseRouting();
-
 app.UseAuthentication();
 app.UseAuthorization();
-
 app.UseAntiforgery();
 
 app.MapStaticAssets();

@@ -284,7 +284,6 @@ public sealed class GeminiInventoryAssistant : IInventoryAssistantEngine
                 PurchaseOrder = g.PurchaseOrder.PoNumber,
                 Supplier = g.PurchaseOrder.Supplier.Name,
                 g.ReceivedAt,
-                g.Notes,
                 Items = g.Items.Select(i => new
                 {
                     Product = i.Product.Name,
@@ -367,7 +366,6 @@ public sealed class GeminiInventoryAssistant : IInventoryAssistantEngine
                 p.Amount,
                 PaymentMethod = p.PaymentMethod.ToString(),
                 p.PaymentDate,
-                p.ReferenceNumber,
                 p.PaymentStatus
             })
             .ToListAsync(cancellationToken);
@@ -396,7 +394,6 @@ public sealed class GeminiInventoryAssistant : IInventoryAssistantEngine
                 m.Quantity,
                 m.ReferenceType,
                 m.ReferenceId,
-                m.Reason,
                 m.CreatedAt
             })
             .ToListAsync(cancellationToken);
@@ -412,7 +409,6 @@ public sealed class GeminiInventoryAssistant : IInventoryAssistantEngine
                 Product = a.Product.Name,
                 Batch = a.ProductBatch == null ? null : a.ProductBatch.BatchNo,
                 a.Quantity,
-                a.Reason,
                 Status = a.Status.ToString(),
                 a.CreatedAt,
                 a.ApprovedAt

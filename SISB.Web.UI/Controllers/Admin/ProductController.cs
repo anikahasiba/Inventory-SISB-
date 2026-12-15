@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using SISB.Entities;
@@ -22,7 +22,7 @@ namespace SISB.Web.UI.Controllers
             _categoryFacade = categoryFacade;
             _supplierFacade = supplierFacade;
         }
-        
+
         // GET: Product/Index
         [HttpGet]
         public async Task<IActionResult> Index(string? search, string? stockStatus, bool includeInactive = false)
@@ -71,7 +71,6 @@ namespace SISB.Web.UI.Controllers
         public async Task<IActionResult> Create()
         {
             await LoadDropdowns();
-
             return View(new Product());
         }
 
@@ -115,24 +114,26 @@ namespace SISB.Web.UI.Controllers
             TempData["SuccessMessage"] = "Product added successfully.";
             return RedirectToAction(nameof(Index));
         }
+
         private async Task LoadDropdowns()
         {
             var categories = await _categoryFacade.GetAllAsync();
             var suppliers = await _supplierFacade.GetSuppliersAsync();
 
-            ViewBag.Categories = new SelectList(
-                categories,
-                "CategoryId",
-                "Name"
-            );
+            ViewBag.Categories = new SelectList(categories, "CategoryId", "Name");
+            ViewBag.Suppliers = new SelectList(
+                suppliers.Where(s => s.IsActive),
+                "SupplierId",
+                "Name");
+        }
 
         [HttpGet]
         public async Task<IActionResult> Edit(int id)
         {
             var product = await _productFacade.GetProductByIdAsync(id);
             if (product == null) return NotFound();
-            await LoadDropdowns();
 
+            await LoadDropdowns();
             return View(product);
         }
 
@@ -185,16 +186,9 @@ namespace SISB.Web.UI.Controllers
         {
             var updated = await _productFacade.SetProductActiveAsync(id, isActive);
             if (!updated) return NotFound();
+
             TempData["SuccessMessage"] = isActive ? "Product reactivated." : "Product deactivated.";
-            
             return RedirectToAction(nameof(Index), new { includeInactive = true });
-        }
-
-            TempData["SuccessMessage"] = "Product updated successfully!";
-
-            ViewBag.Categories = new SelectList(categories, "CategoryId", "Name");
-            ViewBag.Suppliers = new SelectList(
-                suppliers.Where(s => s.IsActive), "SupplierId", "Name");
         }
     }
 }

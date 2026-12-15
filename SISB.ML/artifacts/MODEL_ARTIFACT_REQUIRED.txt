@@ -1,0 +1,6 @@
+Required runtime file: sisb_demand_xgb.joblib
+
+Copy this binary from the Kaggle model export into this directory with the exact filename:
+sisb_demand_xgb.joblib
+
+The model binary is intentionally not committed. Install dependencies from requirements.txt; its XGBoost version is pinned to the model metadata version (3.4.1).

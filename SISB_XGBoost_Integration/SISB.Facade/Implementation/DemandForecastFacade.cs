@@ -56,7 +56,7 @@ namespace SISB.Facade.Implementation
                 throw new InvalidOperationException("Calculated SKU sales share is outside the 0–1 range.");
 
             // The model's target is a store-family aggregate, not an individual SKU.
-            // Use the category aggregate series then allocate each forecast day to this SKU.
+            // Use the mapped-family aggregate series then allocate each forecast day to this SKU.
             var request = new MlForecastRequest
             {
                 ProductId = productId,
@@ -64,7 +64,7 @@ namespace SISB.Facade.Implementation
                 FamilyCode = familyCode,
                 ForecastStartDate = todayUtc,
                 Horizon = horizon,
-                History = data.CategoryDailySales.Select(x => new MlHistoryPoint
+                History = data.FamilyDailySales.Select(x => new MlHistoryPoint
                 {
                     Date = x.Date,
                     Sales = (double)x.Quantity
@@ -85,7 +85,7 @@ namespace SISB.Facade.Implementation
                 if (day.Horizon < 1 || day.Horizon > horizon || day.PredictedQty < 0)
                     throw new InvalidOperationException("ML service returned an invalid forecast row.");
 
-                var skuPrediction = day.PredictedQty * data.ProductSalesShare;
+                var skuPrediction = day.PredictedQty * data.ProductSalesShareOfFamily;
 
                 return new ForecastResult
                 {

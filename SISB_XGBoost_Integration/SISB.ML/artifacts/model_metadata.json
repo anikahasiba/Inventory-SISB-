@@ -1,0 +1,20 @@
+{
+  "model_name": "SISB Store Sales XGBoost Demand Forecast",
+  "model_type": "XGBRegressor",
+  "target": "non_negative_daily_sales",
+  "target_transform": "log1p; predictions converted back with expm1 and clipped at zero",
+  "forecasting_strategy": "recursive_one_day_ahead",
+  "intended_sisb_horizon_days": 7,
+  "features": [
+    "store_nbr", "family_code", "onpromotion", "year", "month", "day",
+    "dayofweek", "dayofyear", "weekofyear", "is_weekend", "lag_1", "lag_7",
+    "lag_14", "lag_28", "rolling_mean_7", "rolling_mean_14", "rolling_mean_28"
+  ],
+  "key_columns": ["store_nbr", "family"],
+  "training_data_source": "Kaggle Store Sales - Time Series Forecasting",
+  "training_start": "2013-01-01",
+  "training_end": "2017-08-15",
+  "training_rows": 2950992,
+  "xgboost_version": "3.4.1",
+  "important_limitation": "Kaggle target is store_nbr x product family, not individual SKU. SISB needs compatible category/store mapping and local validation or fine-tuning."
+}

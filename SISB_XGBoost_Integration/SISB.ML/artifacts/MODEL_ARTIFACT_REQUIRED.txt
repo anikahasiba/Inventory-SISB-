@@ -1,0 +1,6 @@
+Required runtime file: sisb_demand_xgb.joblib
+
+Copy this binary from the Kaggle export ZIP (sisb_demand_forecasting_artifacts.zip) into this directory with the exact filename:
+sisb_demand_xgb.joblib
+
+It is not committed in this repository branch because this integration branch only contains the source/configuration and metadata. Install the pinned xgboost==3.4.1 dependency before loading this joblib model.

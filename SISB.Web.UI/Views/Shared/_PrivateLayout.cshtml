@@ -318,12 +318,10 @@
             <i class="bi bi-truck"></i> Suppliers
         </a>
 
-<<<<<<< Updated upstream
         <a href="/Customer/Index">
             <i class="bi bi-people"></i> Customers
         </a>
 
-=======
         @if (User.IsInRole("Owner") || User.IsInRole("Manager"))
         {
             <div class="menu-title">ANALYTICS & AI</div>
@@ -332,7 +330,6 @@
             <a href="/Reorder/Index"><i class="bi bi-graph-up-arrow"></i> Smart Reorder</a>
             <a href="/Assistant/Index"><i class="bi bi-robot"></i> AI Assistant</a>
         }
->>>>>>> Stashed changes
 
         <!-- TRANSACTIONS -->
         <div class="menu-title">TRANSACTIONS</div>
@@ -365,22 +362,6 @@
         </a>
 
 
-
-
-        <!-- ANALYTICS & AI -->
-        <div class="menu-title">ANALYTICS & AI</div>
-
-        <a href="/Report/Index">
-            <i class="bi bi-bar-chart"></i> Reports
-        </a>
-
-        <a href="/Reorder/Index">
-            <i class="bi bi-graph-up-arrow"></i> Smart Reorder
-        </a>
-
-        <a href="/Assistant/Index">
-            <i class="bi bi-robot"></i> AI Assistant
-        </a>
 
 
         <!-- SYSTEM -->

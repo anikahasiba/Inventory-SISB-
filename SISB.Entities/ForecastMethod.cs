@@ -3,6 +3,7 @@ namespace SISB.Entities
     public enum ForecastMethod
     {
         SSA,
-        MovingAverage
+        MovingAverage,
+        XGBoost
     }
 }

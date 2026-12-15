@@ -7,7 +7,7 @@ SISB.Entities -> SISB.DataAccess -> SISB.Facade -> SISB.Web.UI
 ## Automated workflow
 
 - A hosted background service evaluates active products at startup and every configured interval (default: 6 hours).
-- SISB category daily sales are sent to the store-family model; the category-level forecast is allocated to each SKU using its share of category sales during the lookback window. This aligns the feature input more closely with the Kaggle store x family training target, but remains a transfer prototype that requires local backtesting.
+- SISB categories mapped to the same Kaggle family are aggregated into one daily family series. The family-level forecast is allocated to each SKU using its share of mapped-family sales during the lookback window. This better matches the Kaggle store x family training target, but remains a transfer prototype that requires local backtesting.
 - Reorder point = forecast demand during supplier lead time + safety stock.
 - Inventory position = current on-hand stock + unreceived quantities in draft, approved or partially received purchase orders. Drafts count as planned inbound to prevent duplicate proposals while awaiting approval.
 - Suggested order quantity covers lead-time demand + a further seven-day review window + safety stock, less inventory position.

@@ -16,18 +16,19 @@ The trained binary `SISB.ML/artifacts/sisb_demand_xgb.joblib` is not stored in G
 
 ## Python setup
 
-Use Python 3.12:
+Python 3.15.2 is supported by the current ML dependency set. Use the installed Python 3.15 interpreter:
 
 ```powershell
 cd SISB.ML
-py -3.12 -m venv .venv312
-.\.venv312\Scripts\Activate.ps1
+py -3.15 -m venv .venv315
+.\.venv315\Scripts\Activate.ps1
+python --version
 python -m pip install --upgrade pip
 pip install -r requirements.txt
 python -m uvicorn app.main:app --reload --port 8000
 ```
 
-Check `http://127.0.0.1:8000/health`; the API should report model status `ready`.
+The Pandas dependency is set to `pandas>=3.0.6,<4.0`, because Pandas 3.0.6 is the first release with Python 3.15 support. Check `http://127.0.0.1:8000/health`; the API should report model status `ready`.
 
 ## Configuration
 

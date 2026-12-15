@@ -13,14 +13,19 @@ namespace SISB.Facade.Implementation
             _aiChatLogRepository = aiChatLogRepository;
         }
 
-        public async Task<List<AiChatLog>> GetAiChatLogsAsync()
+        public Task<List<AiChatLog>> GetAiChatLogsAsync()
         {
-            return await _aiChatLogRepository.GetAllAsync();
+            return _aiChatLogRepository.GetAllAsync();
         }
 
-        public async Task<AiChatLog?> GetAiChatLogByIdAsync(int id)
+        public Task<List<AiChatLog>> GetRecentForUserAsync(string userId, int take = 10)
         {
-            return await _aiChatLogRepository.GetByIdAsync(id);
+            return _aiChatLogRepository.GetRecentForUserAsync(userId, take);
+        }
+
+        public Task<AiChatLog?> GetAiChatLogByIdAsync(int id)
+        {
+            return _aiChatLogRepository.GetByIdAsync(id);
         }
 
         public async Task AddAiChatLogAsync(AiChatLog aiChatLog)

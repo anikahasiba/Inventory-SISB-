@@ -110,6 +110,12 @@ namespace SISB.Facade
             services.AddScoped<IUserPermissionRepository, UserPermissionRepository>();
             services.AddScoped<IUserPermissionFacade, UserPermissionFacade>();
 
+            // Forecasting and automatic Smart Reorder
+            services.AddScoped<IDemandForecastRepository, DemandForecastRepository>();
+            services.AddScoped<IDemandForecastFacade, DemandForecastFacade>();
+            services.AddScoped<ISmartReorderRepository, SmartReorderRepository>();
+            services.AddScoped<ISmartReorderFacade, SmartReorderFacade>();
+
             return services;
         }
     }

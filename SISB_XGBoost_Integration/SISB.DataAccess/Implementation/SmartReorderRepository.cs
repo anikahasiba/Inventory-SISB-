@@ -228,6 +228,8 @@ namespace SISB.DataAccess.Implementation
                 return false;
 
             suggestion.Status = ReorderSuggestionStatus.Dismissed;
+            // Start the 24-hour suppression window from the actual dismissal time.
+            suggestion.GeneratedAt = DateTime.UtcNow;
             await _db.SaveChangesAsync(cancellationToken);
             return true;
         }

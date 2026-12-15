@@ -1,13 +1,16 @@
 from datetime import date, timedelta
+
 import numpy as np
 from app.predictor import DemandPredictor
 
 
 class FakeModel:
-    n_features_in_ = 17
+    def num_features(self):
+        return 17
 
-    def predict(self, frame):
-        assert frame.shape == (1, 17)
+    def predict(self, matrix, validate_features=True):
+        assert matrix.num_col() == 17
+        assert validate_features is False
         return np.array([np.log1p(4.0)], dtype=np.float32)
 
 

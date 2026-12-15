@@ -190,7 +190,14 @@
                                             <option value="">Select supplier</option>
                                             @foreach (var supplier in Model.Suppliers)
                                             {
-                                                <option value="@supplier.Value" selected="@(supplier.Value == item.SupplierId?.ToString())">@supplier.Text</option>
+                                                @if (supplier.Value == item.SupplierId?.ToString())
+                                                {
+                                                    <option value="@supplier.Value" selected>@supplier.Text</option>
+                                                }
+                                                else
+                                                {
+                                                    <option value="@supplier.Value">@supplier.Text</option>
+                                                }
                                             }
                                         </select>
                                         <button class="btn btn-sm btn-outline-primary" type="submit">Save</button>

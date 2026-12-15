@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Rendering;
 using SISB.Entities;
 using SISB.Facade.Interface;
 using SISB.Web.UI.ViewModels.Reorder;
@@ -11,13 +12,16 @@ namespace SISB.Web.UI.Controllers.Admin
     public sealed class ReorderController : Controller
     {
         private readonly ISmartReorderFacade _smartReorderFacade;
+        private readonly ISupplierFacade _supplierFacade;
         private readonly ILogger<ReorderController> _logger;
 
         public ReorderController(
             ISmartReorderFacade smartReorderFacade,
+            ISupplierFacade supplierFacade,
             ILogger<ReorderController> logger)
         {
             _smartReorderFacade = smartReorderFacade;
+            _supplierFacade = supplierFacade;
             _logger = logger;
         }
 
@@ -49,12 +53,22 @@ namespace SISB.Web.UI.Controllers.Admin
 
             var filtered = query.ToList();
             var open = all.Where(x => x.Status == ReorderSuggestionStatus.Open).ToList();
+            var suppliers = (await _supplierFacade.GetSuppliersAsync())
+                .Where(x => x.IsActive)
+                .OrderBy(x => x.Name)
+                .Select(x => new SelectListItem
+                {
+                    Value = x.SupplierId.ToString(),
+                    Text = x.Name
+                })
+                .ToList();
 
             var model = new SmartReorderIndexViewModel
             {
                 Search = search,
                 StatusFilter = status,
                 UrgentOnly = urgentOnly,
+                Suppliers = suppliers,
                 TotalSuggestions = all.Count,
                 OpenSuggestions = open.Count,
                 UrgentProducts = open.Count(x => x.DaysOfStockLeft <= 3m),
@@ -75,6 +89,7 @@ namespace SISB.Web.UI.Controllers.Admin
                     ReorderPoint = x.ReorderPoint,
                     DaysOfStockLeft = x.DaysOfStockLeft,
                     EstimatedCost = x.EstimatedCost,
+                    SupplierId = x.SupplierId,
                     SupplierName = x.SupplierName,
                     HasSupplier = x.SupplierId.HasValue,
                     Confidence = x.Confidence,
@@ -106,6 +121,21 @@ namespace SISB.Web.UI.Controllers.Admin
                 _logger.LogError(ex, "Manual smart reorder refresh failed.");
                 TempData["Error"] = "Smart reorder refresh failed. Check that FastAPI is running and the category/store mappings are configured.";
             }
+
+            return RedirectToAction(nameof(Index));
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> AssignSupplier(
+            int id,
+            int supplierId,
+            CancellationToken cancellationToken)
+        {
+            var assigned = await _smartReorderFacade.AssignSupplierAsync(id, supplierId, cancellationToken);
+            TempData[assigned ? "Success" : "Error"] = assigned
+                ? "Supplier assigned to this reorder suggestion."
+                : "The suggestion is no longer open or the selected supplier is inactive.";
 
             return RedirectToAction(nameof(Index));
         }

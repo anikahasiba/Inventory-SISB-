@@ -42,9 +42,9 @@ namespace SISB.DataAccess.Implementation
             var fromDateTime = fromDate.ToDateTime(TimeOnly.MinValue);
             var toDateTime = toDateExclusive.ToDateTime(TimeOnly.MinValue);
 
-            // The Kaggle model was trained on store x product-family totals.
-            // Feed the mapped SISB category total to XGBoost, then allocate that
-            // forecast to an individual SKU using its recent share of category sales.
+            // The trained target is store x product-family demand, not a single SKU.
+            // Forecast this SISB category aggregate, then allocate the result by the SKU's
+            // share of category sales over the same lookback window.
             var categorySalesRows = await _dbContext.SaleItems
                 .AsNoTracking()
                 .Where(i => i.Product.CategoryId == product.CategoryId
@@ -85,8 +85,13 @@ namespace SISB.DataAccess.Implementation
                 .Select(g => new { Date = g.Key, Quantity = g.Sum(i => i.Quantity) })
                 .ToListAsync(cancellationToken);
 
-            var categoryByDate = BuildNetDailyQuantities(categorySalesRows, categoryReturnRows);
-            var productByDate = BuildNetDailyQuantities(productSalesRows, productReturnRows);
+            var categoryByDate = BuildNetDailyQuantities(
+                categorySalesRows.Select(x => (x.Date, x.Quantity)),
+                categoryReturnRows.Select(x => (x.Date, x.Quantity)));
+
+            var productByDate = BuildNetDailyQuantities(
+                productSalesRows.Select(x => (x.Date, x.Quantity)),
+                productReturnRows.Select(x => (x.Date, x.Quantity)));
 
             var categoryDailySales = BuildDailySeries(fromDate, toDateExclusive, categoryByDate);
             var dailySales = BuildDailySeries(fromDate, toDateExclusive, productByDate);
@@ -111,28 +116,22 @@ namespace SISB.DataAccess.Implementation
             };
         }
 
-        private static Dictionary<DateOnly, decimal> BuildNetDailyQuantities<TSale, TReturn>(
-            IEnumerable<TSale> salesRows,
-            IEnumerable<TReturn> returnRows)
-            where TSale : notnull
-            where TReturn : notnull
+        private static Dictionary<DateOnly, decimal> BuildNetDailyQuantities(
+            IEnumerable<(DateTime Date, decimal Quantity)> salesRows,
+            IEnumerable<(DateTime Date, decimal Quantity)> returnRows)
         {
             var quantities = new Dictionary<DateOnly, decimal>();
 
             foreach (var row in salesRows)
             {
-                var date = (DateTime)row.GetType().GetProperty("Date")!.GetValue(row)!;
-                var quantity = (decimal)row.GetType().GetProperty("Quantity")!.GetValue(row)!;
-                var day = DateOnly.FromDateTime(date);
-                quantities[day] = quantities.GetValueOrDefault(day) + quantity;
+                var day = DateOnly.FromDateTime(row.Date);
+                quantities[day] = quantities.GetValueOrDefault(day) + row.Quantity;
             }
 
             foreach (var row in returnRows)
             {
-                var date = (DateTime)row.GetType().GetProperty("Date")!.GetValue(row)!;
-                var quantity = (decimal)row.GetType().GetProperty("Quantity")!.GetValue(row)!;
-                var day = DateOnly.FromDateTime(date);
-                quantities[day] = Math.Max(0m, quantities.GetValueOrDefault(day) - quantity);
+                var day = DateOnly.FromDateTime(row.Date);
+                quantities[day] = Math.Max(0m, quantities.GetValueOrDefault(day) - row.Quantity);
             }
 
             return quantities;

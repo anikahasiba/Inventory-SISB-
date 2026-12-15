@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Mvc.Rendering;
 using SISB.Entities;
 using SISB.Entities.Forecasting;
 
@@ -6,6 +7,7 @@ namespace SISB.Web.UI.ViewModels.Reorder
     public sealed class SmartReorderIndexViewModel
     {
         public List<SmartReorderRowViewModel> Items { get; set; } = new();
+        public List<SelectListItem> Suppliers { get; set; } = new();
         public string? Search { get; set; }
         public string? StatusFilter { get; set; }
         public bool UrgentOnly { get; set; }
@@ -31,6 +33,7 @@ namespace SISB.Web.UI.ViewModels.Reorder
         public decimal ReorderPoint { get; set; }
         public decimal DaysOfStockLeft { get; set; }
         public decimal EstimatedCost { get; set; }
+        public int? SupplierId { get; set; }
         public string SupplierName { get; set; } = "Supplier not assigned";
         public bool HasSupplier { get; set; }
         public ConfidenceLevel Confidence { get; set; }

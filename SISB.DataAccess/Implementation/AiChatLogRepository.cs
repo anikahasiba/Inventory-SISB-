@@ -1,10 +1,6 @@
+using Microsoft.EntityFrameworkCore;
 using SISB.DataAccess.Interface;
 using SISB.Entities;
-using System;
-using System.Collections.Generic;
-using System.Text;
-using Microsoft.EntityFrameworkCore;
-using System.Linq;
 
 namespace SISB.DataAccess.Implementation
 {
@@ -20,7 +16,22 @@ namespace SISB.DataAccess.Implementation
         public async Task<List<AiChatLog>> GetAllAsync()
         {
             return await _dbContext.AiChatLogs
+                .AsNoTracking()
                 .OrderByDescending(x => x.AiChatLogId)
+                .ToListAsync();
+        }
+
+        public async Task<List<AiChatLog>> GetRecentForUserAsync(string userId, int take)
+        {
+            if (string.IsNullOrWhiteSpace(userId))
+                return new List<AiChatLog>();
+
+            var limit = Math.Clamp(take, 1, 25);
+            return await _dbContext.AiChatLogs
+                .AsNoTracking()
+                .Where(x => x.UserId == userId)
+                .OrderByDescending(x => x.CreatedAt)
+                .Take(limit)
                 .ToListAsync();
         }
 

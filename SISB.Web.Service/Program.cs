@@ -1,15 +1,17 @@
-using SISB.Web.Service.Services;
-using SISB.Facade.Interface;
-using SISB.Facade.Implementation;
-using SISB.Facade;
-using SISB.Entities.Forecasting;
 using Microsoft.Extensions.Options;
-var builder = WebApplication.CreateBuilder(args);
+using SISB.Entities.Forecasting;
+using SISB.Facade;
+using SISB.Facade.Implementation;
+using SISB.Facade.Interface;
+using SISB.Web.Service.Services;
 
-// Add services to the container.
+var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
 builder.Services.AddAuthorization();
+
+// Registers ApplicationDbContext and the existing SISB repositories/facades.
+// The Smart Reorder background worker remains hosted by this same process.
 builder.Services.AddSmartStockFacade(builder.Configuration);
 
 builder.Services.Configure<DemandForecastOptions>(
@@ -25,22 +27,29 @@ builder.Services.AddHttpClient<ISisbMlClient, SisbMlClient>((serviceProvider, cl
     client.Timeout = TimeSpan.FromSeconds(120);
 });
 
+// Gemini reads a fresh, read-only database snapshot for each assistant question.
+builder.Services.AddHttpClient<IInventoryAssistantEngine, GeminiInventoryAssistant>(client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(90);
+});
+
 builder.Services.AddHostedService<SmartReorderBackgroundService>();
-// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
 }
+else
+{
+    app.UseHttpsRedirection();
+}
 
-app.UseHttpsRedirection();
-
+// The assistant endpoint is protected by the private shared service key.
+// Do not expose that key to browser JavaScript.
 app.UseAuthorization();
-
 app.MapControllers();
 
 app.Run();

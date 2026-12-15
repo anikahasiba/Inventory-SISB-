@@ -1,0 +1,99 @@
+@using SISB.Entities
+@model Product
+
+@{
+    Layout = "_PrivateLayout";
+    ViewData["Title"] = "Product Details";
+}
+
+<link rel="stylesheet"
+      href="~/css/Admin/ProductCatalog.css"
+      asp-append-version="true" />
+
+<div class="catalog-page">
+    <div class="catalog-detail-top">
+        <a asp-action="Index" class="catalog-back-link">← Back to products</a>
+        <span class="catalog-detail-kicker">PRODUCT INFORMATION</span>
+    </div>
+
+    <section class="catalog-detail-card">
+        <div class="catalog-detail-image">
+            @if (!string.IsNullOrWhiteSpace(Model.ImageUrl))
+            {
+                <img src="@Model.ImageUrl"
+                     alt="@Model.Name"
+                     onerror="this.style.display='none'; this.nextElementSibling.style.display='grid';" />
+                <div class="catalog-image-fallback" style="display:none">
+                    <span>Image unavailable</span>
+                </div>
+            }
+            else
+            {
+                <div class="catalog-image-fallback">
+                    <span>▧</span>
+                    <small>No product image</small>
+                </div>
+            }
+        </div>
+
+        <div class="catalog-detail-content">
+            <div class="catalog-detail-status-row">
+                <span class="catalog-category">@ViewBag.CategoryName</span>
+                @if (Model.IsActive)
+                {
+                    <span class="catalog-active-pill">Active</span>
+                }
+                else
+                {
+                    <span class="catalog-inactive-pill">Inactive</span>
+                }
+            </div>
+
+            <h1>@Model.Name</h1>
+            <p class="catalog-detail-sku">SKU: @Model.SKU</p>
+            <div class="catalog-detail-price">৳@Model.SellingPrice.ToString("N2")</div>
+            <p class="catalog-detail-description">
+                Product information and current inventory status.
+            </p>
+
+            <div class="catalog-detail-actions">
+                <a asp-action="Edit" asp-route-id="@Model.ProductId" class="catalog-primary-btn">Edit product</a>
+                <a asp-action="Index" class="catalog-clear-btn">Back to catalogue</a>
+            </div>
+
+            <div class="catalog-detail-divider"></div>
+
+            <h2>Product details</h2>
+            <dl class="catalog-detail-list">
+                <div><dt>Category</dt><dd>@ViewBag.CategoryName</dd></div>
+                <div><dt>Preferred supplier</dt><dd>@ViewBag.SupplierName</dd></div>
+                <div><dt>Unit</dt><dd>@Model.Unit</dd></div>
+                <div><dt>Purchase price</dt><dd>৳@Model.PurchasePrice.ToString("N2")</dd></div>
+                <div><dt>Selling price</dt><dd>৳@Model.SellingPrice.ToString("N2")</dd></div>
+                <div><dt>Available stock</dt><dd>@Model.StockCount @Model.Unit</dd></div>
+                <div><dt>Reorder level</dt><dd>@Model.ReorderLevel @Model.Unit</dd></div>
+                <div><dt>Weighted average cost</dt><dd>৳@Model.WAC.ToString("N2")</dd></div>
+                <div><dt>Expiry tracking</dt><dd>@(Model.IsExpiryTracked ? "Enabled" : "Disabled")</dd></div>
+            </dl>
+
+            @if (!string.IsNullOrWhiteSpace(Model.Barcode))
+            {
+                <div class="catalog-barcode-panel">
+                    <div>
+                        <h2>Product barcode</h2>
+                        <p>@Model.Barcode</p>
+                    </div>
+                    <svg class="sisb-barcode catalog-detail-barcode"
+                         data-ean13="@Model.Barcode"></svg>
+                    <button type="button"
+                            class="catalog-clear-btn"
+                            onclick="window.print()">Print barcode</button>
+                </div>
+            }
+        </div>
+    </section>
+</div>
+
+@section Scripts {
+    <script src="~/js/sisb-barcode.js" asp-append-version="true"></script>
+}

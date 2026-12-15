@@ -18,5 +18,7 @@ namespace SISB.DataAccess.Interface
         Task DeleteAsync(int id);
 
         Task<bool> IsSkuExistsAsync(string sku);
+
+        Task<bool> IsBarcodeExistsAsync(string barcode);
     }
 }

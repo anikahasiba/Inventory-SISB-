@@ -40,6 +40,10 @@ Copy-PackageFolder "SISB.Web.UI/Views/Reorder" "SISB.Web.UI/Views/Reorder"
 Copy-PackageFolder "SISB.Web.UI/Views/Shared" "SISB.Web.UI/Views/Shared"
 Copy-PackageFolder "SISB.Web.UI/Services" "SISB.Web.UI/Services"
 
+$uiProgramPath = Join-Path $Root "SISB.Web.UI/Program.cs"
+if ((Test-Path $uiProgramPath) -and -not (Test-Path "$uiProgramPath.before-smart-reorder.bak")) {
+    Copy-Item $uiProgramPath "$uiProgramPath.before-smart-reorder.bak" -Force
+}
 Copy-PackageFile "SISB.Web.UI/Program.cs" "SISB.Web.UI/Program.cs"
 Copy-PackageFile "SISB.Entities/ReorderSuggestion.cs.updated" "SISB.Entities/ReorderSuggestion.cs"
 Copy-PackageFile "SISB.Entities/ForecastMethod.cs.updated" "SISB.Entities/ForecastMethod.cs"
@@ -92,6 +96,10 @@ function Ensure-DemandForecastingSettings([string]$SettingsPath) {
     }
 
     $section = $settings.DemandForecasting
+    if ($null -eq $section) {
+        $section = [pscustomobject]@{}
+        $settings | Add-Member -MemberType NoteProperty -Name DemandForecasting -Value $section -Force
+    }
     $defaults = [ordered]@{
         ApiBaseUrl = "http://127.0.0.1:8000/"
         KaggleStoreNumber = $null
@@ -106,6 +114,9 @@ function Ensure-DemandForecastingSettings([string]$SettingsPath) {
         if (-not ($section.PSObject.Properties.Name -contains $key)) {
             $section | Add-Member -MemberType NoteProperty -Name $key -Value $defaults[$key] -Force
         }
+    }
+    if ($null -eq $section.CategoryFamilyCodes) {
+        $section | Add-Member -MemberType NoteProperty -Name CategoryFamilyCodes -Value ([pscustomobject]@{}) -Force
     }
 
     New-Item -ItemType Directory -Force -Path (Split-Path -Parent $SettingsPath) | Out-Null

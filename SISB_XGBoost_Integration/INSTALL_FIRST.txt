@@ -1,8 +1,0 @@
-After pulling this branch:
-1. From the SISB solution root run:
-   Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
-   .\SISB_XGBoost_Integration\install.ps1 -ProjectRoot .
-2. Copy sisb_demand_xgb.joblib from your downloaded sisb_demand_forecasting_artifacts.zip to SISB.ML\artifacts\sisb_demand_xgb.joblib.
-3. Configure DemandForecasting:KaggleStoreNumber and CategoryFamilyCodes in SISB.Web.Service\appsettings.json.
-4. Follow SISB_XGBoost_Integration\README.md.
-The model binary is not committed; the trained artifact is supplied separately by the Kaggle export ZIP.

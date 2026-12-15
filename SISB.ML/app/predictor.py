@@ -7,19 +7,18 @@ import warnings
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
-import joblib
 import numpy as np
 import pandas as pd
 import xgboost
 
 
 class DemandPredictor:
-    """Loads the Kaggle XGBoost artifact once and performs recursive forecasts."""
+    """Loads a portable native XGBoost UBJSON model and performs recursive forecasts."""
 
     def __init__(self, artifact_dir: str | Path | None = None):
         default_dir = Path(__file__).resolve().parents[1] / "artifacts"
         self.artifact_dir = Path(artifact_dir or os.getenv("SISB_MODEL_DIR", default_dir))
-        model_path = self.artifact_dir / "sisb_demand_xgb.joblib"
+        model_path = self.artifact_dir / "sisb_demand_xgb.ubj"
         features_path = self.artifact_dir / "feature_columns.json"
         metadata_path = self.artifact_dir / "model_metadata.json"
 
@@ -46,9 +45,14 @@ class DemandPredictor:
                 RuntimeWarning,
             )
 
-        self.model = joblib.load(model_path)
-        if getattr(self.model, "n_features_in_", None) != len(self.features):
-            raise ValueError("Model feature count does not match feature_columns.json.")
+        # Load XGBoost's portable model format (UBJSON), not a Python pickle snapshot.
+        self.model = xgboost.Booster()
+        self.model.load_model(model_path)
+        if self.model.num_features() != len(self.features):
+            raise ValueError(
+                f"Model has {self.model.num_features()} features, "
+                f"but feature_columns.json defines {len(self.features)}."
+            )
 
         self.model_name = self.metadata.get("model_name", "SISB XGBoost Demand Forecast")
         self.model_version = expected_version or xgboost.__version__
@@ -60,6 +64,7 @@ class DemandPredictor:
             "model_version": self.model_version,
             "xgboost_runtime_version": xgboost.__version__,
             "feature_count": len(self.features),
+            "model_format": "ubjson",
         }
 
     def forecast(
@@ -123,8 +128,14 @@ class DemandPredictor:
                 "rolling_mean_14": float(np.mean(history[-14:])),
                 "rolling_mean_28": float(np.mean(history[-28:])),
             }
-            frame = pd.DataFrame([[row[name] for name in self.features]], columns=self.features)
-            log_prediction = float(self.model.predict(frame.astype("float32"))[0])
+            feature_values = np.asarray(
+                [[row[name] for name in self.features]],
+                dtype=np.float32,
+            )
+            matrix = xgboost.DMatrix(feature_values)
+            log_prediction = float(
+                self.model.predict(matrix, validate_features=False)[0]
+            )
             prediction = max(0.0, float(np.expm1(log_prediction)))
             if not math.isfinite(prediction):
                 raise ValueError(f"Non-finite model prediction for {forecast_date}")

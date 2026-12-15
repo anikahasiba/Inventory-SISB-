@@ -7,9 +7,9 @@ SISB.Entities -> SISB.DataAccess -> SISB.Facade -> SISB.Web.UI
 ## Automated workflow
 
 - A hosted background service evaluates active products at startup and every configured interval (default: 6 hours).
-- Each mapped product receives a seven-day demand forecast from FastAPI/XGBoost.
+- SISB category daily sales are sent to the store-family model; the category-level forecast is allocated to each SKU using its share of category sales during the lookback window. This aligns the feature input more closely with the Kaggle store x family training target, but remains a transfer prototype that requires local backtesting.
 - Reorder point = forecast demand during supplier lead time + safety stock.
-- Inventory position = current on-hand stock + unreceived quantities in approved or partially received purchase orders.
+- Inventory position = current on-hand stock + unreceived quantities in draft, approved or partially received purchase orders. Drafts count as planned inbound to prevent duplicate proposals while awaiting approval.
 - Suggested order quantity covers lead-time demand + a further seven-day review window + safety stock, less inventory position.
 - An open auto-generated suggestion is updated during future evaluations. An obsolete open auto-generated suggestion is removed.
 - Dismissed suggestions are suppressed for 24 hours.
@@ -29,7 +29,7 @@ Edit SISB.Web.UI/appsettings.json. Configure the same section in SISB.Web.Servic
 
 - ApiBaseUrl: local FastAPI URL, normally http://127.0.0.1:8000/
 - KaggleStoreNumber: a real Kaggle store_nbr from 1 to 54
-- CategoryFamilyCodes: actual SISB CategoryId keys mapped to Kaggle family codes 0 to 32
+- CategoryFamilyCodes: actual SISB CategoryId keys mapped to Kaggle family codes 0 to 32. Only map categories with a genuine semantic equivalent.
 - HistoryDays: at least 28; default 90
 - DefaultLeadTimeDays: fallback if supplier lead time is zero or unknown
 - SafetyStockDays: additional demand buffer

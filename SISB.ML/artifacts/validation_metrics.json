@@ -1,0 +1,15 @@
+{
+  "validation_horizon_days": 7,
+  "validation_start": "2017-08-09",
+  "validation_end": "2017-08-15",
+  "seasonal_naive": {
+    "MAE": 93.93404789018348,
+    "RMSE": 322.02411324205343,
+    "WAPE_percent": 21.723888897716176
+  },
+  "xgboost": {
+    "MAE": 65.33900430792848,
+    "RMSE": 235.54115088653543,
+    "WAPE_percent": 15.110785728432043
+  }
+}

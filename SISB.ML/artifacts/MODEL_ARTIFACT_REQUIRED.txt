@@ -1,6 +1,11 @@
-Required runtime file: sisb_demand_xgb.joblib
+Required runtime file: sisb_demand_xgb.ubj
 
-Copy this binary from the Kaggle model export into this directory with the exact filename:
-sisb_demand_xgb.joblib
+Export the trained XGBoost Booster from the original Kaggle training environment in native UBJSON format and copy it into this directory with the exact filename:
+sisb_demand_xgb.ubj
 
-The model binary is intentionally not committed. Install dependencies from requirements.txt; its XGBoost version is pinned to the model metadata version (3.4.1).
+Example export from an XGBRegressor named model:
+    model.get_booster().save_model("/kaggle/working/sisb_demand_xgb.ubj")
+
+The portable UBJSON model is loaded with xgboost.Booster.load_model(). Do not rename the old .joblib file to .ubj; the file contents must be exported in UBJSON format.
+
+The model binary is intentionally not committed. The feature list and model metadata remain in this directory.

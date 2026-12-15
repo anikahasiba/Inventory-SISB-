@@ -52,7 +52,7 @@ namespace SISB.Facade.Implementation
             if (data.FamilyDailySales.Count < 28)
                 throw new InvalidOperationException("At least 28 days of category calendar history are required.");
 
-            if (data.ProductSalesShareOfFamily < 0m || data.ProductSalesShare > 1m)
+            if (data.ProductSalesShareOfFamily < 0m || data.ProductSalesShareOfFamily > 1m)
                 throw new InvalidOperationException("Calculated SKU sales share is outside the 0–1 range.");
 
             // The model's target is a store-family aggregate, not an individual SKU.

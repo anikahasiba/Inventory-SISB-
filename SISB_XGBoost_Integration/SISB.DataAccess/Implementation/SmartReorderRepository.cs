@@ -272,6 +272,7 @@ namespace SISB.DataAccess.Implementation
 
             var suggestions = await _db.ReorderSuggestions
                 .Include(x => x.Product)
+                    .ThenInclude(x => x.PreferredSupplier)
                 .Include(x => x.Supplier)
                 .Where(x => ids.Contains(x.ReorderSuggestionId) &&
                             x.Status == ReorderSuggestionStatus.Open)
@@ -281,15 +282,30 @@ namespace SISB.DataAccess.Implementation
                 throw new InvalidOperationException(
                     "One or more selected suggestions are no longer open. Refresh the page and try again.");
 
-            if (suggestions.Any(x => !x.SupplierId.HasValue || x.Supplier == null || !x.Supplier.IsActive))
+            // Legacy/manual suggestions may rely on the product's preferred supplier.
+            foreach (var suggestion in suggestions)
+            {
+                if (!suggestion.SupplierId.HasValue &&
+                    suggestion.Product.PreferredSupplier?.IsActive == true)
+                {
+                    suggestion.SupplierId = suggestion.Product.PreferredSupplier.SupplierId;
+                }
+            }
+
+            if (suggestions.Any(x =>
+                !x.SupplierId.HasValue ||
+                !(x.Supplier ?? x.Product.PreferredSupplier)?.IsActive == true))
+            {
                 throw new InvalidOperationException(
                     "Assign an active supplier to every selected product before creating draft purchase orders.");
+            }
 
             var result = new SmartReorderDraftResult();
 
             foreach (var group in suggestions.GroupBy(x => x.SupplierId!.Value))
             {
-                var supplier = group.First().Supplier!;
+                var firstSuggestion = group.First();
+                var supplier = firstSuggestion.Supplier ?? firstSuggestion.Product.PreferredSupplier!;
                 var leadTimeDays = supplier.LeadTimeDays > 0 ? supplier.LeadTimeDays : 7;
                 var poNumber = $"PO-{DateTime.UtcNow:yyyyMMddHHmmss}-{Guid.NewGuid():N}";
                 var expectedDate = DateOnly.FromDateTime(DateTime.UtcNow.Date.AddDays(leadTimeDays));

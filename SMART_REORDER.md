@@ -46,9 +46,13 @@ Set `DemandForecasting` in both `SISB.Web.UI/appsettings.json` and `SISB.Web.Ser
 {
   "DemandForecasting": {
     "ApiBaseUrl": "http://127.0.0.1:8000/",
-    "KaggleStoreNumber": null,
+    "KaggleStoreNumber": 1,
     "HistoryDays": 90,
-    "CategoryFamilyCodes": {},
+    "CategoryFamilyCodes": {
+      "1": 3,
+      "2": 8,
+      "3": 12
+    },
     "DefaultLeadTimeDays": 7,
     "SafetyStockDays": 2,
     "RefreshIntervalHours": 6

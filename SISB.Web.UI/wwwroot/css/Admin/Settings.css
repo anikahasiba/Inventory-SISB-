@@ -374,3 +374,28 @@
         justify-content: flex-start
     }
 }
+
+
+/* Settings feedback messages */
+.se-alert {
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    padding: 10px 14px;
+    margin: 0 0 14px;
+    font-size: 14px;
+}
+.se-alert-error {
+    color: #9d2929;
+    background: #fff3f3;
+    border-color: #f3caca;
+}
+.se-alert-success {
+    color: #116b4c;
+    background: #edf8f4;
+    border-color: #c8e9dc;
+}
+.se-alert-warning {
+    color: #8a5a08;
+    background: #fff8e9;
+    border-color: #f0dfb5;
+}

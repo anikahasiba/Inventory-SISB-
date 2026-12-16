@@ -269,7 +269,7 @@
                         @foreach (var adjustment in Model.Adjustments)
                         {
                             var adjustmentStatusClass = adjustment.Status == StockAdjustmentStatus.Pending ? "sa-chip-warning"
-                                : adjustment.Status == StockAdjustmentStatus.Approved ? "sa-chip-success" : "sa-chip-muted";
+                                : adjustment.Status == StockAdjustmentStatus.Approved || adjustment.Status == StockAdjustmentStatus.Posted ? "sa-chip-success" : "sa-chip-muted";
                             <tr>
                                 <td>
                                     <div class="sa-product-name">@adjustment.Product?.Name</div>
@@ -370,7 +370,7 @@
                                 var variance = count.Items.Sum(item => item.Variance);
                                 var varianceClass = variance > 0 ? "sa-positive" : variance < 0 ? "sa-negative" : "sa-muted";
                                 var countStatusClass = count.Status == StockCountStatus.Submitted ? "sa-chip-warning"
-                                    : count.Status == StockCountStatus.Approved ? "sa-chip-success"
+                                    : count.Status == StockCountStatus.Approved || count.Status == StockCountStatus.Posted ? "sa-chip-success"
                                     : count.Status == StockCountStatus.Rejected ? "sa-chip-danger" : "sa-chip-muted";
                                 <tr>
                                     <td>

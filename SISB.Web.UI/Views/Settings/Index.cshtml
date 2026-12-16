@@ -8,280 +8,412 @@
 <link rel="stylesheet" href="~/css/Admin/Settings.css" asp-append-version="true" />
 
 <div class="se">
-
-    <header class="se-top">
-        <h2>Settings</h2>
-        <p>Rules and options for the whole business.</p>
+    <header class="se-header">
+        <div class="se-header-copy">
+            <div class="se-eyebrow"><span class="se-eyebrow-mark"></span> WORKSPACE CONFIGURATION</div>
+            <h1>Settings</h1>
+            <p>Manage your business preferences, operational rules and AI connection.</p>
+        </div>
+        <div class="se-access">
+            <span class="se-access-icon"><i class="bi bi-shield-lock"></i></span>
+            <span><strong>Owner access</strong><small>Restricted settings</small></span>
+        </div>
     </header>
 
-    <div class="se-note" role="note">Only the Owner can change settings. AI provider changes are applied by SISB.Web.Service and recorded in the audit log.</div>
     @if (ViewData["AssistantSettingsError"] is string settingsError)
     {
-        <div class="se-alert se-alert-error" role="alert">@settingsError</div>
+        <div class="se-alert se-alert-error" role="alert">
+            <i class="bi bi-exclamation-circle"></i><span>@settingsError</span>
+        </div>
     }
     @if (TempData["SettingsSuccess"] is string settingsSuccess)
     {
-        <div class="se-alert se-alert-success" role="status">@settingsSuccess</div>
+        <div class="se-alert se-alert-success" role="status">
+            <i class="bi bi-check-circle"></i><span>@settingsSuccess</span>
+        </div>
     }
     @if (TempData["SettingsWarning"] is string settingsWarning)
     {
-        <div class="se-alert se-alert-warning" role="status">@settingsWarning</div>
+        <div class="se-alert se-alert-warning" role="status">
+            <i class="bi bi-exclamation-triangle"></i><span>@settingsWarning</span>
+        </div>
     }
 
-    <div class="se-grid">
+    <div class="se-workspace">
+        <aside class="se-sidebar">
+            <div class="se-sidebar-heading">SETTINGS MENU</div>
+            <nav class="se-nav" aria-label="Settings sections">
+                <a href="#se-business" aria-current="true">
+                    <i class="bi bi-building"></i><span>Business profile</span>
+                </a>
+                <a href="#se-sales">
+                    <i class="bi bi-sliders"></i><span>Sales &amp; inventory</span>
+                </a>
+                <a href="#se-alerts">
+                    <i class="bi bi-bell"></i><span>Alerts &amp; email</span>
+                </a>
+                <a href="#se-ai">
+                    <i class="bi bi-stars"></i><span>AI assistant</span>
+                    <span class="se-nav-tag">LIVE</span>
+                </a>
+                <a href="#se-data">
+                    <i class="bi bi-database-check"></i><span>Backup &amp; data</span>
+                </a>
+            </nav>
 
-        <nav class="se-nav" aria-label="Settings sections">
-            <a href="#se-business" aria-current="true">Business</a>
-            <a href="#se-sales">Sales and stock</a>
-            <a href="#se-alerts">Alerts and email</a>
-            <a href="#se-ai">AI features</a>
-            <a href="#se-data">Backup and data</a>
-        </nav>
+            <div class="se-sidebar-foot">
+                <span class="se-sidebar-foot-icon"><i class="bi bi-info-circle"></i></span>
+                <div>
+                    <strong>Configuration status</strong>
+                    <p>AI provider settings are connected. Other settings are display previews and are not saved yet.</p>
+                </div>
+            </div>
+        </aside>
 
-        <form id="se-form" novalidate>
+        <main class="se-content">
+            <section class="se-section" id="se-business">
+                <div class="se-section-heading">
+                    <div class="se-section-icon se-icon-blue"><i class="bi bi-building"></i></div>
+                    <div>
+                        <h2>Business profile</h2>
+                        <p>Basic information displayed across your workspace.</p>
+                    </div>
+                    <span class="se-state se-state-muted">Preview</span>
+                </div>
 
-            <section class="se-card" id="se-business">
-                <h3>Business</h3>
-                <p class="se-sub">Shown on invoices and reports.</p>
-
-                <div class="se-row">
-                    <label class="se-lab" for="se-name">Business name</label>
-                    <div class="se-in"><input id="se-name" type="text" value="Rahim General Store" required></div>
-                </div>
-                <div class="se-row">
-                    <label class="se-lab" for="se-phone">Phone</label>
-                    <div class="se-in"><input id="se-phone" type="tel" value="01700-000000"></div>
-                </div>
-                <div class="se-row">
-                    <label class="se-lab" for="se-addr">Address</label>
-                    <div class="se-in"><input id="se-addr" type="text" value="Mirpur 10, Dhaka"></div>
-                </div>
-                <div class="se-row">
-                    <label class="se-lab" for="se-cur">Currency<small>Used for every amount in SmartStock.</small></label>
-                    <div class="se-in"><select id="se-cur"><option selected>BDT (৳)</option><option>USD ($)</option><option>INR (₹)</option></select></div>
-                </div>
-                <div class="se-row">
-                    <label class="se-lab" for="se-lang">Language<small>Bangla labels are planned for later. The AI assistant already understands Bangla questions.</small></label>
-                    <div class="se-in"><select id="se-lang" disabled><option>English</option></select></div>
+                <div class="se-panel">
+                    <div class="se-panel-intro">
+                        <div>
+                            <h3>Business information</h3>
+                            <p>Keep your business identity consistent on invoices and reports.</p>
+                        </div>
+                    </div>
+                    <div class="se-fields">
+                        <div class="se-field">
+                            <label for="se-name">Business name</label>
+                            <input id="se-name" type="text" value="Rahim General Store" readonly>
+                        </div>
+                        <div class="se-field">
+                            <label for="se-phone">Phone number</label>
+                            <input id="se-phone" type="tel" value="01700-000000" readonly>
+                        </div>
+                        <div class="se-field se-field-wide">
+                            <label for="se-addr">Business address</label>
+                            <input id="se-addr" type="text" value="Mirpur 10, Dhaka" readonly>
+                        </div>
+                        <div class="se-field">
+                            <label for="se-cur">Currency</label>
+                            <select id="se-cur" disabled>
+                                <option selected>BDT (৳)</option>
+                                <option>USD ($)</option>
+                                <option>INR (₹)</option>
+                            </select>
+                        </div>
+                        <div class="se-field">
+                            <label for="se-lang">Language</label>
+                            <select id="se-lang" disabled><option>English</option></select>
+                        </div>
+                    </div>
+                    <div class="se-inline-note"><i class="bi bi-info-circle"></i> Business profile editing will be connected to persistent settings in a later update.</div>
                 </div>
             </section>
 
-            <section class="se-card" id="se-sales">
-                <h3>Sales and stock</h3>
-                <p class="se-sub">Rules that protect your stock and prices.</p>
+            <section class="se-section" id="se-sales">
+                <div class="se-section-heading">
+                    <div class="se-section-icon se-icon-violet"><i class="bi bi-sliders"></i></div>
+                    <div>
+                        <h2>Sales &amp; inventory</h2>
+                        <p>Operational controls that help protect stock accuracy and margins.</p>
+                    </div>
+                    <span class="se-state se-state-muted">Preview</span>
+                </div>
 
-                <div class="se-row">
-                    <label class="se-lab" for="se-neg">Allow selling more than is in stock<small>Off by default. When off, a sale is blocked if there isn't enough stock.</small></label>
-                    <div class="se-in se-end"><span class="se-switch"><input id="se-neg" type="checkbox" role="switch"><span></span></span></div>
-                </div>
-                <div class="se-row">
-                    <label class="se-lab" for="se-disc">Discounts that need Manager approval<small>Any discount above this percentage must be approved.</small></label>
-                    <div class="se-in"><input id="se-disc" type="number" min="0" max="100" step="0.5" value="10"><span class="se-unit">%</span></div>
-                </div>
-                <div class="se-row">
-                    <label class="se-lab" for="se-adj">Stock adjustments that need Manager approval<small>Adjustments worth more than this need approval. Sales Staff adjustments always do.</small></label>
-                    <div class="se-in"><span class="se-unit">৳</span><input id="se-adj" type="number" min="0" step="100" value="5000"></div>
+                <div class="se-panel">
+                    <div class="se-setting-row">
+                        <div class="se-setting-copy">
+                            <strong>Allow negative stock</strong>
+                            <p>Allow a sale to continue when available stock is insufficient.</p>
+                        </div>
+                        <div class="se-setting-control">
+                            <span class="se-switch"><input id="se-neg" type="checkbox" role="switch" disabled><span></span></span>
+                        </div>
+                    </div>
+                    <div class="se-setting-row">
+                        <div class="se-setting-copy">
+                            <strong>Manager discount approval</strong>
+                            <p>Require approval when a sales discount exceeds this percentage.</p>
+                        </div>
+                        <div class="se-setting-control se-input-unit">
+                            <input id="se-disc" type="number" min="0" max="100" step="0.5" value="10" disabled>
+                            <span>%</span>
+                        </div>
+                    </div>
+                    <div class="se-setting-row">
+                        <div class="se-setting-copy">
+                            <strong>Stock adjustment approval threshold</strong>
+                            <p>Require Manager approval for adjustments above this amount.</p>
+                        </div>
+                        <div class="se-setting-control se-input-unit">
+                            <span>৳</span><input id="se-adj" type="number" min="0" step="100" value="5000" disabled>
+                        </div>
+                    </div>
+                    <div class="se-inline-note"><i class="bi bi-info-circle"></i> These controls are currently read-only previews and do not change sales or stock behaviour.</div>
                 </div>
             </section>
 
-            <section class="se-card" id="se-alerts">
-                <h3>Alerts and email</h3>
-                <p class="se-sub">Low stock and out of stock alerts are always on.</p>
-
-                <div class="se-row">
-                    <label class="se-lab" for="se-exp">Expiry alert<small>Warn when a batch expires within this many days.</small></label>
-                    <div class="se-in"><input id="se-exp" type="number" min="1" max="365" value="30"><span class="se-unit">days</span></div>
-                </div>
-                <div class="se-row">
-                    <label class="se-lab" for="se-dead">Dead stock alert<small>Warn when a product in stock hasn't sold for this many days.</small></label>
-                    <div class="se-in"><input id="se-dead" type="number" min="1" max="730" value="90"><span class="se-unit">days</span></div>
-                </div>
-                <div class="se-row">
-                    <label class="se-lab" for="se-mail-on">Send alerts by email<small>Needs an email server (SMTP). Alerts still show inside SmartStock when this is off.</small></label>
-                    <div class="se-in se-end"><span class="se-switch"><input id="se-mail-on" type="checkbox" role="switch" checked><span></span></span></div>
+            <section class="se-section" id="se-alerts">
+                <div class="se-section-heading">
+                    <div class="se-section-icon se-icon-amber"><i class="bi bi-bell"></i></div>
+                    <div>
+                        <h2>Alerts &amp; email</h2>
+                        <p>Notification preferences for inventory events and email delivery.</p>
+                    </div>
+                    <span class="se-state se-state-muted">Preview</span>
                 </div>
 
-                <fieldset class="se-sub-group se-nested" id="se-mail">
-                    <legend class="sr-only" style="position:absolute;left:-9999px">Email server settings</legend>
-                    <div class="se-row">
-                        <label class="se-lab" for="se-to">Send alerts to</label>
-                        <div class="se-in"><input id="se-to" type="email" value="rahim.uddin@smartstock.example"></div>
+                <div class="se-panel">
+                    <div class="se-fields">
+                        <div class="se-field">
+                            <label for="se-exp">Expiry alert window</label>
+                            <div class="se-field-unit"><input id="se-exp" type="number" min="1" max="365" value="30" disabled><span>days</span></div>
+                            <small>Warn before a batch reaches its expiry date.</small>
+                        </div>
+                        <div class="se-field">
+                            <label for="se-dead">Dead stock alert</label>
+                            <div class="se-field-unit"><input id="se-dead" type="number" min="1" max="730" value="90" disabled><span>days</span></div>
+                            <small>Flag products without sales for this period.</small>
+                        </div>
                     </div>
-                    <div class="se-row">
-                        <label class="se-lab" for="se-host">Email server</label>
-                        <div class="se-in"><input id="se-host" type="text" value="smtp.example.com"></div>
+
+                    <div class="se-setting-row se-setting-row-spaced">
+                        <div class="se-setting-copy">
+                            <strong>Email notifications</strong>
+                            <p>Send inventory alerts to a configured mailbox.</p>
+                        </div>
+                        <div class="se-setting-control">
+                            <span class="se-switch"><input id="se-mail-on" type="checkbox" role="switch" checked disabled><span></span></span>
+                        </div>
                     </div>
-                    <div class="se-row">
-                        <label class="se-lab" for="se-port">Port</label>
-                        <div class="se-in"><input id="se-port" type="number" min="1" max="65535" value="587"></div>
-                    </div>
-                    <div class="se-row">
-                        <label class="se-lab" for="se-user">Username</label>
-                        <div class="se-in"><input id="se-user" type="text" value="alerts"></div>
-                    </div>
-                    <div class="se-row">
-                        <label class="se-lab" for="se-pass">Password<small>Saved on the server. Type here only to change it.</small></label>
-                        <div class="se-in"><input id="se-pass" type="password" placeholder="••••••••" autocomplete="new-password"></div>
-                    </div>
-                    <div class="se-row">
-                        <label class="se-lab" for="se-from">Send from</label>
-                        <div class="se-in"><input id="se-from" type="email" value="alerts@smartstock.example"></div>
-                    </div>
-                    <div class="se-row">
-                        <span class="se-lab">Check the settings<small>Sends a test message to the address above.</small></span>
-                        <div class="se-in se-end"><button class="se-btn se-btn-ghost" type="button" id="se-test">Send test email</button></div>
-                    </div>
-                </fieldset>
+                    <div class="se-inline-note"><i class="bi bi-info-circle"></i> SMTP configuration and test email delivery are not connected yet.</div>
+                </div>
             </section>
 
-            </form>
+            <section class="se-section" id="se-ai">
+                <div class="se-section-heading">
+                    <div class="se-section-icon se-icon-green"><i class="bi bi-stars"></i></div>
+                    <div>
+                        <h2>AI assistant</h2>
+                        <p>Connect the model provider used by your inventory assistant.</p>
+                    </div>
+                    @if (Model.IsEnabled && Model.HasApiKey)
+                    {
+                        <span class="se-state se-state-success"><span></span>Configured</span>
+                    }
+                    else if (!Model.IsEnabled)
+                    {
+                        <span class="se-state se-state-muted">Disabled</span>
+                    }
+                    else
+                    {
+                        <span class="se-state se-state-warning">Setup required</span>
+                    }
+                </div>
 
-            <form id="assistant-settings-form" asp-controller="Settings" asp-action="UpdateAssistant" method="post">
-                @Html.AntiForgeryToken()
-                <section class="se-card" id="se-ai">
-                    <h3>AI assistant API</h3>
-                    <p class="se-sub">Choose the AI provider used by the inventory assistant. Changes take effect on the next question.</p>
-
-                    <div class="se-row">
-                        <label class="se-lab" for="se-ai-on">AI assistant status<small>Turn off access for Owner and Manager without removing the saved provider configuration.</small></label>
-                        <div class="se-in se-end">
-                            <span class="se-switch">
+                <form id="assistant-settings-form" asp-controller="Settings" asp-action="UpdateAssistant" method="post" class="se-panel se-ai-panel">
+                    @Html.AntiForgeryToken()
+                    <div class="se-ai-banner">
+                        <div class="se-ai-banner-icon"><i class="bi bi-robot"></i></div>
+                        <div class="se-ai-banner-copy">
+                            <strong>Inventory AI connection</strong>
+                            <p>Choose a provider, specify its model and securely store its API credential.</p>
+                        </div>
+                        <div class="se-ai-enabled">
+                            <span class="se-switch se-switch-large">
                                 <input asp-for="IsEnabled" id="se-ai-on" type="checkbox" role="switch">
                                 <span></span>
                             </span>
+                            <label for="se-ai-on">Assistant enabled</label>
                         </div>
                     </div>
 
-                    <div class="se-row">
-                        <label class="se-lab" for="se-ai-provider">AI provider<small>Gemini or an API that follows the OpenAI Chat Completions format.</small></label>
-                        <div class="se-in">
-                            <select asp-for="Provider" id="se-ai-provider">
-                                <option value="Gemini">Google Gemini</option>
-                                <option value="OpenAICompatible">OpenAI-compatible API</option>
-                            </select>
+                    <div asp-validation-summary="ModelOnly" class="se-validation"></div>
+
+                    <div class="se-form-section">
+                        <div class="se-form-section-title">
+                            <span>Provider configuration</span>
+                            <small>Connection details</small>
+                        </div>
+
+                        <div class="se-fields">
+                            <div class="se-field">
+                                <label asp-for="Provider">AI provider</label>
+                                <select asp-for="Provider" id="se-ai-provider">
+                                    <option value="Gemini">Google Gemini</option>
+                                    <option value="OpenAICompatible">OpenAI-compatible API</option>
+                                </select>
+                                <small>Select the service that will generate assistant responses.</small>
+                                <span asp-validation-for="Provider" class="se-validation"></span>
+                            </div>
+                            <div class="se-field">
+                                <label asp-for="Model">Model name</label>
+                                <input asp-for="Model" id="se-ai-model" type="text" required maxlength="150" placeholder="Enter model identifier">
+                                <small>The model identifier provided by your AI vendor.</small>
+                                <span asp-validation-for="Model" class="se-validation"></span>
+                            </div>
+                            <div class="se-field se-field-wide">
+                                <label asp-for="BaseUrl">API base URL</label>
+                                <input asp-for="BaseUrl" id="se-ai-base-url" type="url" required maxlength="500" placeholder="https://provider.example.com/v1">
+                                <small>Use the provider API endpoint. HTTPS is required except for localhost development services.</small>
+                                <span asp-validation-for="BaseUrl" class="se-validation"></span>
+                            </div>
+                            <div class="se-field se-field-wide">
+                                <label asp-for="ApiKey">API key</label>
+                                <div class="se-secret-wrap">
+                                    <input asp-for="ApiKey" id="se-ai-key" type="password" autocomplete="new-password"
+                                           placeholder="@(Model.HasApiKey ? "Credential saved — enter a new key to replace it" : "Paste your provider API key")"
+                                           maxlength="2048">
+                                    <button type="button" class="se-secret-toggle" id="se-key-toggle" aria-label="Show API key" aria-pressed="false">
+                                        <i class="bi bi-eye"></i>
+                                    </button>
+                                </div>
+                                <small>@(Model.HasApiKey ? "A key is already saved. Leave this blank to keep the existing credential." : "No provider key has been saved yet.")</small>
+                                <span asp-validation-for="ApiKey" class="se-validation"></span>
+                            </div>
                         </div>
                     </div>
 
-                    <div class="se-row">
-                        <label class="se-lab" for="se-ai-base-url">API base URL<small>Use the provider's HTTPS API base URL, not a browser dashboard URL.</small></label>
-                        <div class="se-in">
-                            <input asp-for="BaseUrl" id="se-ai-base-url" type="url" required maxlength="500">
+                    <div class="se-credential-row">
+                        <div class="se-credential-icon"><i class="bi bi-shield-check"></i></div>
+                        <div class="se-credential-copy">
+                            <strong>Credential protection</strong>
+                            <p>The API key is encrypted by SISB.Web.Service and is never displayed after saving.</p>
                         </div>
-                    </div>
-
-                    <div class="se-row">
-                        <label class="se-lab" for="se-ai-model">Model name<small>Must be supported by the selected provider and API key.</small></label>
-                        <div class="se-in">
-                            <input asp-for="Model" id="se-ai-model" type="text" required maxlength="150">
-                        </div>
-                    </div>
-
-                    <div class="se-row">
-                        <label class="se-lab" for="se-ai-key">API key<small>Enter a new key to replace the saved key. Leave blank to keep the current key.</small></label>
-                        <div class="se-in">
-                            <input asp-for="ApiKey" id="se-ai-key" type="password" autocomplete="new-password" placeholder="@(Model.HasApiKey ? "Saved — leave blank to keep" : "Enter provider API key")" maxlength="2048">
-                        </div>
-                    </div>
-
-                    <div class="se-row">
-                        <span class="se-lab">Credential status<small>The API key is encrypted by the service and is never returned to this page.</small></span>
-                        <div class="se-in se-end">
+                        <div class="se-credential-status">
                             @if (Model.HasApiKey)
                             {
-                                <span class="se-pill se-ok">API key saved</span>
+                                <span class="se-state se-state-success"><span></span>Key saved</span>
                             }
                             else
                             {
-                                <span class="se-pill se-warn">API key not configured</span>
+                                <span class="se-state se-state-warning">Key missing</span>
                             }
                         </div>
                     </div>
 
                     @if (Model.UpdatedAtUtc.HasValue)
                     {
-                        <p class="se-info">Last updated: @Model.UpdatedAtUtc.Value.ToLocalTime().ToString("dd MMM yyyy, hh:mm tt")</p>
+                        <div class="se-updated"><i class="bi bi-clock-history"></i> Last updated @Model.UpdatedAtUtc.Value.ToLocalTime().ToString("dd MMM yyyy, hh:mm tt")</div>
                     }
-                    <p class="se-info">For Gemini, the default base URL is https://generativelanguage.googleapis.com. For OpenAI-compatible APIs, use the provider's base URL, commonly ending in /v1. Never paste the private SISB internal API key here.</p>
-                </section>
-            </form>
 
-            <section class="se-card" id="se-data">
-                <h3>Backup and data</h3>
-                <p class="se-sub">Your records are kept safe and never thrown away.</p>
-
-                <div class="se-row">
-                    <span class="se-lab">Daily backup<small id="se-last">Last backup: today at 2:30 am</small></span>
-                    <div class="se-in se-end"><span class="se-pill se-ok">On</span><button class="se-btn se-btn-ghost" type="button" id="se-backup">Back up now</button></div>
-                </div>
-                <p class="se-info">Sales, purchases, stock and other business records are kept forever. AI assistant chats are kept for 12 months.</p>
+                    <div class="se-ai-help">
+                        <i class="bi bi-lightbulb"></i>
+                        <div>
+                            <strong>Connection tips</strong>
+                            <p>Gemini uses <code>https://generativelanguage.googleapis.com</code>. OpenAI-compatible services commonly use a base URL ending in <code>/v1</code>. Confirm that your selected model is available to your API key.</p>
+                        </div>
+                    </div>
+                </form>
             </section>
 
-            <div class="se-save" role="region" aria-label="Save settings">
-                <p id="se-status" role="status">All changes saved</p>
-                <div class="se-btns">
-                    <button class="se-btn se-btn-ghost" type="button" id="se-discard" disabled>Discard</button>
-                    <button class="se-btn" type="submit" id="se-submit" form="assistant-settings-form" disabled>Save AI settings</button>
+            <section class="se-section" id="se-data">
+                <div class="se-section-heading">
+                    <div class="se-section-icon se-icon-slate"><i class="bi bi-database-check"></i></div>
+                    <div>
+                        <h2>Backup &amp; data</h2>
+                        <p>Information about data retention and system backups.</p>
+                    </div>
+                    <span class="se-state se-state-muted">Preview</span>
+                </div>
+
+                <div class="se-panel se-backup-panel">
+                    <div class="se-backup-icon"><i class="bi bi-cloud-check"></i></div>
+                    <div class="se-backup-copy">
+                        <strong>Backup management</strong>
+                        <p>Backup scheduling and restore operations will be managed here when the backup service is connected.</p>
+                    </div>
+                    <span class="se-state se-state-muted">Not connected</span>
+                </div>
+                <div class="se-retention-note"><i class="bi bi-info-circle"></i> Data retention policies should be confirmed against your deployment and backup configuration.</div>
+            </section>
+
+            <div class="se-savebar" role="region" aria-label="AI assistant settings actions">
+                <div class="se-savebar-copy">
+                    <span class="se-savebar-dot"></span>
+                    <div>
+                        <strong id="se-status">No unsaved AI changes</strong>
+                        <small>Only the AI assistant configuration is saved here.</small>
+                    </div>
+                </div>
+                <div class="se-savebar-actions">
+                    <button class="se-btn se-btn-secondary" type="button" id="se-discard" disabled>Discard</button>
+                    <button class="se-btn se-btn-primary" type="submit" id="se-submit" form="assistant-settings-form" disabled>
+                        <i class="bi bi-check2"></i> Save AI settings
+                    </button>
                 </div>
             </div>
+        </main>
     </div>
 </div>
 
 <script>
     (function () {
-        var form = document.getElementById('assistant-settings-form');
-        var status = document.getElementById('se-status');
-        var save = document.getElementById('se-submit');
-        var discard = document.getElementById('se-discard');
+        const form = document.getElementById('assistant-settings-form');
+        if (!form) return;
 
-        function dirty(on) {
-            save.disabled = !on; discard.disabled = !on;
-            status.textContent = on ? 'You have unsaved changes' : 'All changes saved';
+        const status = document.getElementById('se-status');
+        const save = document.getElementById('se-submit');
+        const discard = document.getElementById('se-discard');
+        const provider = document.getElementById('se-ai-provider');
+        const baseUrl = document.getElementById('se-ai-base-url');
+        const model = document.getElementById('se-ai-model');
+        const keyInput = document.getElementById('se-ai-key');
+        const keyToggle = document.getElementById('se-key-toggle');
+
+        function setDirty(isDirty) {
+            save.disabled = !isDirty;
+            discard.disabled = !isDirty;
+            status.textContent = isDirty ? 'You have unsaved AI changes' : 'No unsaved AI changes';
         }
-        function sync() {
-            var mailGroup = document.getElementById('se-mail');
-            if (mailGroup) mailGroup.disabled = !document.getElementById('se-mail-on').checked;
-        }
 
-        form.addEventListener('input', function () { sync(); dirty(true); });
-        form.addEventListener('change', function () { sync(); dirty(true); });
+        form.addEventListener('input', function () { setDirty(true); });
+        form.addEventListener('change', function () { setDirty(true); });
 
-        form.addEventListener('submit', function () {
+        form.addEventListener('submit', function (event) {
             if (!form.checkValidity()) {
-                status.textContent = 'Please fix the highlighted AI settings';
+                event.preventDefault();
+                form.reportValidity();
+                status.textContent = 'Please review the highlighted fields';
                 return;
             }
+
             save.disabled = true;
             discard.disabled = true;
-            status.textContent = 'Saving AI assistant settings...';
+            status.textContent = 'Saving AI configuration...';
         });
+
         discard.addEventListener('click', function () {
-            form.reset(); sync(); dirty(false);
+            form.reset();
+            if (keyInput) keyInput.type = 'password';
+            if (keyToggle) {
+                keyToggle.setAttribute('aria-label', 'Show API key');
+                keyToggle.setAttribute('aria-pressed', 'false');
+                keyToggle.innerHTML = '<i class="bi bi-eye"></i>';
+            }
+            setDirty(false);
         });
 
-        document.getElementById('se-test').addEventListener('click', function () {
-            status.textContent = 'Test email sent to ' + document.getElementById('se-to').value;
-        });
-        document.getElementById('se-backup').addEventListener('click', function () {
-            document.getElementById('se-last').textContent = 'Last backup: just now';
-            status.textContent = 'Backup completed';
-        });
-
-        /* highlight the section being read */
-        var links = Array.prototype.slice.call(document.querySelectorAll('.se-nav a'));
-        function mark(id) {
-            links.forEach(function (a) { a.setAttribute('aria-current', a.getAttribute('href') === '#' + id ? 'true' : 'false'); });
-        }
-        links.forEach(function (a) { a.addEventListener('click', function () { mark(a.getAttribute('href').slice(1)); }); });
-        if ('IntersectionObserver' in window) {
-            var io = new IntersectionObserver(function (entries) {
-                entries.forEach(function (en) { if (en.isIntersecting) mark(en.target.id); });
-            }, { rootMargin: '-20% 0px -70% 0px' });
-            links.forEach(function (a) { io.observe(document.getElementById(a.getAttribute('href').slice(1))); });
+        if (keyToggle && keyInput) {
+            keyToggle.addEventListener('click', function () {
+                const reveal = keyInput.type === 'password';
+                keyInput.type = reveal ? 'text' : 'password';
+                keyToggle.setAttribute('aria-label', reveal ? 'Hide API key' : 'Show API key');
+                keyToggle.setAttribute('aria-pressed', reveal ? 'true' : 'false');
+                keyToggle.innerHTML = reveal
+                    ? '<i class="bi bi-eye-slash"></i>'
+                    : '<i class="bi bi-eye"></i>';
+            });
         }
 
-        var provider = document.getElementById('se-ai-provider');
-        var baseUrl = document.getElementById('se-ai-base-url');
-        var model = document.getElementById('se-ai-model');
         if (provider && baseUrl && model) {
             provider.addEventListener('change', function () {
                 if (provider.value === 'Gemini') {
@@ -295,10 +427,40 @@
                     if (!model.value || model.value === 'gemini-3.5-flash-lite')
                         model.value = 'gpt-6.1-terra';
                 }
-                dirty(true);
+                setDirty(true);
             });
         }
 
-        sync();
+        const links = Array.from(document.querySelectorAll('.se-nav a'));
+        const sections = links
+            .map(link => document.querySelector(link.getAttribute('href')))
+            .filter(Boolean);
+
+        function activateSection(id) {
+            links.forEach(link => {
+                const active = link.getAttribute('href') === '#' + id;
+                if (active) link.setAttribute('aria-current', 'true');
+                else link.removeAttribute('aria-current');
+            });
+        }
+
+        links.forEach(link => {
+            link.addEventListener('click', function () {
+                activateSection(link.getAttribute('href').slice(1));
+            });
+        });
+
+        if ('IntersectionObserver' in window) {
+            const observer = new IntersectionObserver(entries => {
+                const visible = entries
+                    .filter(entry => entry.isIntersecting)
+                    .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+                if (visible) activateSection(visible.target.id);
+            }, { rootMargin: '-15% 0px -70% 0px', threshold: [0, 0.2, 0.5] });
+
+            sections.forEach(section => observer.observe(section));
+        }
+
+        setDirty(false);
     })();
 </script>

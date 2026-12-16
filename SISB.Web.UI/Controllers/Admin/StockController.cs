@@ -39,6 +39,7 @@ namespace SISB.Web.UI.Controllers.Admin
             string? search,
             string? status,
             string? movementType,
+            string? movementSearch,
             int productPage = 1,
             int movementPage = 1,
             int adjustmentPage = 1,
@@ -77,6 +78,17 @@ namespace SISB.Web.UI.Controllers.Admin
                 Enum.TryParse<StockMovementType>(movementType, true, out var type))
             {
                 movementsQuery = movementsQuery.Where(m => m.Type == type);
+            }
+
+            if (!string.IsNullOrWhiteSpace(movementSearch))
+            {
+                var term = movementSearch.Trim();
+                movementsQuery = movementsQuery.Where(m =>
+                    (m.Product != null && m.Product.Name.Contains(term)) ||
+                    (m.ReferenceType != null && m.ReferenceType.Contains(term)) ||
+                    (m.Reason != null && m.Reason.Contains(term)) ||
+                    (m.CreatedByUser != null && m.CreatedByUser.FullName.Contains(term)) ||
+                    m.ReferenceId.ToString().Contains(term));
             }
 
             var products = await productsQuery
@@ -124,6 +136,7 @@ namespace SISB.Web.UI.Controllers.Admin
             ViewBag.Search = search;
             ViewBag.StockStatus = status;
             ViewBag.MovementType = movementType;
+            ViewBag.MovementSearch = movementSearch;
 
             const int pageSize = 10;
 

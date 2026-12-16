@@ -74,7 +74,7 @@ public sealed class SettingsController : Controller
         {
             _logger.LogWarning(ex, "Could not update AI provider settings.");
             ViewData["AssistantSettingsError"] =
-                "The AI settings could not be saved. Check the service connection, provider URL and API key, then try again.";
+                $"The AI settings could not be saved: {ex.Message}";
             await RestoreKeyStatusAsync(model, cancellationToken);
             return View("Index", model);
         }
@@ -107,10 +107,53 @@ public sealed class SettingsController : Controller
         return RedirectToAction(nameof(Index));
     }
 
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> TestAssistantConnection(
+        [FromBody] AssistantSettingsViewModel? model,
+        CancellationToken cancellationToken)
+    {
+        if (model == null || !TryValidateModel(model))
+        {
+            var validationMessage = ModelState.Values
+                .SelectMany(value => value.Errors)
+                .Select(error => error.ErrorMessage)
+                .FirstOrDefault(message => !string.IsNullOrWhiteSpace(message));
+            return BadRequest(new { error = validationMessage ?? "Check the provider, model and API URL." });
+        }
+
+        try
+        {
+            await _assistant.TestProviderConnectionAsync(
+                new AssistantProviderSettingsUpdate(
+                    model.Provider,
+                    model.BaseUrl,
+                    model.Model,
+                    model.IsEnabled,
+                    model.ApiKey),
+                cancellationToken);
+
+            return Ok(new { success = true, message = "AI provider connection successful. Your settings have not been saved yet." });
+        }
+        catch (HttpRequestException ex)
+        {
+            _logger.LogWarning(ex, "AI provider connection test failed.");
+            var statusCode = ex.StatusCode.HasValue ? (int)ex.StatusCode.Value : StatusCodes.Status502BadGateway;
+            return StatusCode(statusCode, new { error = ex.Message });
+        }
+        catch (InvalidOperationException ex)
+        {
+            _logger.LogWarning(ex, "AI provider connection test could not be started.");
+            return StatusCode(StatusCodes.Status503ServiceUnavailable, new { error = ex.Message });
+        }
+    }
+
     private async Task RestoreKeyStatusAsync(
         AssistantSettingsViewModel model,
         CancellationToken cancellationToken)
     {
+        model.ApiKey = null;
+        ModelState.Remove(nameof(model.ApiKey));
         try
         {
             var current = await _assistant.GetProviderSettingsAsync(cancellationToken);

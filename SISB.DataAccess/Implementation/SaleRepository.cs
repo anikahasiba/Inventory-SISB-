@@ -1,5 +1,6 @@
 
 using Microsoft.EntityFrameworkCore;
+using System.Data;
 using SISB.DataAccess.Interface;
 using SISB.Entities;
 
@@ -39,7 +40,7 @@ namespace SISB.DataAccess.Implementation
         public async Task AddAsync(Sale sale)
         {
             await using var transaction =
-                await _dbContext.Database.BeginTransactionAsync();
+                await _dbContext.Database.BeginTransactionAsync(IsolationLevel.Serializable);
 
             try
             {
@@ -102,6 +103,33 @@ namespace SISB.DataAccess.Implementation
                 if (sale.PaidAmount < 0 || sale.PaidAmount > sale.Total)
                     throw new InvalidOperationException(
                         "Paid amount must be between zero and the sale total.");
+
+                if (sale.PaymentMethod == PaymentMethod.Credit)
+                {
+                    if (!sale.CustomerId.HasValue)
+                        throw new InvalidOperationException(
+                            "A customer is required for credit sales.");
+
+                    var customer = await _dbContext.Customers
+                        .FirstOrDefaultAsync(c =>
+                            c.CustomerId == sale.CustomerId.Value && c.IsActive);
+
+                    if (customer == null)
+                        throw new InvalidOperationException(
+                            "The selected customer is inactive or missing.");
+
+                    var newDue = sale.Total - sale.PaidAmount;
+                    if (customer.DueBalance + newDue > customer.CreditLimit)
+                        throw new InvalidOperationException(
+                            "The sale exceeds the customer's available credit limit.");
+
+                    customer.DueBalance += newDue;
+                }
+                else if (sale.PaidAmount != sale.Total)
+                {
+                    throw new InvalidOperationException(
+                        "Non-credit sales must be paid in full.");
+                }
 
                 await _dbContext.Sales.AddAsync(sale);
                 await _dbContext.SaveChangesAsync();

@@ -8,6 +8,7 @@ public interface IInventoryAssistantService
     Task<string> AskAsync(string question, CancellationToken cancellationToken = default);
     Task<AssistantProviderSettingsDto> GetProviderSettingsAsync(CancellationToken cancellationToken = default);
     Task UpdateProviderSettingsAsync(AssistantProviderSettingsUpdate request, CancellationToken cancellationToken = default);
+    Task TestProviderConnectionAsync(AssistantProviderSettingsUpdate request, CancellationToken cancellationToken = default);
 }
 
 public sealed class InventoryAssistantApiClient : IInventoryAssistantService
@@ -102,6 +103,26 @@ public sealed class InventoryAssistantApiClient : IInventoryAssistantService
         {
             throw new HttpRequestException(
                 TryReadError(body) ?? $"Assistant settings API returned HTTP {(int)response.StatusCode}.",
+                null,
+                response.StatusCode);
+        }
+    }
+
+    public async Task TestProviderConnectionAsync(
+        AssistantProviderSettingsUpdate settings,
+        CancellationToken cancellationToken = default)
+    {
+        var internalKey = GetInternalApiKey();
+        using var request = new HttpRequestMessage(HttpMethod.Post, BuildAssistantUri("api/assistant/test-connection"));
+        request.Headers.Add("X-SISB-Internal-Key", internalKey);
+        request.Content = JsonContent.Create(settings);
+
+        using var response = await _http.SendAsync(request, cancellationToken);
+        var body = await response.Content.ReadAsStringAsync(cancellationToken);
+        if (!response.IsSuccessStatusCode)
+        {
+            throw new HttpRequestException(
+                TryReadError(body) ?? $"Assistant connection test returned HTTP {(int)response.StatusCode}.",
                 null,
                 response.StatusCode);
         }

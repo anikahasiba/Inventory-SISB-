@@ -33,7 +33,8 @@ namespace SISB.Web.UI.Controllers.Admin
             string? status,
             int? supplierId)
         {
-            var orders = await _purchaseFacade.GetPurchaseOrdersAsync();
+            var allOrders = await _purchaseFacade.GetPurchaseOrdersAsync();
+            var orders = allOrders;
 
             if (!string.IsNullOrWhiteSpace(search))
             {
@@ -68,7 +69,7 @@ namespace SISB.Web.UI.Controllers.Admin
             var today = DateOnly.FromDateTime(DateTime.Today);
 
             ViewBag.TotalOrders = orders.Count;
-            ViewBag.DraftOrders = orders.Count(x => x.Status == PurchaseOrderStatus.Draft);
+            ViewBag.DraftOrders = allOrders.Count(x => x.Status == PurchaseOrderStatus.Draft);
 
             ViewBag.AwaitingAmount = orders
                 .Where(x => x.Status == PurchaseOrderStatus.Approved ||

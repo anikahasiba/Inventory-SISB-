@@ -128,8 +128,7 @@ public sealed class GeminiInventoryAssistant : IInventoryAssistantEngine
                         new { role = "system", content = systemPrompt },
                         new { role = "user", content = userPrompt }
                     },
-                    temperature = 0.2,
-                    max_tokens = 900
+                    max_completion_tokens = 900
                 }),
                 Encoding.UTF8,
                 "application/json");

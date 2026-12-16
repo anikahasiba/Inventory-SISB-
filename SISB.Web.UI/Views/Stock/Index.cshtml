@@ -7,123 +7,125 @@
     var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
     var canViewCost = User.IsInRole("Owner") || User.IsInRole("Manager");
 }
-<div class="container-fluid py-4">
-    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+<link rel="stylesheet" href="~/css/Admin/Stock.css" asp-append-version="true" />
+
+<div class="st-page">
+    <header class="st-page-head">
         <div>
-            <h2 class="mb-1">Stock control</h2>
-            <p class="text-muted mb-0">Availability, movements, adjustments and physical counts.</p>
+            <div class="st-kicker"><span class="st-kicker-dot"></span> INVENTORY CONTROL</div>
+            <h1>Adjustments &amp; stock count approvals</h1>
+            <p>Review stock changes, reconcile physical counts and keep an accountable inventory ledger.</p>
         </div>
-        <div class="d-flex gap-2">
-            <a asp-action="CreateCount" class="btn btn-outline-primary">Count stock</a>
-            <a asp-action="CreateAdjustment" class="btn btn-primary">Record adjustment</a>
+        <div class="st-head-actions">
+            <a asp-action="CreateCount" class="st-btn st-btn-secondary"><i class="bi bi-clipboard2-check"></i> Start stock count</a>
+            <a asp-action="CreateAdjustment" class="st-btn st-btn-primary"><i class="bi bi-plus-lg"></i> Record adjustment</a>
         </div>
-    </div>
+    </header>
 
     @if (TempData["Success"] is string success)
     {
-        <div class="alert alert-success">@success</div>
+        <div class="st-alert st-alert-success" role="status"><i class="bi bi-check-circle"></i>@success</div>
     }
     @if (TempData["Error"] is string error)
     {
-        <div class="alert alert-warning">@error</div>
+        <div class="st-alert st-alert-warning" role="alert"><i class="bi bi-exclamation-triangle"></i>@error</div>
     }
 
-    <div class="row g-3 mb-4">
+    <section class="st-approval-summary" aria-label="Approval summary">
+        <div class="st-summary-copy">
+            <span class="st-summary-icon"><i class="bi bi-shield-check"></i></span>
+            <div>
+                <strong>Approval queue</strong>
+                <p>Only approved requests update on-hand stock. Every posted adjustment is recorded in the ledger.</p>
+            </div>
+        </div>
+        <div class="st-summary-number">
+            <strong>@(Model.PendingAdjustmentCount + Model.PendingCountCount)</strong>
+            <span>Requests awaiting review</span>
+        </div>
+    </section>
+
+    <section class="st-metrics" aria-label="Inventory metrics">
         @if (canViewCost)
         {
-            <div class="col-md-3">
-                <div class="card card-body h-100">
-                    <span class="text-muted">Stock value at WAC</span>
-                    <strong class="fs-3">৳@Model.TotalStockValue.ToString("N2")</strong>
-                </div>
-            </div>
+            <article class="st-metric">
+                <span class="st-metric-icon st-metric-blue"><i class="bi bi-wallet2"></i></span>
+                <div><span class="st-metric-label">Stock value at WAC</span><strong>৳@Model.TotalStockValue.ToString("N2")</strong><small>Current active inventory</small></div>
+            </article>
         }
-        <div class="col-md-3">
-            <div class="card card-body h-100">
-                <span class="text-muted">Low stock</span>
-                <strong class="fs-3">@Model.LowStockCount</strong>
-            </div>
-        </div>
-        <div class="col-md-3">
-            <div class="card card-body h-100">
-                <span class="text-muted">Out of stock</span>
-                <strong class="fs-3">@Model.OutOfStockCount</strong>
-            </div>
-        </div>
-        <div class="col-md-3">
-            <div class="card card-body h-100">
-                <span class="text-muted">Pending approvals</span>
-                <strong class="fs-3">@(Model.PendingAdjustmentCount + Model.PendingCountCount)</strong>
-            </div>
-        </div>
-    </div>
+        <article class="st-metric">
+            <span class="st-metric-icon st-metric-amber"><i class="bi bi-exclamation-circle"></i></span>
+            <div><span class="st-metric-label">Low stock products</span><strong>@Model.LowStockCount</strong><small>At or below reorder level</small></div>
+        </article>
+        <article class="st-metric">
+            <span class="st-metric-icon st-metric-red"><i class="bi bi-box-seam"></i></span>
+            <div><span class="st-metric-label">Out of stock</span><strong>@Model.OutOfStockCount</strong><small>Currently unavailable</small></div>
+        </article>
+        <article class="st-metric st-metric-emphasis">
+            <span class="st-metric-icon st-metric-green"><i class="bi bi-hourglass-split"></i></span>
+            <div><span class="st-metric-label">Pending adjustments</span><strong>@Model.PendingAdjustmentCount</strong><small>@Model.PendingCountCount stock counts submitted</small></div>
+        </article>
+    </section>
 
-    <form method="get" asp-action="Index" class="card card-body mb-3">
-        <div class="row g-2 align-items-end">
-            <div class="col-md-5">
-                <label class="form-label">Search products</label>
-                <input class="form-control" type="search" name="search" value="@ViewBag.Search" placeholder="Name, SKU or barcode" />
-            </div>
-            <div class="col-md-3">
-                <label class="form-label">Stock status</label>
-                <select class="form-select" name="status">
+    <form method="get" asp-action="Index" class="st-filter-panel">
+        <div class="st-filter-heading">
+            <div><strong><i class="bi bi-funnel"></i> Find inventory records</strong><span>Filter stock, movements and activity.</span></div>
+            <a asp-action="Index" class="st-reset-link">Clear filters</a>
+        </div>
+        <div class="st-filters">
+            <label class="st-field">
+                <span>Search products</span>
+                <div class="st-input-icon"><i class="bi bi-search"></i><input type="search" name="search" value="@ViewBag.Search" placeholder="Product name, SKU or barcode" /></div>
+            </label>
+            <label class="st-field">
+                <span>Stock status</span>
+                <select name="status">
                     <option value="">All statuses</option>
                     <option value="Low" selected="@(ViewBag.StockStatus == "Low")">Low stock</option>
                     <option value="Out" selected="@(ViewBag.StockStatus == "Out")">Out of stock</option>
                     <option value="Healthy" selected="@(ViewBag.StockStatus == "Healthy")">Healthy</option>
                 </select>
-            </div>
-            <div class="col-md-3">
-                <label class="form-label">Movement type</label>
-                <select class="form-select" name="movementType">
+            </label>
+            <label class="st-field">
+                <span>Movement type</span>
+                <select name="movementType">
                     <option value="">All movement types</option>
                     @foreach (var type in Enum.GetValues<StockMovementType>())
                     {
                         <option value="@type" selected="@(ViewBag.MovementType == type.ToString())">@type</option>
                     }
                 </select>
-            </div>
-            <div class="col-md-1"><button class="btn btn-outline-primary w-100">Filter</button></div>
+            </label>
+            <div class="st-filter-submit"><button type="submit" class="st-btn st-btn-primary"><i class="bi bi-search"></i> Apply filters</button></div>
         </div>
     </form>
 
-    <section class="card mb-4">
-        <div class="card-header bg-white"><h5 class="mb-0">Current stock</h5></div>
+    <section class="st-panel">
+        <div class="st-panel-head">
+            <div><span class="st-section-icon st-section-blue"><i class="bi bi-boxes"></i></span><div><h2>Current stock</h2><p>Live on-hand quantities and reorder thresholds.</p></div></div>
+            <span class="st-section-count">@ViewBag.ProductTotalItems records</span>
+        </div>
         <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
-                <thead>
-                    <tr>
-                        <th>Product</th><th>Category</th><th class="text-end">On hand</th><th class="text-end">Reorder at</th>
-                        @if (canViewCost) { <th class="text-end">WAC</th><th class="text-end">Stock value</th> }
-                        <th>Status</th>
-                    </tr>
-                </thead>
+            <table class="st-table">
+                <thead><tr>
+                    <th>Product</th><th>Category</th><th class="st-num">On hand</th><th class="st-num">Reorder at</th>
+                    @if (canViewCost) { <th class="st-num">WAC</th><th class="st-num">Stock value</th> }
+                    <th>Status</th>
+                </tr></thead>
                 <tbody>
                 @foreach (var product in Model.Products)
                 {
-                    var status = product.StockCount <= 0 ? "Out of stock" :
-                        product.StockCount <= product.ReorderLevel ? "Low stock" : "Healthy";
+                    var status = product.StockCount <= 0 ? "Out of stock" : product.StockCount <= product.ReorderLevel ? "Low stock" : "Healthy";
                     <tr>
-                        <td><strong>@product.Name</strong><div class="small text-muted">@product.SKU</div></td>
-                        <td>@product.Category?.Name</td>
-                        <td class="text-end">@product.StockCount.ToString("N0") @product.Unit</td>
-                        <td class="text-end">@product.ReorderLevel.ToString("N0")</td>
-                        @if (canViewCost)
-                        {
-                            <td class="text-end">৳@product.WAC.ToString("N2")</td>
-                            <td class="text-end">৳@((product.StockCount * product.WAC).ToString("N2"))</td>
-                        }
-                        <td>
-                            @if (status == "Out of stock") { <span class="badge text-bg-danger">Out</span> }
-                            else if (status == "Low stock") { <span class="badge text-bg-warning">Low</span> }
-                            else { <span class="badge text-bg-success">Healthy</span> }
-                        </td>
+                        <td><span class="st-product-name">@product.Name</span><small class="st-secondary">@product.SKU</small></td>
+                        <td>@(product.Category?.Name ?? "—")</td>
+                        <td class="st-num st-number">@product.StockCount.ToString("N0") <small>@product.Unit</small></td>
+                        <td class="st-num">@product.ReorderLevel.ToString("N0")</td>
+                        @if (canViewCost) { <td class="st-num">৳@product.WAC.ToString("N2")</td><td class="st-num">৳@((product.StockCount * product.WAC).ToString("N2"))</td> }
+                        <td>@if (status == "Out of stock") { <span class="st-pill st-pill-danger">Out of stock</span> } else if (status == "Low stock") { <span class="st-pill st-pill-warning">Low stock</span> } else { <span class="st-pill st-pill-success">Healthy</span> }</td>
                     </tr>
                 }
-                @if (Model.Products.Count == 0)
-                {
-                    <tr><td colspan="@(canViewCost ? 7 : 5)" class="text-center text-muted py-4">No products match this filter.</td></tr>
-                }
+                @if (Model.Products.Count == 0) { <tr><td colspan="@(canViewCost ? 7 : 5)" class="st-empty">No products match these filters.</td></tr> }
                 </tbody>
             </table>
         </div>
@@ -137,92 +139,53 @@
         @await Html.PartialAsync("_Pagination")
     </section>
 
-    <section class="card mb-4">
-        <div class="card-header bg-white"><h5 class="mb-0">Stock movement ledger</h5></div>
-        <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
-                <thead><tr><th>Date</th><th>Product</th><th>Type</th><th class="text-end">Quantity</th><th>Reference</th><th>Reason</th><th>By</th></tr></thead>
-                <tbody>
-                @foreach (var movement in Model.Movements)
-                {
-                    <tr>
-                        <td>@movement.CreatedAt.ToLocalTime().ToString("dd MMM yyyy HH:mm")</td>
-                        <td>@movement.Product?.Name</td>
-                        <td>@movement.Type</td>
-                        <td class="text-end">@movement.Quantity.ToString("+0.###;-0.###;0")</td>
-                        <td>@movement.ReferenceType @movement.ReferenceId</td>
-                        <td>@movement.Reason</td>
-                        <td>@movement.CreatedByUser?.FullName</td>
-                    </tr>
-                }
-                @if (Model.Movements.Count == 0)
-                {
-                    <tr><td colspan="7" class="text-center text-muted py-4">No stock movements found.</td></tr>
-                }
-                </tbody>
-            </table>
-        </div>
-        <div class="card-footer small text-muted">Ledger entries are append-only. Correct errors with a reversing transaction.</div>
-        @{
-            ViewData["PageParam"] = "movementPage";
-            ViewBag.PageNumber = ViewBag.MovementPageNumber;
-            ViewBag.TotalItems = ViewBag.MovementTotalItems;
-            ViewBag.TotalPages = ViewBag.MovementTotalPages;
-            ViewBag.PageSize = ViewBag.StockPageSize;
-        }
-        @await Html.PartialAsync("_Pagination")
-    </section>
-
-    <section class="card mb-4">
-        <div class="card-header bg-white d-flex justify-content-between align-items-center">
-            <h5 class="mb-0">Stock adjustments</h5>
-            <span class="text-muted small">@Model.PendingAdjustmentCount pending</span>
+    <section class="st-panel" id="adjustment-approvals">
+        <div class="st-panel-head">
+            <div><span class="st-section-icon st-section-amber"><i class="bi bi-sliders"></i></span><div><h2>Stock adjustments</h2><p>Review requested corrections before they affect available stock.</p></div></div>
+            <span class="st-section-count">@Model.PendingAdjustmentCount pending</span>
         </div>
         <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
-                <thead><tr><th>Product</th><th>Reason</th><th class="text-end">Quantity</th><th>Requested by</th><th>Status</th><th>Actions</th></tr></thead>
+            <table class="st-table">
+                <thead><tr><th>Product</th><th>Reason</th><th class="st-num">Quantity change</th><th>Requested by</th><th>Status</th><th class="st-actions-head">Actions</th></tr></thead>
                 <tbody>
                 @foreach (var adjustment in Model.Adjustments)
                 {
                     <tr>
-                        <td>@adjustment.Product?.Name</td>
-                        <td>@adjustment.Reason</td>
-                        <td class="text-end">@adjustment.Quantity.ToString("+0.###;-0.###;0")</td>
-                        <td>@adjustment.CreatedByUser?.FullName</td>
-                        <td>@adjustment.Status</td>
+                        <td><span class="st-product-name">@adjustment.Product?.Name</span><small class="st-secondary">Adjustment #@adjustment.StockAdjustmentId</small></td>
+                        <td class="st-reason">@adjustment.Reason</td>
+                        <td class="st-num @(adjustment.Quantity >= 0 ? "st-quantity-in" : "st-quantity-out")">@adjustment.Quantity.ToString("+0.###;-0.###;0")</td>
+                        <td>@(adjustment.CreatedByUser?.FullName ?? "Unknown")</td>
                         <td>
-                            <div class="d-flex flex-wrap gap-1">
-                                @if (adjustment.Status == StockAdjustmentStatus.Pending &&
-                                     (Model.CanApprove || adjustment.CreatedBy == currentUserId))
+                            @if (adjustment.Status == StockAdjustmentStatus.Pending) { <span class="st-pill st-pill-warning">Pending review</span> }
+                            else if (adjustment.Status == StockAdjustmentStatus.Approved) { <span class="st-pill st-pill-success">Approved</span> }
+                            else { <span class="st-pill st-pill-muted">Rejected</span> }
+                        </td>
+                        <td>
+                            <div class="st-row-actions">
+                                @if (adjustment.Status == StockAdjustmentStatus.Pending && (Model.CanApprove || adjustment.CreatedBy == currentUserId))
                                 {
-                                    <a asp-action="EditAdjustment" asp-route-id="@adjustment.StockAdjustmentId" class="btn btn-sm btn-outline-secondary">Edit</a>
-                                    <form asp-action="DeleteAdjustment" method="post">
-                                        @Html.AntiForgeryToken()
-                                        <input type="hidden" name="id" value="@adjustment.StockAdjustmentId" />
-                                        <button class="btn btn-sm btn-outline-danger">Delete</button>
+                                    <a asp-action="EditAdjustment" asp-route-id="@adjustment.StockAdjustmentId" class="st-action-link"><i class="bi bi-pencil"></i> Edit</a>
+                                    <form asp-action="DeleteAdjustment" method="post" onsubmit="return confirm('Delete this pending adjustment?');">
+                                        @Html.AntiForgeryToken()<input type="hidden" name="id" value="@adjustment.StockAdjustmentId" />
+                                        <button type="submit" class="st-action-link st-action-danger"><i class="bi bi-trash3"></i> Delete</button>
                                     </form>
                                 }
                                 @if (adjustment.Status == StockAdjustmentStatus.Pending && Model.CanApprove)
                                 {
-                                    <form asp-action="ApproveAdjustment" method="post">
-                                        @Html.AntiForgeryToken()
-                                        <input type="hidden" name="id" value="@adjustment.StockAdjustmentId" />
-                                        <button class="btn btn-sm btn-success">Approve</button>
+                                    <form asp-action="ApproveAdjustment" method="post" onsubmit="return confirm('Approve this adjustment and update stock?');">
+                                        @Html.AntiForgeryToken()<input type="hidden" name="id" value="@adjustment.StockAdjustmentId" />
+                                        <button type="submit" class="st-action-button"><i class="bi bi-check2"></i> Approve</button>
                                     </form>
-                                    <form asp-action="RejectAdjustment" method="post">
-                                        @Html.AntiForgeryToken()
-                                        <input type="hidden" name="id" value="@adjustment.StockAdjustmentId" />
-                                        <button class="btn btn-sm btn-outline-danger">Reject</button>
+                                    <form asp-action="RejectAdjustment" method="post" onsubmit="return confirm('Reject this pending adjustment?');">
+                                        @Html.AntiForgeryToken()<input type="hidden" name="id" value="@adjustment.StockAdjustmentId" />
+                                        <button type="submit" class="st-action-link st-action-danger"><i class="bi bi-x-lg"></i> Reject</button>
                                     </form>
                                 }
                             </div>
                         </td>
                     </tr>
                 }
-                @if (Model.Adjustments.Count == 0)
-                {
-                    <tr><td colspan="6" class="text-center text-muted py-4">No adjustments found.</td></tr>
-                }
+                @if (Model.Adjustments.Count == 0) { <tr><td colspan="6" class="st-empty">No stock adjustments found.</td></tr> }
                 </tbody>
             </table>
         </div>
@@ -236,61 +199,58 @@
         @await Html.PartialAsync("_Pagination")
     </section>
 
-    <section class="card">
-        <div class="card-header bg-white d-flex justify-content-between align-items-center">
-            <h5 class="mb-0">Physical stock counts</h5>
-            <span class="text-muted small">@Model.PendingCountCount awaiting approval</span>
+    <section class="st-panel" id="count-approvals">
+        <div class="st-panel-head">
+            <div><span class="st-section-icon st-section-violet"><i class="bi bi-clipboard2-check"></i></span><div><h2>Physical stock counts</h2><p>Compare recorded stock with verified shelf quantities.</p></div></div>
+            <span class="st-section-count">@Model.PendingCountCount awaiting approval</span>
         </div>
         <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
-                <thead><tr><th>Count No.</th><th>Started</th><th>Started by</th><th>Items</th><th>Status</th><th>Actions</th></tr></thead>
+            <table class="st-table">
+                <thead><tr><th>Count reference</th><th>Started</th><th>Started by</th><th class="st-num">Items</th><th>Status</th><th class="st-actions-head">Actions</th></tr></thead>
                 <tbody>
                 @foreach (var count in Model.StockCounts)
                 {
                     <tr>
-                        <td class="fw-semibold">@count.CountNumber</td>
-                        <td>@count.StartedAt.ToLocalTime().ToString("dd MMM yyyy HH:mm")</td>
-                        <td>@count.StartedByUser?.FullName</td>
-                        <td>@count.Items.Count</td>
-                        <td>@count.Status</td>
+                        <td><span class="st-product-name">@count.CountNumber</span><small class="st-secondary">Count #@count.StockCountId</small></td>
+                        <td>@count.StartedAt.ToLocalTime().ToString("dd MMM yyyy, HH:mm")</td>
+                        <td>@(count.StartedByUser?.FullName ?? "Unknown")</td>
+                        <td class="st-num">@count.Items.Count</td>
                         <td>
-                            <div class="d-flex flex-wrap gap-1">
-                                @if (count.Status == StockCountStatus.Draft &&
-                                     (Model.CanApprove || count.StartedBy == currentUserId))
+                            @if (count.Status == StockCountStatus.Submitted) { <span class="st-pill st-pill-warning">Awaiting approval</span> }
+                            else if (count.Status == StockCountStatus.Approved) { <span class="st-pill st-pill-success">Approved</span> }
+                            else if (count.Status == StockCountStatus.Rejected) { <span class="st-pill st-pill-danger">Rejected</span> }
+                            else { <span class="st-pill st-pill-muted">Draft</span> }
+                        </td>
+                        <td>
+                            <div class="st-row-actions">
+                                @if (count.Status == StockCountStatus.Draft && (Model.CanApprove || count.StartedBy == currentUserId))
                                 {
-                                    <a asp-action="EditCount" asp-route-id="@count.StockCountId" class="btn btn-sm btn-outline-secondary">Edit</a>
+                                    <a asp-action="EditCount" asp-route-id="@count.StockCountId" class="st-action-link"><i class="bi bi-pencil"></i> Edit</a>
                                     <form asp-action="SubmitCount" method="post">
-                                        @Html.AntiForgeryToken()
-                                        <input type="hidden" name="id" value="@count.StockCountId" />
-                                        <button class="btn btn-sm btn-outline-primary">Submit</button>
+                                        @Html.AntiForgeryToken()<input type="hidden" name="id" value="@count.StockCountId" />
+                                        <button type="submit" class="st-action-link st-action-primary"><i class="bi bi-send"></i> Submit</button>
                                     </form>
-                                    <form asp-action="DeleteCount" method="post">
-                                        @Html.AntiForgeryToken()
-                                        <input type="hidden" name="id" value="@count.StockCountId" />
-                                        <button class="btn btn-sm btn-outline-danger">Delete</button>
+                                    <form asp-action="DeleteCount" method="post" onsubmit="return confirm('Delete this draft stock count?');">
+                                        @Html.AntiForgeryToken()<input type="hidden" name="id" value="@count.StockCountId" />
+                                        <button type="submit" class="st-action-link st-action-danger"><i class="bi bi-trash3"></i> Delete</button>
                                     </form>
                                 }
                                 @if (count.Status == StockCountStatus.Submitted && Model.CanApprove)
                                 {
-                                    <form asp-action="ApproveCount" method="post">
-                                        @Html.AntiForgeryToken()
-                                        <input type="hidden" name="id" value="@count.StockCountId" />
-                                        <button class="btn btn-sm btn-success">Approve</button>
+                                    <form asp-action="ApproveCount" method="post" onsubmit="return confirm('Approve this count and post its stock differences?');">
+                                        @Html.AntiForgeryToken()<input type="hidden" name="id" value="@count.StockCountId" />
+                                        <button type="submit" class="st-action-button"><i class="bi bi-check2"></i> Approve</button>
                                     </form>
-                                    <form asp-action="RejectCount" method="post">
-                                        @Html.AntiForgeryToken()
-                                        <input type="hidden" name="id" value="@count.StockCountId" />
-                                        <button class="btn btn-sm btn-outline-danger">Reject</button>
+                                    <form asp-action="RejectCount" method="post" onsubmit="return confirm('Reject this submitted count?');">
+                                        @Html.AntiForgeryToken()<input type="hidden" name="id" value="@count.StockCountId" />
+                                        <button type="submit" class="st-action-link st-action-danger"><i class="bi bi-x-lg"></i> Reject</button>
                                     </form>
                                 }
                             </div>
                         </td>
                     </tr>
                 }
-                @if (Model.StockCounts.Count == 0)
-                {
-                    <tr><td colspan="6" class="text-center text-muted py-4">No stock counts found.</td></tr>
-                }
+                @if (Model.StockCounts.Count == 0) { <tr><td colspan="6" class="st-empty">No physical stock counts found.</td></tr> }
                 </tbody>
             </table>
         </div>
@@ -303,4 +263,40 @@
         }
         @await Html.PartialAsync("_Pagination")
     </section>
+
+    <section class="st-panel">
+        <div class="st-panel-head">
+            <div><span class="st-section-icon st-section-blue"><i class="bi bi-journal-text"></i></span><div><h2>Stock movement ledger</h2><p>Append-only history of stock movements and corrections.</p></div></div>
+            <span class="st-section-count">@ViewBag.MovementTotalItems entries</span>
+        </div>
+        <div class="table-responsive">
+            <table class="st-table">
+                <thead><tr><th>Date</th><th>Product</th><th>Type</th><th class="st-num">Quantity</th><th>Reference</th><th>Reason</th><th>Recorded by</th></tr></thead>
+                <tbody>
+                @foreach (var movement in Model.Movements)
+                {
+                    <tr>
+                        <td>@movement.CreatedAt.ToLocalTime().ToString("dd MMM yyyy, HH:mm")</td>
+                        <td>@movement.Product?.Name</td><td>@movement.Type</td>
+                        <td class="st-num @(movement.Quantity >= 0 ? "st-quantity-in" : "st-quantity-out")">@movement.Quantity.ToString("+0.###;-0.###;0")</td>
+                        <td>@movement.ReferenceType @movement.ReferenceId</td>
+                        <td class="st-reason">@movement.Reason</td>
+                        <td>@(movement.CreatedByUser?.FullName ?? "Unknown")</td>
+                    </tr>
+                }
+                @if (Model.Movements.Count == 0) { <tr><td colspan="7" class="st-empty">No stock movements have been recorded.</td></tr> }
+                </tbody>
+            </table>
+        </div>
+        <div class="st-panel-foot">Ledger entries are append-only. Correct an error with a reversing transaction rather than editing history.</div>
+        @{
+            ViewData["PageParam"] = "movementPage";
+            ViewBag.PageNumber = ViewBag.MovementPageNumber;
+            ViewBag.TotalItems = ViewBag.MovementTotalItems;
+            ViewBag.TotalPages = ViewBag.MovementTotalPages;
+            ViewBag.PageSize = ViewBag.StockPageSize;
+        }
+        @await Html.PartialAsync("_Pagination")
+    </section>
 </div>
+

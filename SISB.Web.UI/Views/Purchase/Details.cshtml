@@ -170,13 +170,6 @@
 
         </div>
 
-        @if (Model.Status == PurchaseOrderStatus.Draft)
-        {
-            <div class="pu-review-bottom-link">
-                <span>Review the order above before approving it.</span>
-                <a asp-action="Edit" asp-route-id="@Model.PurchaseOrderId" class="pu-link">Edit draft details</a>
-            </div>
-        }
 
     </section>
 

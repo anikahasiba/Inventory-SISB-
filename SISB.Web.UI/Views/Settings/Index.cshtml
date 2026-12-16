@@ -385,17 +385,52 @@
         form.addEventListener('input', function () { setDirty(true); });
         form.addEventListener('change', function () { setDirty(true); });
 
-        form.addEventListener('submit', function (event) {
+        form.addEventListener('submit', async function (event) {
+            event.preventDefault();
+
             if (!form.checkValidity()) {
-                event.preventDefault();
                 form.reportValidity();
                 status.textContent = 'Please review the highlighted fields';
                 return;
             }
 
+            const originalSaveLabel = save.innerHTML;
             save.disabled = true;
             discard.disabled = true;
+            testConnection.disabled = true;
+            save.innerHTML = '<span class="spinner-border spinner-border-sm" aria-hidden="true"></span> Saving...';
             status.textContent = 'Saving AI configuration...';
+
+            try {
+                const response = await fetch('@Url.Action("UpdateAssistant", "Settings")', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'RequestVerificationToken': antiforgeryToken
+                    },
+                    body: JSON.stringify({
+                        provider: provider.value,
+                        baseUrl: baseUrl.value,
+                        model: model.value,
+                        isEnabled: document.getElementById('se-ai-on').checked,
+                        apiKey: keyInput.value.trim() || null
+                    })
+                });
+
+                const result = await response.json();
+                if (!response.ok)
+                    throw new Error(result.error || 'The AI settings could not be saved.');
+
+                status.textContent = result.message || 'AI settings saved successfully.';
+                keyInput.value = '';
+                window.location.reload();
+            } catch (error) {
+                status.textContent = error.message || 'The AI settings could not be saved.';
+                save.disabled = false;
+                discard.disabled = false;
+                testConnection.disabled = false;
+                save.innerHTML = originalSaveLabel;
+            }
         });
 
         testConnection.addEventListener('click', async function () {

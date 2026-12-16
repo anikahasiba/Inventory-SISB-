@@ -346,17 +346,42 @@ namespace SISB.Web.UI.Controllers.Admin
                 TempData["Error"] =
                     "An order must contain products before approval.";
 
-                return RedirectToAction(nameof(Index));
+                return RedirectToAction(nameof(Details), new { id });
             }
 
+            if (order.Supplier?.IsActive != true)
+            {
+                TempData["Error"] =
+                    "Assign an active supplier before approving this purchase order.";
+
+                return RedirectToAction(nameof(Details), new { id });
+            }
+
+            if (order.Items.Any(item =>
+                item.QtyOrdered <= 0m ||
+                item.QtyReceived < 0m ||
+                item.QtyReceived > item.QtyOrdered ||
+                item.UnitCost < 0m))
+            {
+                TempData["Error"] =
+                    "Review the order lines. Quantities and unit costs must be valid before approval.";
+
+                return RedirectToAction(nameof(Details), new { id });
+            }
+
+            // Recalculate the order total from the reviewed lines before approval.
+            order.TotalAmount = decimal.Round(
+                order.Items.Sum(item => item.QtyOrdered * item.UnitCost),
+                2,
+                MidpointRounding.AwayFromZero);
             order.Status = PurchaseOrderStatus.Approved;
 
             await _purchaseFacade.UpdatePurchaseOrderAsync(order);
 
             TempData["Success"] =
-                "Purchase order approved successfully.";
+                "Purchase order approved. Record the supplier delivery through Goods Receipt to update on-hand stock.";
 
-            return RedirectToAction(nameof(Index));
+            return RedirectToAction(nameof(Details), new { id });
         }
 
         // =========================================

@@ -31,7 +31,7 @@ namespace SISB.DataAccess
         public DbSet<Permission> Permissions { get; set; } = null!;
         public DbSet<PermissionGroup> PermissionGroups { get; set; } = null!;
         public DbSet<PermissionGroupMap> PermissionGroupMaps { get; set; } = null!;
-        public DbSet<UserLogin> UserLogins { get; set; } = null!;
+        public new DbSet<UserLogin> UserLogins { get; set; } = null!;
         public DbSet<UserPermission> UserPermissions { get; set; } = null!;
 
         // Recommended workflow extensions.

@@ -453,3 +453,171 @@
     color: #b53030;
     background: #ffe5e5;
 }
+
+/* Smart Reorder draft review and approval workflow */
+.pu-stats {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.pu-stat.pu-review {
+    border-left: 4px solid #159568;
+    background: #f5fbf7;
+}
+.pu-review-note,
+.pu-review-stage,
+.pu-approved-stage {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 16px 18px;
+    margin: 0 0 16px;
+    border: 1px solid #cfe8da;
+    border-radius: 12px;
+    background: #f2faf5;
+    color: #253047;
+}
+.pu-review-note-icon,
+.pu-review-stage-icon {
+    width: 40px;
+    height: 40px;
+    flex: none;
+    display: grid;
+    place-items: center;
+    border-radius: 10px;
+    background: #dff3e7;
+    color: #117a55;
+    font-size: 19px;
+}
+.pu-review-note strong {
+    display: block;
+    margin: 1px 0 3px;
+    color: #164b37;
+    font-size: 14px;
+    font-weight: 700;
+}
+.pu-review-note p {
+    margin: 0;
+    color: #50675c;
+    font-size: 12px;
+    line-height: 1.55;
+}
+.pu-review-link {
+    padding: 5px 9px;
+    border-radius: 6px;
+    background: #e7f6ed;
+    color: #0e7650;
+    font-weight: 700;
+}
+.pu-review-link:hover {
+    background: #d6f0e0;
+    color: #095d3d;
+    text-decoration: none;
+}
+.pu-review-hint {
+    display: block;
+    margin-top: 4px;
+    color: #9a650b;
+    font-size: 10px;
+    font-weight: 650;
+}
+.pu-review-stage {
+    display: block;
+    padding: 20px;
+    border-color: #cfe8da;
+    background: #f2faf5;
+}
+.pu-review-stage-heading {
+    display: flex;
+    align-items: flex-start;
+    gap: 13px;
+}
+.pu-review-eyebrow {
+    display: block;
+    margin-bottom: 3px;
+    color: #117a55;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+}
+.pu-review-stage h3 {
+    margin: 0;
+    color: #164b37;
+    font-size: 16px;
+    font-weight: 750;
+}
+.pu-review-stage-heading p {
+    margin: 4px 0 0;
+    color: #50675c;
+    font-size: 12px;
+    line-height: 1.5;
+}
+.pu-review-stage-note {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin: 16px 0;
+    padding: 11px 13px;
+    border: 1px solid #dcebe2;
+    border-radius: 8px;
+    background: #fff;
+    color: #50675c;
+    font-size: 12px;
+    line-height: 1.5;
+}
+.pu-review-stage-note i {
+    margin-top: 1px;
+    color: #117a55;
+}
+.pu-review-stage-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+.pu-review-stage-actions form { display: inline-flex; margin: 0; }
+.pu-review-stage-actions .pu-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+.pu-approve-btn {
+    background: #117a55;
+    border-color: #117a55;
+}
+.pu-approve-btn:hover { background: #0b6344; border-color: #0b6344; }
+.pu-approval-blocked {
+    color: #9a3412;
+    font-size: 12px;
+    font-weight: 650;
+}
+.pu-approved-stage {
+    align-items: center;
+    border-color: #cfe8da;
+    background: #f2faf5;
+}
+.pu-approved-stage > i {
+    color: #15803d;
+    font-size: 21px;
+}
+.pu-approved-stage strong {
+    display: block;
+    color: #166534;
+    font-size: 13px;
+}
+.pu-approved-stage p {
+    margin: 3px 0 0;
+    color: #50675c;
+    font-size: 12px;
+    line-height: 1.5;
+}
+@media (max-width: 1100px) {
+    .pu-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 600px) {
+    .pu-stats { grid-template-columns: 1fr; }
+    .pu-review-note { padding: 14px; }
+    .pu-review-stage { padding: 16px; }
+    .pu-review-stage-actions { align-items: stretch; flex-direction: column; }
+    .pu-review-stage-actions form,
+    .pu-review-stage-actions .pu-btn { width: 100%; }
+}

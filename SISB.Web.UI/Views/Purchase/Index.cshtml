@@ -48,6 +48,14 @@
         <div class="alert alert-danger">@TempData["Error"]</div>
     }
 
+    <section class="pu-review-note" aria-label="Purchase order review workflow">
+        <div class="pu-review-note-icon"><i class="bi bi-clipboard2-check"></i></div>
+        <div>
+            <strong>Review before approving</strong>
+            <p>Smart Reorder creates supplier-grouped drafts. Open a draft to check its supplier, quantities, unit costs and delivery date. Approval does not email the supplier or change on-hand stock; record the delivery through Goods Receipt.</p>
+        </div>
+    </section>
+
     <section class="pu-stats">
 
         <div class="pu-card pu-stat">
@@ -188,6 +196,10 @@
                                     <span class="pu-pill @StatusClass(order.Status)">
                                         @order.Status
                                     </span>
+                                    @if (order.Status == PurchaseOrderStatus.Draft)
+                                    {
+                                        <small class="pu-review-hint">Needs review</small>
+                                    }
                                 </td>
 
                                 <td>
@@ -195,8 +207,8 @@
 
                                         <a asp-action="Details"
                                            asp-route-id="@order.PurchaseOrderId"
-                                           class="pu-link">
-                                            View
+                                           class="pu-link @(order.Status == PurchaseOrderStatus.Draft ? "pu-review-link" : "")">
+                                            @(order.Status == PurchaseOrderStatus.Draft ? "Review" : "View")
                                         </a>
 
                                         @if (order.Status == PurchaseOrderStatus.Draft)
@@ -234,8 +246,7 @@
         </div>
 
         <p class="pu-foot">
-            Only draft orders can be edited or deleted. Goods receiving and supplier
-            payments are managed through their respective modules.
+            Draft orders can be reviewed, edited or deleted. Approve only after checking every line. Approval is an internal status change; stock is updated through Goods Receipt.
         </p>
 
     </section>

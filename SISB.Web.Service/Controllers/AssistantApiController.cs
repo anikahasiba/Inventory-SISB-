@@ -1,4 +1,6 @@
 using System.Security.Cryptography;
+using System.Net.Http.Headers;
+using System.Text.Json;
 using System.Text;
 using Microsoft.AspNetCore.Mvc;
 using SISB.Web.Service.Services;
@@ -13,17 +15,20 @@ public sealed class AssistantApiController : ControllerBase
     private readonly IConfiguration _configuration;
     private readonly ILogger<AssistantApiController> _logger;
     private readonly IAssistantSettingsStore _settingsStore;
+    private readonly IHttpClientFactory _httpClientFactory;
 
     public AssistantApiController(
         IInventoryAssistantEngine assistant,
         IConfiguration configuration,
         ILogger<AssistantApiController> logger,
-        IAssistantSettingsStore settingsStore)
+        IAssistantSettingsStore settingsStore,
+        IHttpClientFactory httpClientFactory)
     {
         _assistant = assistant;
         _configuration = configuration;
         _logger = logger;
         _settingsStore = settingsStore;
+        _httpClientFactory = httpClientFactory;
     }
 
     [HttpGet("settings")]
@@ -97,6 +102,119 @@ public sealed class AssistantApiController : ControllerBase
         return NoContent();
     }
 
+    [HttpPost("test-connection")]
+    public async Task<IActionResult> TestConnection(
+        [FromBody] AssistantProviderSettingsRequest? request,
+        CancellationToken cancellationToken)
+    {
+        if (!HasValidInternalKey())
+            return Unauthorized(new { error = "Invalid or missing service credentials." });
+
+        if (request == null ||
+            (request.Provider != "Gemini" && request.Provider != "OpenAICompatible") ||
+            string.IsNullOrWhiteSpace(request.BaseUrl) ||
+            request.BaseUrl.Length > 500 ||
+            string.IsNullOrWhiteSpace(request.Model) ||
+            request.Model.Length > 150 ||
+            (request.ApiKey?.Length ?? 0) > 2048 ||
+            !IsSafeProviderBaseUrl(request.BaseUrl))
+        {
+            return BadRequest(new { error = "Check the provider, model and HTTPS base URL before testing the connection." });
+        }
+
+        var current = await _settingsStore.GetAsync(cancellationToken);
+        var sameProvider = string.Equals(current.Provider, request.Provider, StringComparison.Ordinal);
+        var apiKey = !string.IsNullOrWhiteSpace(request.ApiKey)
+            ? request.ApiKey.Trim()
+            : sameProvider ? current.ApiKey : null;
+
+        if (string.IsNullOrWhiteSpace(apiKey) && request.Provider == "Gemini")
+            apiKey = _configuration["Gemini:ApiKey"];
+
+        if (string.IsNullOrWhiteSpace(apiKey))
+            return BadRequest(new { error = "Enter an API key before testing this provider." });
+
+        try
+        {
+            using var client = _httpClientFactory.CreateClient();
+            client.Timeout = TimeSpan.FromSeconds(25);
+
+            using var providerRequest = new HttpRequestMessage();
+            var baseUri = new Uri(request.BaseUrl.TrimEnd('/') + "/");
+
+            if (request.Provider == "Gemini")
+            {
+                var modelId = request.Model.Trim();
+                const string modelsPrefix = "models/";
+                if (modelId.StartsWith(modelsPrefix, StringComparison.OrdinalIgnoreCase))
+                    modelId = modelId[modelsPrefix.Length..];
+                if (string.IsNullOrWhiteSpace(modelId) || modelId.Contains('/'))
+                    return BadRequest(new { error = "Use a Gemini model ID such as gemini-4-hydrogen or models/gemini-4-hydrogen." });
+
+                providerRequest.Method = HttpMethod.Post;
+                providerRequest.RequestUri = new Uri(baseUri,
+                    $"v1beta/models/{Uri.EscapeDataString(modelId)}:generateContent");
+                providerRequest.Headers.Add("x-goog-api-key", apiKey);
+                providerRequest.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+                providerRequest.Content = new StringContent(
+                    JsonSerializer.Serialize(new
+                    {
+                        contents = new[]
+                        {
+                            new { parts = new[] { new { text = "Reply with SISB_CONNECTION_OK." } } }
+                        },
+                        generationConfig = new { maxOutputTokens = 16 }
+                    }),
+                    Encoding.UTF8,
+                    "application/json");
+            }
+            else
+            {
+                providerRequest.Method = HttpMethod.Post;
+                providerRequest.RequestUri = new Uri(baseUri, "chat/completions");
+                providerRequest.Headers.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
+                providerRequest.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+                providerRequest.Content = new StringContent(
+                    JsonSerializer.Serialize(new
+                    {
+                        model = request.Model.Trim(),
+                        messages = new[] { new { role = "user", content = "Reply with SISB_CONNECTION_OK." } },
+                        max_completion_tokens = 16
+                    }),
+                    Encoding.UTF8,
+                    "application/json");
+            }
+
+            using var response = await client.SendAsync(providerRequest,
+                HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+            var responseBody = await response.Content.ReadAsStringAsync(cancellationToken);
+            if (!response.IsSuccessStatusCode)
+            {
+                var detail = TryReadApiError(responseBody);
+                _logger.LogWarning("AI provider connection test failed with HTTP {StatusCode}.", (int)response.StatusCode);
+                return StatusCode(StatusCodes.Status502BadGateway, new
+                {
+                    error = string.IsNullOrWhiteSpace(detail)
+                        ? $"{request.Provider} returned HTTP {(int)response.StatusCode}. Check the API key, model name and provider quota."
+                        : $"{request.Provider} connection failed: {detail}"
+                });
+            }
+
+            return Ok(new { success = true, message = $"{request.Provider} connection successful." });
+        }
+        catch (TaskCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            return StatusCode(StatusCodes.Status504GatewayTimeout,
+                new { error = "The provider connection test timed out. Please try again." });
+        }
+        catch (HttpRequestException ex)
+        {
+            _logger.LogWarning(ex, "AI provider connection test could not reach the provider.");
+            return StatusCode(StatusCodes.Status502BadGateway,
+                new { error = "Could not reach the AI provider. Check the API base URL and network connection." });
+        }
+    }
+
     [HttpPost("ask")]
     [ProducesResponseType(typeof(AssistantApiResponse), StatusCodes.Status200OK)]
     public async Task<IActionResult> Ask(
@@ -152,6 +270,28 @@ public sealed class AssistantApiController : ControllerBase
 
         return expectedBytes.Length == suppliedBytes.Length &&
             CryptographicOperations.FixedTimeEquals(expectedBytes, suppliedBytes);
+    }
+
+    private static string? TryReadApiError(string body)
+    {
+        try
+        {
+            using var document = JsonDocument.Parse(body);
+            if (document.RootElement.TryGetProperty("error", out var error))
+            {
+                if (error.ValueKind == JsonValueKind.String)
+                    return error.GetString();
+                if (error.ValueKind == JsonValueKind.Object &&
+                    error.TryGetProperty("message", out var message))
+                    return message.GetString();
+            }
+        }
+        catch (JsonException)
+        {
+            // Do not expose raw provider responses in the admin UI.
+        }
+
+        return null;
     }
 
     private static bool IsSafeProviderBaseUrl(string value)

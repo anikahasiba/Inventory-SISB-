@@ -287,13 +287,13 @@
                 if (provider.value === 'Gemini') {
                     if (!baseUrl.value || baseUrl.value === 'https://api.openai.com/v1')
                         baseUrl.value = 'https://generativelanguage.googleapis.com';
-                    if (!model.value || model.value === 'gpt-4o-mini')
+                    if (!model.value || model.value === 'gpt-6.1-terra')
                         model.value = 'gemini-3.5-flash-lite';
                 } else {
                     if (!baseUrl.value || baseUrl.value === 'https://generativelanguage.googleapis.com')
                         baseUrl.value = 'https://api.openai.com/v1';
                     if (!model.value || model.value === 'gemini-3.5-flash-lite')
-                        model.value = 'gpt-4o-mini';
+                        model.value = 'gpt-6.1-terra';
                 }
                 dirty(true);
             });

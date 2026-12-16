@@ -56,7 +56,7 @@ public sealed class GeminiInventoryAssistant : IInventoryAssistantEngine
         }
 
         var baseUrl = settings.BaseUrl;
-        if (!Uri.TryCreate(baseUrl, UriKind.Absolute, out var parsedBaseUrl))
+        if (!Uri.TryCreate(baseUrl, UriKind.Absolute, out _))
             throw new InvalidOperationException("The AI provider base URL is invalid. Update it in Settings.");
 
         var snapshot = await BuildInventoryContextAsync(cancellationToken);

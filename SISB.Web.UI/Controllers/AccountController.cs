@@ -101,17 +101,6 @@ public class AccountController : Controller
         return View();
     }
 
-    // New staff accounts are created only by an authenticated Owner.
-    // Public self-registration would otherwise grant every visitor a Sales Staff account.
-    [AllowAnonymous]
-    [HttpGet]
-    public IActionResult Register() => NotFound();
-
-    [AllowAnonymous]
-    [HttpPost]
-    [ValidateAntiForgeryToken]
-    public IActionResult Register() => NotFound();
-
     [Authorize]
     [HttpPost]
     [ValidateAntiForgeryToken]

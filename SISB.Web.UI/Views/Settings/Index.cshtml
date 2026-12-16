@@ -464,7 +464,7 @@
 
         if (provider && baseUrl && model) {
             provider.addEventListener('change', function () {
-                const isGeminiModel = /^(models\\/)?gemini-/i.test(model.value.trim());
+                const isGeminiModel = /^(models\/)?gemini-/i.test(model.value.trim());
 
                 if (provider.value === 'Gemini') {
                     if (!baseUrl.value || baseUrl.value === 'https://api.openai.com/v1')

@@ -29,9 +29,14 @@ Directory.CreateDirectory(assistantSettingsDirectory);
 var assistantKeyDirectory = Path.Combine(assistantSettingsDirectory, "DataProtectionKeys");
 Directory.CreateDirectory(assistantKeyDirectory);
 
-builder.Services.AddDataProtection()
+var dataProtection = builder.Services.AddDataProtection()
     .SetApplicationName("SISB.Web.Service")
     .PersistKeysToFileSystem(new DirectoryInfo(assistantKeyDirectory));
+
+// The key ring is protected with the current Windows user account on Windows.
+// Keep the same Windows account and key directory when restarting the service.
+if (OperatingSystem.IsWindows())
+    dataProtection.ProtectKeysWithDpapi();
 
 builder.Services.AddSingleton<IAssistantSettingsStore>(serviceProvider =>
     new JsonAssistantSettingsStore(

@@ -48,13 +48,16 @@ public sealed class SettingsController : Controller
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> UpdateAssistant(
-        AssistantSettingsViewModel model,
+        [FromBody] AssistantSettingsViewModel? model,
         CancellationToken cancellationToken)
     {
-        if (!ModelState.IsValid)
+        if (model == null || !TryValidateModel(model))
         {
-            await RestoreKeyStatusAsync(model, cancellationToken);
-            return View("Index", model);
+            var validationMessage = ModelState.Values
+                .SelectMany(value => value.Errors)
+                .Select(error => error.ErrorMessage)
+                .FirstOrDefault(message => !string.IsNullOrWhiteSpace(message));
+            return BadRequest(new { error = validationMessage ?? "Check the provider, model, API URL and API key." });
         }
 
         AssistantProviderSettingsDto previous;
@@ -72,11 +75,15 @@ public sealed class SettingsController : Controller
         }
         catch (Exception ex) when (ex is HttpRequestException or InvalidOperationException)
         {
-            _logger.LogWarning(ex, "Could not update AI provider settings.");
-            ViewData["AssistantSettingsError"] =
-                $"The AI settings could not be saved: {ex.Message}";
-            await RestoreKeyStatusAsync(model, cancellationToken);
-            return View("Index", model);
+            _logger.LogWarning(ex, "Could not update AI provider settings. ApiKeySupplied={ApiKeySupplied}",
+                !string.IsNullOrWhiteSpace(model.ApiKey));
+            var statusCode = ex is HttpRequestException httpException && httpException.StatusCode.HasValue
+                ? (int)httpException.StatusCode.Value
+                : StatusCodes.Status503ServiceUnavailable;
+            return StatusCode(statusCode, new
+            {
+                error = ex.Message
+            });
         }
 
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -96,15 +103,13 @@ public sealed class SettingsController : Controller
             }
             catch (Exception ex)
             {
-                // The provider settings have already been saved. Do not pretend the
-                // save failed, but make the audit write failure visible to operators.
                 _logger.LogError(ex, "AI provider settings were saved, but the audit log entry could not be written.");
                 TempData["SettingsWarning"] = "Settings were saved, but the audit log could not be updated.";
             }
         }
 
         TempData["SettingsSuccess"] = "AI assistant settings saved successfully.";
-        return RedirectToAction(nameof(Index));
+        return Ok(new { success = true, message = "AI assistant settings saved successfully." });
     }
 
     [HttpPost]

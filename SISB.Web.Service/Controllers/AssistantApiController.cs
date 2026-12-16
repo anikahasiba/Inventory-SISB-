@@ -12,15 +12,89 @@ public sealed class AssistantApiController : ControllerBase
     private readonly IInventoryAssistantEngine _assistant;
     private readonly IConfiguration _configuration;
     private readonly ILogger<AssistantApiController> _logger;
+    private readonly IAssistantSettingsStore _settingsStore;
 
     public AssistantApiController(
         IInventoryAssistantEngine assistant,
         IConfiguration configuration,
-        ILogger<AssistantApiController> logger)
+        ILogger<AssistantApiController> logger,
+        IAssistantSettingsStore settingsStore)
     {
         _assistant = assistant;
         _configuration = configuration;
         _logger = logger;
+        _settingsStore = settingsStore;
+    }
+
+    [HttpGet("settings")]
+    public async Task<IActionResult> GetSettings(CancellationToken cancellationToken)
+    {
+        if (!HasValidInternalKey())
+            return Unauthorized(new { error = "Invalid or missing service credentials." });
+
+        var settings = await _settingsStore.GetAsync(cancellationToken);
+        var hasApiKey = settings.HasApiKey ||
+            (settings.Provider == "Gemini" &&
+             !string.IsNullOrWhiteSpace(_configuration["Gemini:ApiKey"]));
+
+        return Ok(new
+        {
+            provider = settings.Provider,
+            baseUrl = settings.BaseUrl,
+            model = settings.Model,
+            isEnabled = settings.IsEnabled,
+            hasApiKey,
+            updatedAtUtc = settings.UpdatedAtUtc
+        });
+    }
+
+    [HttpPut("settings")]
+    public async Task<IActionResult> UpdateSettings(
+        [FromBody] AssistantProviderSettingsRequest? request,
+        CancellationToken cancellationToken)
+    {
+        if (!HasValidInternalKey())
+            return Unauthorized(new { error = "Invalid or missing service credentials." });
+
+        if (request == null ||
+            (request.Provider != "Gemini" && request.Provider != "OpenAICompatible") ||
+            string.IsNullOrWhiteSpace(request.BaseUrl) ||
+            request.BaseUrl.Length > 500 ||
+            string.IsNullOrWhiteSpace(request.Model) ||
+            request.Model.Length > 150 ||
+            (request.ApiKey?.Length ?? 0) > 2048 ||
+            !IsSafeProviderBaseUrl(request.BaseUrl))
+        {
+            return BadRequest(new { error = "Check the provider, model and HTTPS base URL. The API key must be 2,048 characters or fewer." });
+        }
+
+        var current = await _settingsStore.GetAsync(cancellationToken);
+        var providerChanged = !string.Equals(
+            current.Provider, request.Provider, StringComparison.Ordinal);
+
+        if (request.IsEnabled && providerChanged && string.IsNullOrWhiteSpace(request.ApiKey))
+        {
+            return BadRequest(new { error = "Enter an API key when switching providers." });
+        }
+
+        var willHaveApiKey = !string.IsNullOrWhiteSpace(request.ApiKey) ||
+            (!providerChanged && current.HasApiKey) ||
+            (!providerChanged && request.Provider == "Gemini" &&
+             !string.IsNullOrWhiteSpace(_configuration["Gemini:ApiKey"]));
+
+        if (request.IsEnabled && !willHaveApiKey)
+            return BadRequest(new { error = "Enter an API key before enabling the assistant." });
+
+        await _settingsStore.SaveAsync(
+            new AssistantSettingsUpdate(
+                request.Provider,
+                request.BaseUrl,
+                request.Model,
+                request.IsEnabled,
+                request.ApiKey),
+            cancellationToken);
+
+        return NoContent();
     }
 
     [HttpPost("ask")]
@@ -29,23 +103,8 @@ public sealed class AssistantApiController : ControllerBase
         [FromBody] AssistantApiRequest? request,
         CancellationToken cancellationToken)
     {
-        var expectedKey = _configuration["AssistantApi:InternalApiKey"];
-        var suppliedKey = Request.Headers["X-SISB-Internal-Key"].ToString();
-
-        if (string.IsNullOrWhiteSpace(expectedKey) || expectedKey.Length < 32 ||
-            string.IsNullOrWhiteSpace(suppliedKey))
-        {
-            return Unauthorized(new { error = "Assistant API authentication is not configured." });
-        }
-
-        var expectedBytes = Encoding.UTF8.GetBytes(expectedKey);
-        var suppliedBytes = Encoding.UTF8.GetBytes(suppliedKey);
-
-        if (expectedBytes.Length != suppliedBytes.Length ||
-            !CryptographicOperations.FixedTimeEquals(expectedBytes, suppliedBytes))
-        {
-            return Unauthorized(new { error = "Invalid service credentials." });
-        }
+        if (!HasValidInternalKey())
+            return Unauthorized(new { error = "Invalid or missing service credentials." });
 
         if (request == null || string.IsNullOrWhiteSpace(request.Question))
             return BadRequest(new { error = "Please provide a question." });
@@ -63,7 +122,7 @@ public sealed class AssistantApiController : ControllerBase
         {
             _logger.LogError(ex, "Gemini assistant configuration error.");
             return StatusCode(StatusCodes.Status503ServiceUnavailable,
-                new { error = "Gemini API is not configured on SISB.Web.Service. Set Gemini:ApiKey in User Secrets." });
+                new { error = "The AI provider is not configured. Open Settings and configure the provider and API key." });
         }
         catch (HttpRequestException ex)
         {
@@ -78,7 +137,41 @@ public sealed class AssistantApiController : ControllerBase
                 new { error = "The Gemini request timed out. Please try again." });
         }
     }
+
+    private bool HasValidInternalKey()
+    {
+        var expectedKey = _configuration["AssistantApi:InternalApiKey"];
+        var suppliedKey = Request.Headers["X-SISB-Internal-Key"].ToString();
+
+        if (string.IsNullOrWhiteSpace(expectedKey) || expectedKey.Length < 32 ||
+            string.IsNullOrWhiteSpace(suppliedKey))
+            return false;
+
+        var expectedBytes = Encoding.UTF8.GetBytes(expectedKey);
+        var suppliedBytes = Encoding.UTF8.GetBytes(suppliedKey);
+
+        return expectedBytes.Length == suppliedBytes.Length &&
+            CryptographicOperations.FixedTimeEquals(expectedBytes, suppliedBytes);
+    }
+
+    private static bool IsSafeProviderBaseUrl(string value)
+    {
+        if (!Uri.TryCreate(value, UriKind.Absolute, out var uri) ||
+            !string.IsNullOrEmpty(uri.UserInfo) ||
+            !string.IsNullOrEmpty(uri.Query) ||
+            !string.IsNullOrEmpty(uri.Fragment))
+            return false;
+
+        return uri.Scheme == Uri.UriSchemeHttps ||
+            (uri.Scheme == Uri.UriSchemeHttp && uri.IsLoopback);
+    }
 }
 
 public sealed record AssistantApiRequest(string Question);
 public sealed record AssistantApiResponse(string Answer, DateTime CreatedAtUtc);
+public sealed record AssistantProviderSettingsRequest(
+    string Provider,
+    string BaseUrl,
+    string Model,
+    bool IsEnabled,
+    string? ApiKey);

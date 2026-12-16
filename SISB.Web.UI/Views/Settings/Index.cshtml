@@ -259,7 +259,7 @@
                             <div class="se-field">
                                 <label asp-for="Model">Model name</label>
                                 <input asp-for="Model" id="se-ai-model" type="text" required maxlength="150" placeholder="Enter model identifier">
-                                <small>The model identifier provided by your AI vendor.</small>
+                                <small>Enter a model ID such as <code>gemini-4-hydrogen</code>. Gemini names copied as <code>models/gemini-4-hydrogen</code> are also accepted.</small>
                                 <span asp-validation-for="Model" class="se-validation"></span>
                             </div>
                             <div class="se-field se-field-wide">
@@ -348,6 +348,9 @@
                 </div>
                 <div class="se-savebar-actions">
                     <button class="se-btn se-btn-secondary" type="button" id="se-discard" disabled>Discard</button>
+                    <button class="se-btn se-btn-secondary" type="button" id="se-test-connection">
+                        <i class="bi bi-plug"></i> Test connection
+                    </button>
                     <button class="se-btn se-btn-primary" type="submit" id="se-submit" form="assistant-settings-form" disabled>
                         <i class="bi bi-check2"></i> Save AI settings
                     </button>
@@ -370,6 +373,8 @@
         const model = document.getElementById('se-ai-model');
         const keyInput = document.getElementById('se-ai-key');
         const keyToggle = document.getElementById('se-key-toggle');
+        const testConnection = document.getElementById('se-test-connection');
+        const antiforgeryToken = form.querySelector('input[name="__RequestVerificationToken"]').value;
 
         function setDirty(isDirty) {
             save.disabled = !isDirty;
@@ -391,6 +396,47 @@
             save.disabled = true;
             discard.disabled = true;
             status.textContent = 'Saving AI configuration...';
+        });
+
+        testConnection.addEventListener('click', async function () {
+            if (!form.checkValidity()) {
+                form.reportValidity();
+                status.textContent = 'Please review the highlighted fields';
+                return;
+            }
+
+            const originalLabel = testConnection.innerHTML;
+            testConnection.disabled = true;
+            testConnection.innerHTML = '<span class="spinner-border spinner-border-sm" aria-hidden="true"></span> Testing...';
+            status.textContent = 'Testing the selected AI provider...';
+
+            try {
+                const response = await fetch('@Url.Action("TestAssistantConnection", "Settings")', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'RequestVerificationToken': antiforgeryToken
+                    },
+                    body: JSON.stringify({
+                        provider: provider.value,
+                        baseUrl: baseUrl.value,
+                        model: model.value,
+                        isEnabled: document.getElementById('se-ai-on').checked,
+                        apiKey: keyInput.value.trim() || null
+                    })
+                });
+
+                const result = await response.json();
+                if (!response.ok)
+                    throw new Error(result.error || 'The provider connection test failed.');
+
+                status.textContent = result.message || 'AI provider connection successful. Settings are not saved yet.';
+            } catch (error) {
+                status.textContent = error.message || 'Could not test the AI provider connection.';
+            } finally {
+                testConnection.disabled = false;
+                testConnection.innerHTML = originalLabel;
+            }
         });
 
         discard.addEventListener('click', function () {

@@ -18,31 +18,49 @@ public sealed class GeminiInventoryAssistant : IInventoryAssistantEngine
     private readonly HttpClient _http;
     private readonly ApplicationDbContext _db;
     private readonly IConfiguration _configuration;
+    private readonly IAssistantSettingsStore _settingsStore;
 
     public GeminiInventoryAssistant(
         HttpClient http,
         ApplicationDbContext db,
-        IConfiguration configuration)
+        IConfiguration configuration,
+        IAssistantSettingsStore settingsStore)
     {
         _http = http;
         _db = db;
         _configuration = configuration;
+        _settingsStore = settingsStore;
     }
 
     public async Task<string> AskAsync(
         string question,
         CancellationToken cancellationToken = default)
     {
-        var apiKey = _configuration["Gemini:ApiKey"];
-        if (string.IsNullOrWhiteSpace(apiKey))
-            throw new InvalidOperationException("Gemini:ApiKey is not configured in SISB.Web.Service User Secrets.");
+        var settings = await _settingsStore.GetAsync(cancellationToken);
+        if (!settings.IsEnabled)
+            throw new InvalidOperationException("The AI assistant has been disabled by the Owner in Settings.");
 
-        var model = _configuration["Gemini:Model"];
-        if (string.IsNullOrWhiteSpace(model))
-            model = "gemini-3.5-flash-lite";
+        var provider = settings.Provider;
+        var apiKey = settings.ApiKey;
+        if (string.IsNullOrWhiteSpace(apiKey) && provider == "Gemini")
+            apiKey = _configuration["Gemini:ApiKey"];
+
+        if (string.IsNullOrWhiteSpace(apiKey))
+            throw new InvalidOperationException("The selected AI provider API key is not configured in Settings.");
+
+        var model = settings.Model;
+        if (settings.UpdatedAtUtc == null && provider == "Gemini" &&
+            !string.IsNullOrWhiteSpace(_configuration["Gemini:Model"]))
+        {
+            model = _configuration["Gemini:Model"]!;
+        }
+
+        var baseUrl = settings.BaseUrl;
+        if (!Uri.TryCreate(baseUrl, UriKind.Absolute, out var parsedBaseUrl))
+            throw new InvalidOperationException("The AI provider base URL is invalid. Update it in Settings.");
 
         var snapshot = await BuildInventoryContextAsync(cancellationToken);
-        var prompt = """
+        var systemPrompt = """
             You are the SISB (SmartStock Inventory Management System) inventory and business assistant.
             You are read-only and must answer business questions using only the supplied current SISB database snapshot.
 
@@ -70,36 +88,56 @@ public sealed class GeminiInventoryAssistant : IInventoryAssistantEngine
             - Do not attempt to identify individual customers or employees. Customer-level names and contact details are not included in this snapshot.
             """;
 
-        var fullPrompt = prompt
-            + "\n\nCURRENT SISB DATA SNAPSHOT:\n" + snapshot
+        var userPrompt = "CURRENT SISB DATA SNAPSHOT:\n" + snapshot
             + "\n\nUSER QUESTION:\n" + question;
 
-        var payload = new
-        {
-            contents = new[]
-            {
-                new
-                {
-                    role = "user",
-                    parts = new[] { new { text = fullPrompt } }
-                }
-            },
-            generationConfig = new
-            {
-                temperature = 0.2,
-                maxOutputTokens = 900
-            }
-        };
-
-        using var request = new HttpRequestMessage(
-            HttpMethod.Post,
-            $"https://generativelanguage.googleapis.com/v1beta/models/{Uri.EscapeDataString(model)}:generateContent");
-        request.Headers.Add("x-goog-api-key", apiKey);
+        var requestUriBase = new Uri(baseUrl.TrimEnd('/') + "/");
+        using var request = new HttpRequestMessage();
         request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
-        request.Content = new StringContent(
-            JsonSerializer.Serialize(payload),
-            Encoding.UTF8,
-            "application/json");
+
+        if (provider == "Gemini")
+        {
+            request.Method = HttpMethod.Post;
+            request.RequestUri = new Uri(
+                requestUriBase,
+                $"v1beta/models/{Uri.EscapeDataString(model)}:generateContent");
+            request.Headers.Add("x-goog-api-key", apiKey);
+            request.Content = new StringContent(
+                JsonSerializer.Serialize(new
+                {
+                    contents = new[]
+                    {
+                        new { role = "user", parts = new[] { new { text = systemPrompt + "\n\n" + userPrompt } } }
+                    },
+                    generationConfig = new { temperature = 0.2, maxOutputTokens = 900 }
+                }),
+                Encoding.UTF8,
+                "application/json");
+        }
+        else if (provider == "OpenAICompatible")
+        {
+            request.Method = HttpMethod.Post;
+            request.RequestUri = new Uri(requestUriBase, "chat/completions");
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
+            request.Content = new StringContent(
+                JsonSerializer.Serialize(new
+                {
+                    model,
+                    messages = new[]
+                    {
+                        new { role = "system", content = systemPrompt },
+                        new { role = "user", content = userPrompt }
+                    },
+                    temperature = 0.2,
+                    max_tokens = 900
+                }),
+                Encoding.UTF8,
+                "application/json");
+        }
+        else
+        {
+            throw new InvalidOperationException("The selected AI provider is not supported.");
+        }
 
         using var response = await _http.SendAsync(
             request,
@@ -107,12 +145,11 @@ public sealed class GeminiInventoryAssistant : IInventoryAssistantEngine
             cancellationToken);
 
         var body = await response.Content.ReadAsStringAsync(cancellationToken);
-
         if (!response.IsSuccessStatusCode)
         {
             var detail = TryReadApiError(body);
             throw new HttpRequestException(
-                $"Gemini returned HTTP {(int)response.StatusCode}: {detail}",
+                $"{provider} returned HTTP {(int)response.StatusCode}: {detail}",
                 null,
                 response.StatusCode);
         }
@@ -120,7 +157,8 @@ public sealed class GeminiInventoryAssistant : IInventoryAssistantEngine
         using var document = JsonDocument.Parse(body);
         var root = document.RootElement;
 
-        if (root.TryGetProperty("candidates", out var candidates) &&
+        if (provider == "Gemini" &&
+            root.TryGetProperty("candidates", out var candidates) &&
             candidates.ValueKind == JsonValueKind.Array &&
             candidates.GetArrayLength() > 0 &&
             candidates[0].TryGetProperty("content", out var content) &&
@@ -135,16 +173,31 @@ public sealed class GeminiInventoryAssistant : IInventoryAssistantEngine
 
             if (!string.IsNullOrWhiteSpace(answer))
                 return answer;
+
+            var blockReason = root.TryGetProperty("promptFeedback", out var feedback) &&
+                              feedback.TryGetProperty("blockReason", out var reason)
+                ? reason.GetString()
+                : null;
+
+            throw new HttpRequestException(string.IsNullOrWhiteSpace(blockReason)
+                ? "Gemini returned an empty response."
+                : $"Gemini blocked the prompt: {blockReason}");
         }
 
-        var blockReason = root.TryGetProperty("promptFeedback", out var feedback) &&
-                          feedback.TryGetProperty("blockReason", out var reason)
-            ? reason.GetString()
-            : null;
+        if (provider == "OpenAICompatible" &&
+            root.TryGetProperty("choices", out var choices) &&
+            choices.ValueKind == JsonValueKind.Array &&
+            choices.GetArrayLength() > 0 &&
+            choices[0].TryGetProperty("message", out var message) &&
+            message.TryGetProperty("content", out var responseContent) &&
+            responseContent.ValueKind == JsonValueKind.String)
+        {
+            var answer = responseContent.GetString()?.Trim();
+            if (!string.IsNullOrWhiteSpace(answer))
+                return answer;
+        }
 
-        throw new HttpRequestException(string.IsNullOrWhiteSpace(blockReason)
-            ? "Gemini returned an empty response."
-            : $"Gemini blocked the prompt: {blockReason}");
+        throw new HttpRequestException($"{provider} returned an empty or unsupported response.");
     }
 
     private async Task<string> BuildInventoryContextAsync(CancellationToken cancellationToken)

@@ -72,9 +72,9 @@ public sealed class AssistantApiController : ControllerBase
         var providerChanged = !string.Equals(
             current.Provider, request.Provider, StringComparison.Ordinal);
 
-        if (request.IsEnabled && providerChanged && string.IsNullOrWhiteSpace(request.ApiKey))
+        if (providerChanged && string.IsNullOrWhiteSpace(request.ApiKey))
         {
-            return BadRequest(new { error = "Enter an API key when switching providers." });
+            return BadRequest(new { error = "Enter the API key for the newly selected provider." });
         }
 
         var willHaveApiKey = !string.IsNullOrWhiteSpace(request.ApiKey) ||
@@ -120,21 +120,21 @@ public sealed class AssistantApiController : ControllerBase
         }
         catch (InvalidOperationException ex)
         {
-            _logger.LogError(ex, "Gemini assistant configuration error.");
+            _logger.LogError(ex, "AI assistant configuration error.");
             return StatusCode(StatusCodes.Status503ServiceUnavailable,
                 new { error = "The AI provider is not configured. Open Settings and configure the provider and API key." });
         }
         catch (HttpRequestException ex)
         {
-            _logger.LogError(ex, "Gemini request failed.");
+            _logger.LogError(ex, "Configured AI provider request failed.");
             return StatusCode(StatusCodes.Status502BadGateway,
-                new { error = "The Gemini service could not complete the request. Check the Service log for details." });
+                new { error = "The configured AI provider could not complete the request. Check the Web Service log for details." });
         }
         catch (TaskCanceledException ex) when (!cancellationToken.IsCancellationRequested)
         {
-            _logger.LogError(ex, "Gemini request timed out.");
+            _logger.LogError(ex, "Configured AI provider request timed out.");
             return StatusCode(StatusCodes.Status504GatewayTimeout,
-                new { error = "The Gemini request timed out. Please try again." });
+                new { error = "The AI provider request timed out. Please try again." });
         }
     }
 

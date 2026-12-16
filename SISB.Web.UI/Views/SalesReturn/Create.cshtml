@@ -1,0 +1,67 @@
+@model SISB.Web.UI.ViewModels.SaleReturnCreateViewModel
+@{
+    Layout = "_PrivateLayout";
+    ViewData["Title"] = "Process Sales Return";
+}
+<div class="container-fluid py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+        <div>
+            <h2 class="mb-1">Process sales return</h2>
+            <p class="text-muted mb-0">Original invoice: <strong>@Model.InvoiceNo</strong></p>
+        </div>
+        <a asp-action="Index" class="btn btn-outline-secondary">Return history</a>
+    </div>
+
+    <form asp-action="Create" method="post" class="card card-body">
+        @Html.AntiForgeryToken()
+        <input asp-for="SaleId" type="hidden" />
+        <input asp-for="InvoiceNo" type="hidden" />
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+        <div class="mb-3">
+            <label asp-for="Reason" class="form-label">Reason for return</label>
+            <textarea asp-for="Reason" class="form-control" rows="2" maxlength="500" placeholder="Record the customer's reason / condition of the goods"></textarea>
+            <span asp-validation-for="Reason" class="text-danger"></span>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table align-middle">
+                <thead><tr><th>Product</th><th>SKU</th><th class="text-end">Sold</th><th class="text-end">Previously returned</th><th class="text-end">Remaining</th><th style="width:160px">Return qty</th></tr></thead>
+                <tbody>
+                @for (var i = 0; i < Model.Items.Count; i++)
+                {
+                    <tr>
+                        <td>
+                            <strong>@Model.Items[i].ProductName</strong>
+                            <input asp-for="Items[i].SaleItemId" type="hidden" />
+                        </td>
+                        <td>@Model.Items[i].SKU</td>
+                        <td class="text-end">@Model.Items[i].SoldQuantity.ToString("0.###") @Model.Items[i].Unit</td>
+                        <td class="text-end">@Model.Items[i].PreviouslyReturnedQuantity.ToString("0.###")</td>
+                        <td class="text-end">@Model.Items[i].RemainingQuantity.ToString("0.###")</td>
+                        <td>
+                            <input asp-for="Items[i].Quantity"
+                                   class="form-control"
+                                   type="number"
+                                   min="0"
+                                   max="@Model.Items[i].RemainingQuantity"
+                                   step="1"
+                                   disabled="@(Model.Items[i].RemainingQuantity <= 0)" />
+                            <span asp-validation-for="Items[i].Quantity" class="text-danger"></span>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+
+        <div class="alert alert-info mb-3">
+            Only quantities still returnable against the original invoice can be processed. The server recalculates the refund and posts the stock return to the ledger.
+        </div>
+        <div class="d-flex gap-2">
+            <button class="btn btn-primary" type="submit">Confirm return</button>
+            <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+        </div>
+    </form>
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

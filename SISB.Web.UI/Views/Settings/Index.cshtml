@@ -1,3 +1,5 @@
+@model SISB.Web.UI.ViewModels.Assistant.AssistantSettingsViewModel
+
 ﻿@{
     Layout = "_PrivateLayout";
     ViewData["Title"] = "Settings";
@@ -12,7 +14,19 @@
         <p>Rules and options for the whole business.</p>
     </header>
 
-    <div class="se-note" role="note">Only the Owner can change settings. Every change is recorded in the audit log.</div>
+    <div class="se-note" role="note">Only the Owner can change settings. AI provider changes are applied by SISB.Web.Service and recorded in the audit log.</div>
+    @if (ViewData["AssistantSettingsError"] is string settingsError)
+    {
+        <div class="se-alert se-alert-error" role="alert">@settingsError</div>
+    }
+    @if (TempData["SettingsSuccess"] is string settingsSuccess)
+    {
+        <div class="se-alert se-alert-success" role="status">@settingsSuccess</div>
+    }
+    @if (TempData["SettingsWarning"] is string settingsWarning)
+    {
+        <div class="se-alert se-alert-warning" role="status">@settingsWarning</div>
+    }
 
     <div class="se-grid">
 
@@ -120,39 +134,76 @@
                 </fieldset>
             </section>
 
-            <section class="se-card" id="se-ai">
-                <h3>AI features</h3>
-                <p class="se-sub">Smart Reorder and the AI assistant. The rest of SmartStock works without them.</p>
+            </form>
 
-                <div class="se-row">
-                    <label class="se-lab" for="se-level">Reorder safety level<small>Higher means fewer stock-outs, but more stock kept on the shelf.</small></label>
-                    <div class="se-in"><select id="se-level"><option>90% (fewer extra items)</option><option selected>95% (balanced)</option><option>97.5%</option><option>99% (rarely run out)</option></select></div>
-                </div>
-                <div class="se-row">
-                    <label class="se-lab" for="se-run">Update forecasts every night at<small>Smart Reorder suggestions are refreshed at this time.</small></label>
-                    <div class="se-in"><input id="se-run" type="time" value="02:00"></div>
-                </div>
-                <div class="se-row">
-                    <label class="se-lab" for="se-ai-on">Turn on the AI assistant<small>Owner and Manager can ask questions. It can only read data.</small></label>
-                    <div class="se-in se-end"><span class="se-switch"><input id="se-ai-on" type="checkbox" role="switch" checked><span></span></span></div>
-                </div>
+            <form id="assistant-settings-form" asp-controller="Settings" asp-action="UpdateAssistant" method="post">
+                @Html.AntiForgeryToken()
+                <section class="se-card" id="se-ai">
+                    <h3>AI assistant API</h3>
+                    <p class="se-sub">Choose the AI provider used by the inventory assistant. Changes take effect on the next question.</p>
 
-                <fieldset class="se-sub-group se-nested" id="se-ai-opts">
-                    <legend class="sr-only" style="position:absolute;left:-9999px">AI assistant limits</legend>
                     <div class="se-row">
-                        <label class="se-lab" for="se-cap">Questions each person can ask per month<small>Helps control the cost of the AI service.</small></label>
-                        <div class="se-in"><input id="se-cap" type="number" min="1" max="5000" value="500"></div>
+                        <label class="se-lab" for="se-ai-on">AI assistant status<small>Turn off access for Owner and Manager without removing the saved provider configuration.</small></label>
+                        <div class="se-in se-end">
+                            <span class="se-switch">
+                                <input asp-for="IsEnabled" id="se-ai-on" type="checkbox" role="switch">
+                                <span></span>
+                            </span>
+                        </div>
                     </div>
+
                     <div class="se-row">
-                        <label class="se-lab" for="se-rate">Questions each person can ask per minute</label>
-                        <div class="se-in"><input id="se-rate" type="number" min="1" max="60" value="5"></div>
+                        <label class="se-lab" for="se-ai-provider">AI provider<small>Gemini or an API that follows the OpenAI Chat Completions format.</small></label>
+                        <div class="se-in">
+                            <select asp-for="Provider" id="se-ai-provider">
+                                <option value="Gemini">Google Gemini</option>
+                                <option value="OpenAICompatible">OpenAI-compatible API</option>
+                            </select>
+                        </div>
                     </div>
+
                     <div class="se-row">
-                        <span class="se-lab">AI service<small>The access key is kept safely on the server and is never shown here.</small></span>
-                        <div class="se-in se-end"><span class="se-pill se-ok">Connected</span></div>
+                        <label class="se-lab" for="se-ai-base-url">API base URL<small>Use the provider's HTTPS API base URL, not a browser dashboard URL.</small></label>
+                        <div class="se-in">
+                            <input asp-for="BaseUrl" id="se-ai-base-url" type="url" required maxlength="500">
+                        </div>
                     </div>
-                </fieldset>
-            </section>
+
+                    <div class="se-row">
+                        <label class="se-lab" for="se-ai-model">Model name<small>Must be supported by the selected provider and API key.</small></label>
+                        <div class="se-in">
+                            <input asp-for="Model" id="se-ai-model" type="text" required maxlength="150">
+                        </div>
+                    </div>
+
+                    <div class="se-row">
+                        <label class="se-lab" for="se-ai-key">API key<small>Enter a new key to replace the saved key. Leave blank to keep the current key.</small></label>
+                        <div class="se-in">
+                            <input asp-for="ApiKey" id="se-ai-key" type="password" autocomplete="new-password" placeholder="@(Model.HasApiKey ? "Saved — leave blank to keep" : "Enter provider API key")" maxlength="2048">
+                        </div>
+                    </div>
+
+                    <div class="se-row">
+                        <span class="se-lab">Credential status<small>The API key is encrypted by the service and is never returned to this page.</small></span>
+                        <div class="se-in se-end">
+                            @if (Model.HasApiKey)
+                            {
+                                <span class="se-pill se-ok">API key saved</span>
+                            }
+                            else
+                            {
+                                <span class="se-pill se-warn">API key not configured</span>
+                            }
+                        </div>
+                    </div>
+
+                    @if (Model.UpdatedAtUtc.HasValue)
+                    {
+                        <p class="se-info">Last updated: @Model.UpdatedAtUtc.Value.ToLocalTime().ToString("dd MMM yyyy, hh:mm tt")</p>
+                    }
+                    <p class="se-info">For Gemini, the default base URL is https://generativelanguage.googleapis.com. For OpenAI-compatible APIs, use the provider's base URL, commonly ending in /v1. Never paste the private SISB internal API key here.</p>
+                </section>
+            </form>
 
             <section class="se-card" id="se-data">
                 <h3>Backup and data</h3>
@@ -169,7 +220,7 @@
                 <p id="se-status" role="status">All changes saved</p>
                 <div class="se-btns">
                     <button class="se-btn se-btn-ghost" type="button" id="se-discard" disabled>Discard</button>
-                    <button class="se-btn" type="submit" id="se-submit" disabled>Save changes</button>
+                    <button class="se-btn" type="submit" id="se-submit" form="assistant-settings-form" disabled>Save AI settings</button>
                 </div>
             </div>
         </form>
@@ -188,18 +239,21 @@
             status.textContent = on ? 'You have unsaved changes' : 'All changes saved';
         }
         function sync() {
-            document.getElementById('se-mail').disabled = !document.getElementById('se-mail-on').checked;
-            document.getElementById('se-ai-opts').disabled = !document.getElementById('se-ai-on').checked;
+            var mailGroup = document.getElementById('se-mail');
+            if (mailGroup) mailGroup.disabled = !document.getElementById('se-mail-on').checked;
         }
 
         form.addEventListener('input', function () { sync(); dirty(true); });
         form.addEventListener('change', function () { sync(); dirty(true); });
 
-        form.addEventListener('submit', function (e) {
-            e.preventDefault();
-            if (!form.checkValidity()) { form.reportValidity(); status.textContent = 'Please fix the highlighted fields'; return; }
-            dirty(false);
-            status.textContent = 'Settings saved';
+        form.addEventListener('submit', function () {
+            if (!form.checkValidity()) {
+                status.textContent = 'Please fix the highlighted AI settings';
+                return;
+            }
+            save.disabled = true;
+            discard.disabled = true;
+            status.textContent = 'Saving AI assistant settings...';
         });
         discard.addEventListener('click', function () {
             form.reset(); sync(); dirty(false);
@@ -224,6 +278,26 @@
                 entries.forEach(function (en) { if (en.isIntersecting) mark(en.target.id); });
             }, { rootMargin: '-20% 0px -70% 0px' });
             links.forEach(function (a) { io.observe(document.getElementById(a.getAttribute('href').slice(1))); });
+        }
+
+        var provider = document.getElementById('se-ai-provider');
+        var baseUrl = document.getElementById('se-ai-base-url');
+        var model = document.getElementById('se-ai-model');
+        if (provider && baseUrl && model) {
+            provider.addEventListener('change', function () {
+                if (provider.value === 'Gemini') {
+                    if (!baseUrl.value || baseUrl.value === 'https://api.openai.com/v1')
+                        baseUrl.value = 'https://generativelanguage.googleapis.com';
+                    if (!model.value || model.value === 'gpt-4o-mini')
+                        model.value = 'gemini-3.5-flash-lite';
+                } else {
+                    if (!baseUrl.value || baseUrl.value === 'https://generativelanguage.googleapis.com')
+                        baseUrl.value = 'https://api.openai.com/v1';
+                    if (!model.value || model.value === 'gemini-3.5-flash-lite')
+                        model.value = 'gpt-4o-mini';
+                }
+                dirty(true);
+            });
         }
 
         sync();

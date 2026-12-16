@@ -100,7 +100,7 @@ public sealed class GeminiInventoryAssistant : IInventoryAssistantEngine
             request.Method = HttpMethod.Post;
             request.RequestUri = new Uri(
                 requestUriBase,
-                $"v1beta/models/{Uri.EscapeDataString(model)}:generateContent");
+                $"v1beta/models/{Uri.EscapeDataString(NormalizeGeminiModelId(model))}:generateContent");
             request.Headers.Add("x-goog-api-key", apiKey);
             request.Content = new StringContent(
                 JsonSerializer.Serialize(new
@@ -197,6 +197,24 @@ public sealed class GeminiInventoryAssistant : IInventoryAssistantEngine
         }
 
         throw new HttpRequestException($"{provider} returned an empty or unsupported response.");
+    }
+
+    private static string NormalizeGeminiModelId(string model)
+    {
+        var modelId = model.Trim();
+        const string modelsPrefix = "models/";
+
+        // The Gemini Models API returns names such as "models/gemini-4-hydrogen".
+        // The generateContent route already contains the "models/" segment, so
+        // remove that prefix before constructing the request URI.
+        if (modelId.StartsWith(modelsPrefix, StringComparison.OrdinalIgnoreCase))
+            modelId = modelId[modelsPrefix.Length..];
+
+        if (string.IsNullOrWhiteSpace(modelId) || modelId.Contains('/'))
+            throw new InvalidOperationException(
+                "Enter a Gemini model ID such as gemini-4-hydrogen, or models/gemini-4-hydrogen.");
+
+        return modelId;
     }
 
     private async Task<string> BuildInventoryContextAsync(CancellationToken cancellationToken)

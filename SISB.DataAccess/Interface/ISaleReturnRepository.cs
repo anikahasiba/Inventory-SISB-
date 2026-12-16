@@ -1,7 +1,4 @@
 using SISB.Entities;
-using System;
-using System.Collections.Generic;
-using System.Text;
 
 namespace SISB.DataAccess.Interface
 {
@@ -9,6 +6,7 @@ namespace SISB.DataAccess.Interface
     {
         Task<List<SaleReturn>> GetAllAsync();
         Task<SaleReturn?> GetByIdAsync(int id);
+        Task<Dictionary<int, decimal>> GetReturnedQuantitiesAsync(int saleId);
         Task AddAsync(SaleReturn saleReturn);
         Task UpdateAsync(SaleReturn saleReturn);
         Task DeleteAsync(int id);

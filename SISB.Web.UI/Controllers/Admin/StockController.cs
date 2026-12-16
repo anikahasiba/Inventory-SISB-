@@ -40,6 +40,7 @@ namespace SISB.Web.UI.Controllers.Admin
             string? status,
             string? movementType,
             string? movementSearch,
+            string? tab = null,
             int productPage = 1,
             int movementPage = 1,
             int adjustmentPage = 1,
@@ -137,6 +138,7 @@ namespace SISB.Web.UI.Controllers.Admin
             ViewBag.StockStatus = status;
             ViewBag.MovementType = movementType;
             ViewBag.MovementSearch = movementSearch;
+            ViewBag.ActiveTab = tab;
 
             const int pageSize = 10;
 

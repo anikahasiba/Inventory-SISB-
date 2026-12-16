@@ -364,8 +364,8 @@
 
         <div class="topbar">
             <div>
-                <h4>Dashboard Overview</h4>
-                <small class="text-secondary">Welcome back! Here's your business summary.</small>
+                <h4>@(ViewData["PageHeading"] ?? "Dashboard Overview")</h4>
+                <small class="text-secondary">@(ViewData["PageDescription"] ?? "Welcome back! Here's your business summary.")</small>
             </div>
             <div class="profile">
                 <i class="bi bi-bell fs-5 me-2"></i>

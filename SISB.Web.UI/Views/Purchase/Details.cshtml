@@ -23,6 +23,67 @@
         </a>
     </header>
 
+    @if (TempData["Success"] is string success)
+    {
+        <div class="alert alert-success">@success</div>
+    }
+    @if (TempData["Error"] is string error)
+    {
+        <div class="alert alert-danger">@error</div>
+    }
+
+    @if (Model.Status == PurchaseOrderStatus.Draft)
+    {
+        <section class="pu-review-stage" aria-label="Draft purchase order review">
+            <div class="pu-review-stage-heading">
+                <span class="pu-review-stage-icon"><i class="bi bi-clipboard2-check"></i></span>
+                <div>
+                    <span class="pu-review-eyebrow">Manager review required</span>
+                    <h3>This purchase order is still a draft</h3>
+                    <p>Check supplier, product quantities, unit costs and expected delivery before approving.</p>
+                </div>
+            </div>
+            <div class="pu-review-stage-note">
+                <i class="bi bi-info-circle"></i>
+                <span>Approval changes the order status only. It does not email the supplier or increase on-hand stock. Record delivered items through Goods Receipt.</span>
+            </div>
+            <div class="pu-review-stage-actions">
+                <a asp-action="Edit" asp-route-id="@Model.PurchaseOrderId" class="pu-btn pu-btn-ghost">
+                    <i class="bi bi-pencil"></i> Edit draft
+                </a>
+                @if (Model.Supplier?.IsActive == true && Model.Items.Any())
+                {
+                    <form asp-action="Approve" method="post"
+                          onsubmit="return confirm('Approve this purchase order after reviewing the supplier, quantities and costs?');">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" value="@Model.PurchaseOrderId" />
+                        <button type="submit" class="pu-btn pu-approve-btn">
+                            <i class="bi bi-check-circle"></i> Approve purchase order
+                        </button>
+                    </form>
+                }
+                else
+                {
+                    <span class="pu-approval-blocked">
+                        @(Model.Supplier?.IsActive != true ? "Assign an active supplier before approval." : "Add at least one product before approval.")
+                    </span>
+                }
+            </div>
+        </section>
+    }
+    else if (Model.Status == PurchaseOrderStatus.Approved ||
+             Model.Status == PurchaseOrderStatus.PartiallyReceived ||
+             Model.Status == PurchaseOrderStatus.Received)
+    {
+        <section class="pu-approved-stage" aria-label="Purchase order approval status">
+            <i class="bi bi-check-circle-fill"></i>
+            <div>
+                <strong>@(Model.Status == PurchaseOrderStatus.Received ? "Purchase order received" : "Purchase order approved")</strong>
+                <p>On-hand stock is updated as quantities are recorded through Goods Receipt. Approval itself does not post inventory.</p>
+            </div>
+        </section>
+    }
+
     <section class="pu-card">
 
         <div class="pu-fgrid">
@@ -111,12 +172,9 @@
 
         @if (Model.Status == PurchaseOrderStatus.Draft)
         {
-            <div style="margin-top:20px">
-                <a asp-action="Edit"
-                   asp-route-id="@Model.PurchaseOrderId"
-                   class="pu-btn">
-                    Edit purchase order
-                </a>
+            <div class="pu-review-bottom-link">
+                <span>Review the order above before approving it.</span>
+                <a asp-action="Edit" asp-route-id="@Model.PurchaseOrderId" class="pu-link">Edit draft details</a>
             </div>
         }
 

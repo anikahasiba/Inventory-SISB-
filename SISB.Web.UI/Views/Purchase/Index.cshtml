@@ -76,6 +76,12 @@
             <em>Not an outstanding payment balance</em>
         </div>
 
+        <div class="pu-card pu-stat pu-review">
+            <span>Needs manager review</span>
+            <strong>@ViewBag.DraftOrders</strong>
+            <em>Draft purchase orders awaiting approval</em>
+        </div>
+
     </section>
 
     <form asp-action="Index" method="get" class="pu-card pu-filters">

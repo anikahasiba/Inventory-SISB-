@@ -167,7 +167,7 @@ namespace SISB.Web.UI.Controllers.Admin
                     cancellationToken);
 
                 TempData["Success"] =
-                    $"{result.OrdersCreated} draft purchase order(s) created with {result.ItemsCreated} product line(s). Review and approve them from Purchases.";
+                    $"{result.OrdersCreated} draft purchase order(s) created with {result.ItemsCreated} product line(s). Review each draft in Purchases, edit if needed, then approve it when ready.";
                 return RedirectToAction("Index", "Purchase");
             }
             catch (InvalidOperationException ex)

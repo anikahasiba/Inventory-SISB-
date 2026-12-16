@@ -68,6 +68,7 @@ namespace SISB.Web.UI.Controllers.Admin
             var today = DateOnly.FromDateTime(DateTime.Today);
 
             ViewBag.TotalOrders = orders.Count;
+            ViewBag.DraftOrders = orders.Count(x => x.Status == PurchaseOrderStatus.Draft);
 
             ViewBag.AwaitingAmount = orders
                 .Where(x => x.Status == PurchaseOrderStatus.Approved ||

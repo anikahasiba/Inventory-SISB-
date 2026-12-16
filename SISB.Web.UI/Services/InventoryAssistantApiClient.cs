@@ -6,6 +6,8 @@ namespace SISB.Web.UI.Services;
 public interface IInventoryAssistantService
 {
     Task<string> AskAsync(string question, CancellationToken cancellationToken = default);
+    Task<AssistantProviderSettingsDto> GetProviderSettingsAsync(CancellationToken cancellationToken = default);
+    Task UpdateProviderSettingsAsync(AssistantProviderSettingsUpdate request, CancellationToken cancellationToken = default);
 }
 
 public sealed class InventoryAssistantApiClient : IInventoryAssistantService
@@ -62,6 +64,69 @@ public sealed class InventoryAssistantApiClient : IInventoryAssistantService
         throw new HttpRequestException("Assistant API returned an empty answer.");
     }
 
+    public async Task<AssistantProviderSettingsDto> GetProviderSettingsAsync(
+        CancellationToken cancellationToken = default)
+    {
+        var internalKey = GetInternalApiKey();
+        using var request = new HttpRequestMessage(HttpMethod.Get, BuildAssistantUri("api/assistant/settings"));
+        request.Headers.Add("X-SISB-Internal-Key", internalKey);
+
+        using var response = await _http.SendAsync(request, cancellationToken);
+        var body = await response.Content.ReadAsStringAsync(cancellationToken);
+        if (!response.IsSuccessStatusCode)
+        {
+            throw new HttpRequestException(
+                TryReadError(body) ?? $"Assistant settings API returned HTTP {(int)response.StatusCode}.",
+                null,
+                response.StatusCode);
+        }
+
+        return JsonSerializer.Deserialize<AssistantProviderSettingsDto>(
+            body,
+            new JsonSerializerOptions(JsonSerializerDefaults.Web))
+            ?? throw new HttpRequestException("Assistant settings API returned an empty response.");
+    }
+
+    public async Task UpdateProviderSettingsAsync(
+        AssistantProviderSettingsUpdate settings,
+        CancellationToken cancellationToken = default)
+    {
+        var internalKey = GetInternalApiKey();
+        using var request = new HttpRequestMessage(HttpMethod.Put, BuildAssistantUri("api/assistant/settings"));
+        request.Headers.Add("X-SISB-Internal-Key", internalKey);
+        request.Content = JsonContent.Create(settings);
+
+        using var response = await _http.SendAsync(request, cancellationToken);
+        var body = await response.Content.ReadAsStringAsync(cancellationToken);
+        if (!response.IsSuccessStatusCode)
+        {
+            throw new HttpRequestException(
+                TryReadError(body) ?? $"Assistant settings API returned HTTP {(int)response.StatusCode}.",
+                null,
+                response.StatusCode);
+        }
+    }
+
+    private string GetInternalApiKey()
+    {
+        var internalKey = _configuration["AssistantApi:InternalApiKey"];
+        if (string.IsNullOrWhiteSpace(internalKey) || internalKey.Length < 32)
+            throw new InvalidOperationException(
+                "AssistantApi:InternalApiKey is missing or too short in SISB.Web.UI User Secrets.");
+
+        return internalKey;
+    }
+
+    private Uri BuildAssistantUri(string relativePath)
+    {
+        var endpoint = _configuration["AssistantApi:BaseUrl"];
+        if (!Uri.TryCreate(endpoint, UriKind.Absolute, out var baseUri))
+            throw new InvalidOperationException(
+                "AssistantApi:BaseUrl must be an absolute URL in SISB.Web.UI configuration.");
+
+        return new Uri(new Uri(baseUri.AbsoluteUri.TrimEnd('/') + "/"), relativePath);
+    }
+
     private static string? TryReadError(string body)
     {
         try
@@ -78,3 +143,18 @@ public sealed class InventoryAssistantApiClient : IInventoryAssistantService
         return null;
     }
 }
+
+public sealed record AssistantProviderSettingsDto(
+    string Provider,
+    string BaseUrl,
+    string Model,
+    bool IsEnabled,
+    bool HasApiKey,
+    DateTime? UpdatedAtUtc);
+
+public sealed record AssistantProviderSettingsUpdate(
+    string Provider,
+    string BaseUrl,
+    string Model,
+    bool IsEnabled,
+    string? ApiKey);

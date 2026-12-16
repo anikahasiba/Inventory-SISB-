@@ -128,7 +128,9 @@ public sealed class AssistantApiController : ControllerBase
             ? request.ApiKey.Trim()
             : sameProvider ? current.ApiKey : null;
 
-        if (string.IsNullOrWhiteSpace(apiKey) && request.Provider == "Gemini")
+        // Match the save endpoint: a provider change requires the new provider's key.
+        // For an unchanged Gemini provider, allow the existing application-secret fallback.
+        if (string.IsNullOrWhiteSpace(apiKey) && sameProvider && request.Provider == "Gemini")
             apiKey = _configuration["Gemini:ApiKey"];
 
         if (string.IsNullOrWhiteSpace(apiKey))

@@ -8,20 +8,17 @@ namespace SISB.Facade.Implementation
     {
         private readonly ISaleReturnRepository _saleReturnRepository;
 
-        public SaleReturnFacade(ISaleReturnRepository saleReturnRepository)
-        {
+        public SaleReturnFacade(ISaleReturnRepository saleReturnRepository) =>
             _saleReturnRepository = saleReturnRepository;
-        }
 
-        public async Task<List<SaleReturn>> GetSaleReturnsAsync()
-        {
-            return await _saleReturnRepository.GetAllAsync();
-        }
+        public Task<List<SaleReturn>> GetSaleReturnsAsync() =>
+            _saleReturnRepository.GetAllAsync();
 
-        public async Task<SaleReturn?> GetSaleReturnByIdAsync(int id)
-        {
-            return await _saleReturnRepository.GetByIdAsync(id);
-        }
+        public Task<SaleReturn?> GetSaleReturnByIdAsync(int id) =>
+            id <= 0 ? Task.FromResult<SaleReturn?>(null) : _saleReturnRepository.GetByIdAsync(id);
+
+        public Task<Dictionary<int, decimal>> GetReturnedQuantitiesAsync(int saleId) =>
+            _saleReturnRepository.GetReturnedQuantitiesAsync(saleId);
 
         public async Task AddSaleReturnAsync(SaleReturn saleReturn)
         {
@@ -29,26 +26,11 @@ namespace SISB.Facade.Implementation
             await _saleReturnRepository.AddAsync(saleReturn);
         }
 
-        public async Task<bool> UpdateSaleReturnAsync(SaleReturn saleReturn)
-        {
-            ArgumentNullException.ThrowIfNull(saleReturn);
+        // Posted return transactions are immutable and can only be corrected by a reversing return.
+        public Task<bool> UpdateSaleReturnAsync(SaleReturn saleReturn) =>
+            Task.FromResult(false);
 
-            var existing = await _saleReturnRepository.GetByIdAsync(saleReturn.SaleReturnId);
-            if (existing == null)
-                return false;
-
-            await _saleReturnRepository.UpdateAsync(saleReturn);
-            return true;
-        }
-
-        public async Task<bool> DeleteSaleReturnAsync(int id)
-        {
-            var existing = await _saleReturnRepository.GetByIdAsync(id);
-            if (existing == null)
-                return false;
-
-            await _saleReturnRepository.DeleteAsync(id);
-            return true;
-        }
+        public Task<bool> DeleteSaleReturnAsync(int id) =>
+            Task.FromResult(false);
     }
 }

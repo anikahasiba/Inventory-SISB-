@@ -10,7 +10,10 @@ public sealed record AssistantRuntimeSettings(
     string Model,
     bool IsEnabled,
     string? ApiKey,
-    DateTime? UpdatedAtUtc);
+    DateTime? UpdatedAtUtc)
+{
+    public bool HasApiKey => !string.IsNullOrWhiteSpace(ApiKey);
+}
 
 public sealed record AssistantSettingsUpdate(
     string Provider,

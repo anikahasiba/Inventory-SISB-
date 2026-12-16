@@ -8,7 +8,7 @@ using SISB.Web.UI.ViewModels.Reorder;
 
 namespace SISB.Web.UI.Controllers.Admin
 {
-    [Authorize(Roles = "Owner,Manager,Admin")]
+    [Authorize(Roles = "Owner,Manager")]
     public sealed class ReorderController : Controller
     {
         private readonly ISmartReorderFacade _smartReorderFacade;

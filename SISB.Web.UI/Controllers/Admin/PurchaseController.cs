@@ -7,6 +7,7 @@ using System.Security.Claims;
 
 namespace SISB.Web.UI.Controllers.Admin
 {
+[Microsoft.AspNetCore.Authorization.Authorize(Roles = "Owner,Manager")]
     public class PurchaseController : Controller
     {
         private readonly IPurchaseOrderFacade _purchaseFacade;

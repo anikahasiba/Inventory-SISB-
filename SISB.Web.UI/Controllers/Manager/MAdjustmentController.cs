@@ -8,7 +8,8 @@ namespace SISB.Web.UI.Controllers.Manager
     {
         public IActionResult Index()
         {
-            return View();
+            // The live approval workflow is implemented in StockController.
+            return RedirectToAction("Index", "Stock");
         }
     }
 }

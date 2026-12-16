@@ -4,6 +4,7 @@ using SISB.Facade.Interface;
 
 namespace SISB.Web.UI.Controllers.Admin
 {
+[Microsoft.AspNetCore.Authorization.Authorize(Roles = "Owner,Manager")]
     public class CustomerController : Controller
     {
         private readonly ICustomerFacade _customerFacade;

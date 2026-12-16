@@ -5,6 +5,7 @@ using SISB.Facade.Implementation;
 
 namespace SISB.Web.UI.Controllers.Admin
 {
+[Microsoft.AspNetCore.Authorization.Authorize(Roles = "Owner,Manager")]
     public class SupplierController : Controller
     {
         private readonly ISupplierFacade _supplierFacade;

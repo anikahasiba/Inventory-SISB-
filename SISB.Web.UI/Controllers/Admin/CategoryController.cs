@@ -5,6 +5,7 @@ using SISB.Facade.Interface;
 
 namespace SISB.Web.UI.Controllers.Admin
 {
+[Microsoft.AspNetCore.Authorization.Authorize(Roles = "Owner,Manager")]
     public class CategoryController : Controller
     {
         private readonly ICategoryFacade _categoryFacade;

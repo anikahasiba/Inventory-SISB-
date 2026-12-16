@@ -74,7 +74,7 @@ public sealed class AssistantController : Controller
                     UserId = userId,
                     Question = question,
                     Answer = answer,
-                    ToolsCalled = "GeminiInventorySnapshot",
+                    ToolsCalled = "ConfiguredProviderInventorySnapshot",
                     Tokens = 0,
                     CreatedAt = DateTime.UtcNow
                 });
@@ -88,19 +88,19 @@ public sealed class AssistantController : Controller
         }
         catch (InvalidOperationException ex)
         {
-            _logger.LogError(ex, "Gemini assistant configuration is incomplete.");
+            _logger.LogError(ex, "AI assistant configuration is incomplete.");
             return StatusCode(StatusCodes.Status503ServiceUnavailable,
-                new { error = "The AI assistant is not configured. Check Gemini and Assistant API User Secrets." });
+                new { error = "The AI assistant is disabled or not configured. Ask the Owner to check Settings." });
         }
         catch (HttpRequestException ex)
         {
-            _logger.LogError(ex, "The SISB Gemini assistant request failed.");
+            _logger.LogError(ex, "The configured SISB AI provider request failed.");
             return StatusCode(StatusCodes.Status502BadGateway,
-                new { error = "Gemini could not complete the request. Check the SISB.Web.Service terminal for details." });
+                new { error = "The AI provider could not complete the request. Check the SISB.Web.Service terminal for details." });
         }
         catch (TaskCanceledException ex) when (!cancellationToken.IsCancellationRequested)
         {
-            _logger.LogError(ex, "The SISB Gemini assistant request timed out.");
+            _logger.LogError(ex, "The configured SISB AI provider request timed out.");
             return StatusCode(StatusCodes.Status504GatewayTimeout,
                 new { error = "The AI request timed out. Please try again." });
         }

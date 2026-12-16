@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Options;
 using SISB.Entities.Forecasting;
 using SISB.Facade;
@@ -9,6 +10,33 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
 builder.Services.AddAuthorization();
+
+var assistantSettingsDirectory = builder.Configuration["AssistantApi:SettingsDirectory"];
+if (string.IsNullOrWhiteSpace(assistantSettingsDirectory))
+{
+    var localDataDirectory = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+    assistantSettingsDirectory = string.IsNullOrWhiteSpace(localDataDirectory)
+        ? Path.Combine(builder.Environment.ContentRootPath, "App_Data")
+        : Path.Combine(localDataDirectory, "SISB", "WebService");
+}
+else if (!Path.IsPathRooted(assistantSettingsDirectory))
+{
+    assistantSettingsDirectory = Path.GetFullPath(
+        Path.Combine(builder.Environment.ContentRootPath, assistantSettingsDirectory));
+}
+
+Directory.CreateDirectory(assistantSettingsDirectory);
+var assistantKeyDirectory = Path.Combine(assistantSettingsDirectory, "DataProtectionKeys");
+Directory.CreateDirectory(assistantKeyDirectory);
+
+builder.Services.AddDataProtection()
+    .SetApplicationName("SISB.Web.Service")
+    .PersistKeysToFileSystem(new DirectoryInfo(assistantKeyDirectory));
+
+builder.Services.AddSingleton<IAssistantSettingsStore>(serviceProvider =>
+    new JsonAssistantSettingsStore(
+        Path.Combine(assistantSettingsDirectory, "assistant-provider-settings.json"),
+        serviceProvider.GetRequiredService<IDataProtectionProvider>()));
 
 // Registers ApplicationDbContext and the existing SISB repositories/facades.
 // The Smart Reorder background worker remains hosted by this same process.

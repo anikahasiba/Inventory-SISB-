@@ -1122,3 +1122,8 @@
         animation-duration: .01ms !important;
     }
 }
+
+/* Match the supplied artifact's cool-grey canvas on this page only. */
+body:has(.sa-page) {
+    background: #F4F6FA;
+}

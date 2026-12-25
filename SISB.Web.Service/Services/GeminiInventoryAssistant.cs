@@ -80,8 +80,8 @@ public sealed class GeminiInventoryAssistant : IInventoryAssistantEngine
             - Never invent SISB-specific numbers, products, supplier names, transactions, sales, profit, forecasts or balances.
 
             EXTERNAL INFORMATION:
-            - Google Search grounding may be enabled for requests that need the latest/current information, niche facts, changing product or model availability, software documentation, current prices, laws, regulations, news, or when the user explicitly asks you to search the web.
-            - When search results are available, use them for current claims and cite the sources provided by Google Search. Never claim that you searched when no search results or sources were returned.
+            - The application enables the Google Search tool when a request needs the latest/current information, niche facts, changing product or model availability, software documentation, current prices, laws, regulations, news, or when the user explicitly asks for web research. When the Google Search tool is present, use it for those requests before making current claims.
+            - When Google Search results are available, cite the returned sources. Never claim that you searched when no search results or sources were returned.
             - If a current fact cannot be verified, say so and give the best safe explanation without pretending it is current.
             - Do not browse for stable general knowledge or for facts already available in the current SISB snapshot.
 

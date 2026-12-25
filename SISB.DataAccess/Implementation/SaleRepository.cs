@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using System.Data;
 using SISB.DataAccess.Interface;
 using SISB.Entities;
+using SISB.Framework.Time;
 
 namespace SISB.DataAccess.Implementation
 {
@@ -89,7 +90,7 @@ namespace SISB.DataAccess.Implementation
                 sale.SaleDate = DateTime.UtcNow;
                 sale.Status = SaleStatus.Confirmed;
                 sale.InvoiceNo = "INV-" +
-                    DateTime.UtcNow.ToString("yyyyMMddHHmmssfff");
+                    BangladeshTime.Now.ToString("yyyyMMddHHmmssfff");
 
                 sale.Subtotal = sale.Items.Sum(i =>
                     i.Quantity * i.UnitPrice - i.Discount);

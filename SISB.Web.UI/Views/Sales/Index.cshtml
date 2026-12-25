@@ -6,10 +6,10 @@
     ViewData["Title"] = "Sales";
 
     var sales = Model ?? new List<Sale>();
-    var today = DateTime.Today;
+    var today = BangladeshTime.Today;
 
     var todaySales = sales
-        .Where(s => s.SaleDate.Date == today &&
+        .Where(s => BangladeshTime.ToBangladesh(s.SaleDate).Date == today &&
                     s.Status != SaleStatus.Voided)
         .ToList();
 
@@ -185,16 +185,16 @@
                             <tr class="sale-row"
                                 data-payment="@sale.PaymentMethod"
                                 data-status="@sale.Status"
-                                data-date="@sale.SaleDate.ToString("yyyy-MM-dd")">
+                                data-date="@BangladeshTime.ToBangladesh(sale.SaleDate).ToString("yyyy-MM-dd")">
 
                                 <td class="sa-inv">
                                     @sale.InvoiceNo
                                 </td>
 
                                 <td class="sa-when">
-                                    @sale.SaleDate.ToString("dd MMM yyyy")
+                                    @BangladeshTime.ToBangladesh(sale.SaleDate).ToString("dd MMM yyyy")
                                     <small>
-                                        @sale.SaleDate.ToString("hh:mm tt")
+                                        @BangladeshTime.ToBangladesh(sale.SaleDate).ToString("hh:mm tt")
                                     </small>
                                 </td>
 

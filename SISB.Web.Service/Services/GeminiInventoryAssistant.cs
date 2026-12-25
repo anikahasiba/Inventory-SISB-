@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
@@ -19,17 +20,20 @@ public sealed class GeminiInventoryAssistant : IInventoryAssistantEngine
     private readonly ApplicationDbContext _db;
     private readonly IConfiguration _configuration;
     private readonly IAssistantSettingsStore _settingsStore;
+    private readonly ILogger<GeminiInventoryAssistant> _logger;
 
     public GeminiInventoryAssistant(
         HttpClient http,
         ApplicationDbContext db,
         IConfiguration configuration,
-        IAssistantSettingsStore settingsStore)
+        IAssistantSettingsStore settingsStore,
+        ILogger<GeminiInventoryAssistant> logger)
     {
         _http = http;
         _db = db;
         _configuration = configuration;
         _settingsStore = settingsStore;
+        _logger = logger;
     }
 
     public async Task<string> AskAsync(
@@ -92,55 +96,51 @@ public sealed class GeminiInventoryAssistant : IInventoryAssistantEngine
             + "\n\nUSER QUESTION:\n" + question;
 
         var requestUriBase = new Uri(baseUrl.TrimEnd('/') + "/");
-        using var request = new HttpRequestMessage();
-        request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+        HttpMethod requestMethod;
+        Uri requestUri;
+        string requestBody;
 
         if (provider == "Gemini")
         {
-            request.Method = HttpMethod.Post;
-            request.RequestUri = new Uri(
+            requestMethod = HttpMethod.Post;
+            requestUri = new Uri(
                 requestUriBase,
                 $"v1beta/models/{Uri.EscapeDataString(NormalizeGeminiModelId(model))}:generateContent");
-            request.Headers.Add("x-goog-api-key", apiKey);
-            request.Content = new StringContent(
-                JsonSerializer.Serialize(new
+            requestBody = JsonSerializer.Serialize(new
+            {
+                contents = new[]
                 {
-                    contents = new[]
-                    {
-                        new { role = "user", parts = new[] { new { text = systemPrompt + "\n\n" + userPrompt } } }
-                    },
-                    generationConfig = new { temperature = 0.2, maxOutputTokens = 900 }
-                }),
-                Encoding.UTF8,
-                "application/json");
+                    new { role = "user", parts = new[] { new { text = systemPrompt + "\n\n" + userPrompt } } }
+                },
+                generationConfig = new { temperature = 0.2, maxOutputTokens = 900 }
+            });
         }
         else if (provider == "OpenAICompatible")
         {
-            request.Method = HttpMethod.Post;
-            request.RequestUri = new Uri(requestUriBase, "chat/completions");
-            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
-            request.Content = new StringContent(
-                JsonSerializer.Serialize(new
+            requestMethod = HttpMethod.Post;
+            requestUri = new Uri(requestUriBase, "chat/completions");
+            requestBody = JsonSerializer.Serialize(new
+            {
+                model,
+                messages = new[]
                 {
-                    model,
-                    messages = new[]
-                    {
-                        new { role = "system", content = systemPrompt },
-                        new { role = "user", content = userPrompt }
-                    },
-                    max_completion_tokens = 900
-                }),
-                Encoding.UTF8,
-                "application/json");
+                    new { role = "system", content = systemPrompt },
+                    new { role = "user", content = userPrompt }
+                },
+                max_completion_tokens = 900
+            });
         }
         else
         {
             throw new InvalidOperationException("The selected AI provider is not supported.");
         }
 
-        using var response = await _http.SendAsync(
-            request,
-            HttpCompletionOption.ResponseHeadersRead,
+        using var response = await SendWithTransientRetryAsync(
+            requestMethod,
+            requestUri,
+            requestBody,
+            provider,
+            apiKey,
             cancellationToken);
 
         var body = await response.Content.ReadAsStringAsync(cancellationToken);
@@ -197,6 +197,95 @@ public sealed class GeminiInventoryAssistant : IInventoryAssistantEngine
         }
 
         throw new HttpRequestException($"{provider} returned an empty or unsupported response.");
+    }
+
+    private async Task<HttpResponseMessage> SendWithTransientRetryAsync(
+        HttpMethod method,
+        Uri requestUri,
+        string requestBody,
+        string provider,
+        string apiKey,
+        CancellationToken cancellationToken)
+    {
+        const int maxAttempts = 3;
+
+        for (var attempt = 1; attempt <= maxAttempts; attempt++)
+        {
+            using var request = new HttpRequestMessage(method, requestUri)
+            {
+                Content = new StringContent(requestBody, Encoding.UTF8, "application/json")
+            };
+            request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+
+            if (provider == "Gemini")
+                request.Headers.Add("x-goog-api-key", apiKey);
+            else
+                request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
+
+            HttpResponseMessage response;
+            try
+            {
+                response = await _http.SendAsync(
+                    request,
+                    HttpCompletionOption.ResponseHeadersRead,
+                    cancellationToken);
+            }
+            catch (HttpRequestException ex) when (attempt < maxAttempts)
+            {
+                _logger.LogWarning(
+                    ex,
+                    "{Provider} transport failure on attempt {Attempt}/{MaxAttempts}. Retrying.",
+                    provider,
+                    attempt,
+                    maxAttempts);
+                await Task.Delay(TimeSpan.FromSeconds(attempt), cancellationToken);
+                continue;
+            }
+
+            if (attempt < maxAttempts && IsTransientProviderStatus(response.StatusCode))
+            {
+                var delay = GetRetryDelay(response, attempt);
+                _logger.LogWarning(
+                    "{Provider} returned transient HTTP {StatusCode} on attempt {Attempt}/{MaxAttempts}. Retrying after {Delay}.",
+                    provider,
+                    (int)response.StatusCode,
+                    attempt,
+                    maxAttempts,
+                    delay);
+                response.Dispose();
+                await Task.Delay(delay, cancellationToken);
+                continue;
+            }
+
+            return response;
+        }
+
+        throw new HttpRequestException(
+            $"{provider} could not be reached after {maxAttempts} attempts.");
+    }
+
+    private static bool IsTransientProviderStatus(HttpStatusCode statusCode) =>
+        statusCode is HttpStatusCode.RequestTimeout
+            or HttpStatusCode.TooManyRequests
+            or HttpStatusCode.InternalServerError
+            or HttpStatusCode.BadGateway
+            or HttpStatusCode.ServiceUnavailable
+            or HttpStatusCode.GatewayTimeout;
+
+    private static TimeSpan GetRetryDelay(HttpResponseMessage response, int attempt)
+    {
+        var retryAfter = response.Headers.RetryAfter;
+        var delay = retryAfter?.Delta;
+
+        if (delay == null && retryAfter?.Date is DateTimeOffset retryDate)
+            delay = retryDate - DateTimeOffset.UtcNow;
+
+        if (delay == null || delay < TimeSpan.FromSeconds(1))
+            return TimeSpan.FromSeconds(attempt);
+
+        return delay > TimeSpan.FromSeconds(8)
+            ? TimeSpan.FromSeconds(8)
+            : delay.Value;
     }
 
     private static string NormalizeGeminiModelId(string model)

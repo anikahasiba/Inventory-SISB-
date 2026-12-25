@@ -105,7 +105,7 @@
     <div class="col-md-4">
         <div class="receive-card">
             <div class="receive-label">Total Goods Receipts</div>
-            <div class="receive-stat">@Model.Count</div>
+            <div class="receive-stat">@ViewBag.TotalReceipts</div>
             <small class="text-success">Recorded GRNs</small>
         </div>
     </div>
@@ -184,6 +184,8 @@
                 </tbody>
             </table>
         </div>
+        @{ ViewData["PageParam"] = "orderPage"; ViewBag.PageNumber = ViewBag.OrderPageNumber; ViewBag.PageSize = ViewBag.OrderPageSize; ViewBag.TotalItems = ViewBag.OrderTotalItems; ViewBag.TotalPages = ViewBag.OrderTotalPages; }
+        @await Html.PartialAsync("_Pagination")
     }
 </div>
 

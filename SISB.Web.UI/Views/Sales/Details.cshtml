@@ -28,7 +28,7 @@
             </div>
             <div class="col-md-4">
                 <small class="text-secondary">Sale Date</small>
-                <h5>@Model.SaleDate.ToString("dd MMM yyyy hh:mm tt")</h5>
+                <h5>@BangladeshTime.ToBangladesh(Model.SaleDate).ToString("dd MMM yyyy hh:mm tt")</h5>
             </div>
             <div class="col-md-4">
                 <small class="text-secondary">Status</small>

@@ -122,7 +122,7 @@
         <div class="receive-card">
             <div class="receive-label">Received Today</div>
             <div class="receive-stat">
-                @Model.Count(x => x.ReceivedAt.Date == DateTime.UtcNow.Date)
+                @Model.Count(x => BangladeshTime.ToBangladesh(x.ReceivedAt).Date == BangladeshTime.Today)
             </div>
             <small class="text-success">Goods receipt records</small>
         </div>
@@ -224,7 +224,7 @@
                         <tr>
                             <td><span class="grn-badge">@receipt.GrnNumber</span></td>
                             <td>@receipt.PurchaseOrder?.PoNumber</td>
-                            <td>@receipt.ReceivedAt.ToLocalTime().ToString("dd MMM yyyy, hh:mm tt")</td>
+                            <td>@BangladeshTime.ToBangladesh(receipt.ReceivedAt).ToString("dd MMM yyyy, hh:mm tt")</td>
                             <td>@receipt.ReceivedByUser?.FullName</td>
                             <td>@(receipt.Items?.Count ?? 0)</td>
                             <td>@(string.IsNullOrWhiteSpace(receipt.Notes) ? "—" : receipt.Notes)</td>

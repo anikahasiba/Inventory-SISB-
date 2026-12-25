@@ -217,6 +217,16 @@
                                             @(order.Status == PurchaseOrderStatus.Draft ? "Review" : "View")
                                         </a>
 
+                                        @if (order.Status == PurchaseOrderStatus.Approved || order.Status == PurchaseOrderStatus.PartiallyReceived)
+                                        {
+                                            <a asp-controller="MReceive"
+                                               asp-action="Create"
+                                               asp-route-purchaseOrderId="@order.PurchaseOrderId"
+                                               class="pu-link pu-review-link">
+                                                Receive stock
+                                            </a>
+                                        }
+
                                         @if (order.Status == PurchaseOrderStatus.Draft)
                                         {
                                             <a asp-action="Edit"

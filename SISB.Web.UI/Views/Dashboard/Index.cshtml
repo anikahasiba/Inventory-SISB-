@@ -222,7 +222,7 @@
                                             @sale.InvoiceNo
                                         </div>
                                         <small class="text-muted">
-                                            @sale.SaleDate.ToString("dd MMM yyyy")
+                                            @BangladeshTime.ToBangladesh(sale.SaleDate).ToString("dd MMM yyyy")
                                         </small>
                                     </td>
 

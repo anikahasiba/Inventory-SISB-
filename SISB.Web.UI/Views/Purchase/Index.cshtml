@@ -8,7 +8,7 @@
     var suppliers = ViewBag.Suppliers as List<Supplier>
                     ?? new List<Supplier>();
 
-    var today = DateOnly.FromDateTime(DateTime.Today);
+    var today = DateOnly.FromDateTime(BangladeshTime.Today);
 
     string StatusClass(PurchaseOrderStatus status) => status switch
     {
@@ -173,7 +173,7 @@
                             <tr>
                                 <td class="pu-po">@order.PoNumber</td>
                                 <td>@order.Supplier?.Name</td>
-                                <td>@order.OrderDate.ToString("dd MMM yyyy")</td>
+                                <td>@BangladeshTime.ToBangladesh(order.OrderDate).ToString("dd MMM yyyy")</td>
 
                                 <td class="pu-date">
                                     @if (order.Status == PurchaseOrderStatus.Received)

@@ -333,9 +333,11 @@
 
         </div>
 
+        @await Html.PartialAsync("_Pagination")
+
         <div class="sp-table-footer">
             <span>
-                Showing <strong>@Model.Count</strong> supplier records
+                Showing <strong>@ViewBag.TotalItems</strong> supplier records
             </span>
 
             <span>

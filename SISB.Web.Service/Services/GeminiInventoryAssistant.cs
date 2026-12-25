@@ -64,7 +64,9 @@ public sealed class GeminiInventoryAssistant : IInventoryAssistantEngine
         if (!Uri.TryCreate(baseUrl, UriKind.Absolute, out _))
             throw new InvalidOperationException("The AI provider base URL is invalid. Update it in Settings.");
 
-        var snapshot = await BuildInventoryContextAsync(cancellationToken);
+        var snapshot = ShouldIncludeInventorySnapshot(question)
+            ? await BuildInventoryContextAsync(cancellationToken)
+            : "No SISB database snapshot was requested for this general question. Do not make claims about private SISB records.";
         var systemPrompt = """
             You are SISB SmartStock's helpful general-purpose AI assistant with strong expertise in inventory management, retail operations, small-business management, software, and everyday questions.
 
@@ -221,20 +223,40 @@ public sealed class GeminiInventoryAssistant : IInventoryAssistantEngine
         throw new HttpRequestException($"{provider} returned an empty or unsupported response.");
     }
 
+    private static bool ShouldIncludeInventorySnapshot(string question)
+    {
+        var value = question.ToLowerInvariant();
+        string[] inventorySignals =
+        {
+            "sisb", "inventory", "stock", "product", "products", "category", "categories",
+            "supplier", "suppliers", "customer", "customers", "purchase", "purchases",
+            "sales", "sale", "invoice", "reorder", "warehouse", "batch", "grn",
+            "goods receipt", "low stock", "out of stock", "due balance", "outstanding balance",
+            "profit", "revenue", "alert", "forecast", "demand", "stock movement",
+            "স্টক", "পণ্য", "পণ্যের", "বিক্রয়", "ক্রয়", "সরবরাহকারী", "গ্রাহক",
+            "গুদাম", "মজুদ", "বাকি", "লাভ", "রিঅর্ডার", "ক্যাটাগরি"
+        };
+
+        return inventorySignals.Any(signal => value.Contains(signal, StringComparison.Ordinal));
+    }
+
     private static bool ShouldUseGoogleSearch(string question)
     {
         var value = question.ToLowerInvariant();
 
         string[] searchSignals =
         {
-            "search the web", "search online", "look online", "google it", "browse the web",
+            "search the web", "search online", "search outside", "outside browser",
+            "look online", "look up online", "find online", "google it", "browse the web",
             "latest", "most recent", "up to date", "up-to-date", "current version",
-            "current price", "today's price", "market price", "exchange rate",
-            "news", "weather", "forecast today", "release notes", "documentation",
-            "official docs", "api docs", "model availability", "supported models",
-            "current law", "latest law", "regulation", "policy update", "as of 2026",
+            "current price", "today's price", "market price", "price in bangladesh",
+            "exchange rate", "news", "weather", "forecast today", "release notes",
+            "documentation", "official docs", "api docs", "model availability",
+            "supported models", "current law", "latest law", "regulation",
+            "policy update", "as of 2026", "best laptop", "best phone", "best software",
+            "best model", "best provider", "compare these products", "product reviews",
             "২০২৬ সালের", "সর্বশেষ", "বর্তমান দাম", "আজকের আবহাওয়া", "আজকের খবর",
-            "সাম্প্রতিক", "অনলাইনে খুঁজে", "ওয়েবে খুঁজে"
+            "সাম্প্রতিক", "অনলাইনে খুঁজে", "ওয়েবে খুঁজে", "ইন্টারনেটে খুঁজে"
         };
 
         return searchSignals.Any(signal => value.Contains(signal, StringComparison.Ordinal));

@@ -62,7 +62,7 @@ builder.Services
         options.Lockout.MaxFailedAccessAttempts = 5;
         options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
 
-        // Staff accounts are provisioned by an Owner; public registration is disabled.
+        // Public registration is enabled; AccountController always assigns Sales Staff.
         options.SignIn.RequireConfirmedEmail = false;
     })
     .AddEntityFrameworkStores<ApplicationDbContext>()

@@ -21,6 +21,63 @@ public class AccountController : Controller
 
     [AllowAnonymous]
     [HttpGet]
+    public IActionResult Register() => View(new SISB.Web.UI.ViewModels.Account.RegisterViewModel());
+
+    [AllowAnonymous]
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Register(SISB.Web.UI.ViewModels.Account.RegisterViewModel model)
+    {
+        model.FullName = (model.FullName ?? string.Empty).Trim();
+        model.Email = (model.Email ?? string.Empty).Trim();
+
+        if (!ModelState.IsValid)
+            return View(model);
+
+        if (await _userManager.FindByEmailAsync(model.Email) != null)
+        {
+            ModelState.AddModelError(nameof(model.Email), "An account with this email already exists.");
+            return View(model);
+        }
+
+        var user = new ApplicationUser
+        {
+            FullName = model.FullName,
+            Email = model.Email,
+            UserName = model.Email,
+            IsActive = true,
+            LockoutEnabled = true,
+            CreatedAt = DateTime.UtcNow
+        };
+
+        var createResult = await _userManager.CreateAsync(user, model.Password);
+        if (!createResult.Succeeded)
+        {
+            foreach (var error in createResult.Errors)
+                ModelState.AddModelError(string.Empty, error.Description);
+
+            return View(model);
+        }
+
+        // Public registration is permanently restricted to the least-privileged staff role.
+        var roleResult = await _userManager.AddToRoleAsync(user, SisbRoles.SalesStaff);
+        if (!roleResult.Succeeded)
+        {
+            await _userManager.DeleteAsync(user);
+            foreach (var error in roleResult.Errors)
+                ModelState.AddModelError(string.Empty, error.Description);
+
+            return View(model);
+        }
+
+        await _userManager.UpdateSecurityStampAsync(user);
+        await _signInManager.SignInAsync(user, isPersistent: false);
+        TempData["Success"] = "Your Sales Staff account has been created successfully.";
+        return RedirectToAction("Index", "Mysales");
+    }
+
+    [AllowAnonymous]
+    [HttpGet]
     public IActionResult Login(string? returnUrl = null)
     {
         ViewBag.ReturnUrl = returnUrl;

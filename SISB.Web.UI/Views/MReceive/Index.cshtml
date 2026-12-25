@@ -230,4 +230,6 @@
             </tbody>
         </table>
     </div>
+    @{ ViewData["PageParam"] = "receiptPage"; ViewBag.PageNumber = ViewBag.ReceiptPageNumber; ViewBag.PageSize = ViewBag.ReceiptPageSize; ViewBag.TotalItems = ViewBag.ReceiptTotalItems; ViewBag.TotalPages = ViewBag.ReceiptTotalPages; }
+    @await Html.PartialAsync("_Pagination")
 </div>

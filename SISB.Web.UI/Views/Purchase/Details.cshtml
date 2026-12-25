@@ -106,7 +106,7 @@
 
             <div>
                 <p class="pu-sub">Order date</p>
-                <strong>@Model.OrderDate.ToString("dd MMM yyyy")</strong>
+                <strong>@BangladeshTime.ToBangladesh(Model.OrderDate).ToString("dd MMM yyyy")</strong>
             </div>
 
             <div>

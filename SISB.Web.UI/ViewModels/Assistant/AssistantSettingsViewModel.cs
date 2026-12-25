@@ -12,7 +12,7 @@ public sealed class AssistantSettingsViewModel
     public string BaseUrl { get; set; } = "https://generativelanguage.googleapis.com";
 
     [Required, StringLength(150)]
-    public string Model { get; set; } = "gemini-3.5-flash-lite";
+    public string Model { get; set; } = "gemini-helium";
 
     [StringLength(2048)]
     public string? ApiKey { get; set; }

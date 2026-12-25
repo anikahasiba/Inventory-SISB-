@@ -207,7 +207,7 @@
                         @foreach (var movement in Model.Movements)
                         {
                             <tr>
-                                <td>@movement.CreatedAt.ToLocalTime().ToString("dd MMM yyyy hh:mm tt")</td>
+                                <td>@BangladeshTime.ToBangladesh(movement.CreatedAt).ToString("dd MMM yyyy hh:mm tt")</td>
                                 <td class="st-strong">@movement.Product?.Name</td>
                                 <td>@movement.Type</td>
                                 <td class="st-num">
@@ -266,7 +266,7 @@
                                 </td>
                                 <td>@item.Reason</td>
                                 <td>@item.CreatedByUser?.FullName</td>
-                                <td>@item.CreatedAt.ToLocalTime().ToString("dd MMM yyyy")</td>
+                                <td>@BangladeshTime.ToBangladesh(item.CreatedAt).ToString("dd MMM yyyy")</td>
                                 <td>@item.Status</td>
                                 <td>
                                     @if (item.Status == StockAdjustmentStatus.Pending)
@@ -344,7 +344,7 @@
                             <tr>
                                 <td class="st-strong">@count.CountNumber</td>
                                 <td>@count.StartedByUser?.FullName</td>
-                                <td>@count.StartedAt.ToLocalTime().ToString("dd MMM yyyy")</td>
+                                <td>@BangladeshTime.ToBangladesh(count.StartedAt).ToString("dd MMM yyyy")</td>
                                 <td>@count.Items.Count</td>
                                 <td>@count.Status</td>
                                 <td>

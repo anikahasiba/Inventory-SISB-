@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SISB.Facade.Interface;
 using System.Security.Claims;
+using SISB.Framework.Time;
 
 namespace SISB.Web.UI.Controllers.Admin
 {
@@ -25,17 +26,17 @@ namespace SISB.Web.UI.Controllers.Admin
                 .OrderByDescending(s => s.SaleDate)
                 .ToList();
 
-            var today = DateTime.Today;
-            ViewBag.TodayTotal = sales.Where(s => s.SaleDate.Date == today && s.Status != SISB.Entities.SaleStatus.Voided)
+            var today = BangladeshTime.Today;
+            ViewBag.TodayTotal = sales.Where(s => BangladeshTime.ToBangladesh(s.SaleDate).Date == today && s.Status != SISB.Entities.SaleStatus.Voided)
                 .Sum(s => s.Total);
             ViewBag.TodayInvoices = sales.Count(s => s.SaleDate.Date == today && s.Status != SISB.Entities.SaleStatus.Voided);
             ViewBag.TodayDue = sales.Where(s => s.SaleDate.Date == today && s.Status != SISB.Entities.SaleStatus.Voided)
                 .Sum(s => Math.Max(0m, s.Total - s.PaidAmount));
 
             if (fromDate.HasValue)
-                sales = sales.Where(s => s.SaleDate.Date >= fromDate.Value.Date).ToList();
+                sales = sales.Where(s => BangladeshTime.ToBangladesh(s.SaleDate).Date >= fromDate.Value.Date).ToList();
             if (toDate.HasValue)
-                sales = sales.Where(s => s.SaleDate.Date <= toDate.Value.Date).ToList();
+                sales = sales.Where(s => BangladeshTime.ToBangladesh(s.SaleDate).Date <= toDate.Value.Date).ToList();
             if (!string.IsNullOrWhiteSpace(paymentMethod))
                 sales = sales.Where(s => s.PaymentMethod.ToString().Equals(paymentMethod, StringComparison.OrdinalIgnoreCase)).ToList();
             if (!string.IsNullOrWhiteSpace(status))

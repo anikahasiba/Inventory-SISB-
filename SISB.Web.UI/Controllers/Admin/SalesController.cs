@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using SISB.Entities;
 using SISB.Facade.Interface;
 using SISB.Web.UI.ViewModels;
+using SISB.Framework.Time;
 
 namespace SISB.Web.UI.Controllers.Admin
 {
@@ -26,7 +27,7 @@ namespace SISB.Web.UI.Controllers.Admin
         }
 
         [HttpGet]
-        public async Task<IActionResult> Index()
+        public async Task<IActionResult> Index(int page = 1)
         {
             var sales = await _saleFacade.GetSalesAsync();
 
@@ -37,15 +38,23 @@ namespace SISB.Web.UI.Controllers.Admin
             }
 
             var today = sales
-                .Where(s => s.SaleDate.Date == DateTime.Today &&
+                .Where(s => BangladeshTime.ToBangladesh(s.SaleDate).Date == BangladeshTime.Today &&
                             s.Status != SaleStatus.Voided)
                 .ToList();
 
             ViewBag.TodayTotal = today.Sum(s => s.Total);
             ViewBag.TodayPaid = today.Sum(s => s.PaidAmount);
             ViewBag.TodayInvoices = today.Count;
-
-            return View(sales);
+            sales = sales.OrderByDescending(s => s.SaleDate).ToList();
+            const int pageSize = 10;
+            var totalItems = sales.Count;
+            var totalPages = Math.Max(1, (int)Math.Ceiling(totalItems / (double)pageSize));
+            page = Math.Clamp(page, 1, totalPages);
+            ViewBag.PageNumber = page;
+            ViewBag.PageSize = pageSize;
+            ViewBag.TotalItems = totalItems;
+            ViewBag.TotalPages = totalPages;
+            return View(sales.Skip((page - 1) * pageSize).Take(pageSize).ToList());
         }
 
         [HttpGet]
@@ -186,7 +195,7 @@ namespace SISB.Web.UI.Controllers.Admin
 
             var sale = new Sale
             {
-                InvoiceNo = "INV-" + DateTime.UtcNow.ToString("yyyyMMddHHmmssfff"),
+                InvoiceNo = "INV-" + BangladeshTime.Now.ToString("yyyyMMddHHmmssfff"),
                 CustomerId = model.CustomerId,
                 SaleDate = DateTime.UtcNow,
                 Subtotal = subtotal,

@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using SISB.Entities;
 using SISB.Facade.Interface;
 using SISB.Web.UI.ViewModels;
+using SISB.Framework.Time;
 using System.Security.Claims;
 
 namespace SISB.Web.UI.Controllers.Admin
@@ -31,7 +32,8 @@ namespace SISB.Web.UI.Controllers.Admin
         public async Task<IActionResult> Index(
             string? search,
             string? status,
-            int? supplierId)
+            int? supplierId,
+            int page = 1)
         {
             var allOrders = await _purchaseFacade.GetPurchaseOrdersAsync();
             var orders = allOrders;
@@ -66,7 +68,7 @@ namespace SISB.Web.UI.Controllers.Admin
                     .ToList();
             }
 
-            var today = DateOnly.FromDateTime(DateTime.Today);
+            var today = DateOnly.FromDateTime(BangladeshTime.Today);
 
             ViewBag.TotalOrders = orders.Count;
             ViewBag.DraftOrders = allOrders.Count(x => x.Status == PurchaseOrderStatus.Draft);
@@ -92,8 +94,16 @@ namespace SISB.Web.UI.Controllers.Admin
             ViewBag.Status = status;
             ViewBag.SupplierId = supplierId;
             ViewBag.Suppliers = await _supplierFacade.GetSuppliersAsync();
-
-            return View(orders);
+            orders = orders.OrderByDescending(x => x.OrderDate).ToList();
+            const int pageSize = 10;
+            var totalItems = orders.Count;
+            var totalPages = Math.Max(1, (int)Math.Ceiling(totalItems / (double)pageSize));
+            page = Math.Clamp(page, 1, totalPages);
+            ViewBag.PageNumber = page;
+            ViewBag.PageSize = pageSize;
+            ViewBag.TotalItems = totalItems;
+            ViewBag.TotalPages = totalPages;
+            return View(orders.Skip((page - 1) * pageSize).Take(pageSize).ToList());
         }
 
         // =========================================
@@ -107,7 +117,7 @@ namespace SISB.Web.UI.Controllers.Admin
             return View("Form", new PurchaseOrderViewModel
             {
                 ExpectedDate = DateOnly.FromDateTime(
-                    DateTime.Today.AddDays(7)),
+                    BangladeshTime.Today.AddDays(7)),
                 Items = new List<PurchaseOrderItemViewModel>
                 {
                     new()
@@ -169,7 +179,7 @@ namespace SISB.Web.UI.Controllers.Admin
             {
                 PoNumber = await GeneratePoNumber(),
                 SupplierId = model.SupplierId,
-                OrderDate = DateTime.Now,
+                OrderDate = DateTime.UtcNow,
                 ExpectedDate = model.ExpectedDate,
                 CreatedBy = userId,
                 Status = model.ActionType == "Approve"
@@ -537,7 +547,7 @@ namespace SISB.Web.UI.Controllers.Admin
                 ? 1
                 : orders.Max(x => x.PurchaseOrderId) + 1;
 
-            return $"PO-{DateTime.Today:yyyy}-{nextNumber:D4}";
+            return $"PO-{BangladeshTime.Today:yyyy}-{nextNumber:D4}";
         }
     }
 }

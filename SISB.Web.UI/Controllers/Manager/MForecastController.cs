@@ -1,13 +1,16 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc;
 
 namespace SISB.Web.UI.Controllers.Manager
 {
-[Microsoft.AspNetCore.Authorization.Authorize(Roles = "Owner,Manager")]
+    [Microsoft.AspNetCore.Authorization.Authorize(Roles = "Owner,Manager")]
     public class MForecastController : Controller
     {
+        [HttpGet]
         public IActionResult Index()
         {
-            return View();
+            // Avoid the legacy static manager forecast prototype. Both roles use
+            // the same database-backed Smart Reorder workflow.
+            return RedirectToAction("Index", "Reorder");
         }
     }
 }

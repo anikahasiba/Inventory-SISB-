@@ -8,7 +8,7 @@
     var suppliers = ViewBag.Suppliers as List<Supplier>
                     ?? new List<Supplier>();
 
-    var today = DateOnly.FromDateTime(DateTime.Today);
+    var today = DateOnly.FromDateTime(BangladeshTime.Today);
 
     string StatusClass(PurchaseOrderStatus status) => status switch
     {
@@ -173,7 +173,7 @@
                             <tr>
                                 <td class="pu-po">@order.PoNumber</td>
                                 <td>@order.Supplier?.Name</td>
-                                <td>@order.OrderDate.ToString("dd MMM yyyy")</td>
+                                <td>@BangladeshTime.ToBangladesh(order.OrderDate).ToString("dd MMM yyyy")</td>
 
                                 <td class="pu-date">
                                     @if (order.Status == PurchaseOrderStatus.Received)
@@ -217,6 +217,16 @@
                                             @(order.Status == PurchaseOrderStatus.Draft ? "Review" : "View")
                                         </a>
 
+                                        @if (order.Status == PurchaseOrderStatus.Approved || order.Status == PurchaseOrderStatus.PartiallyReceived)
+                                        {
+                                            <a asp-controller="MReceive"
+                                               asp-action="Create"
+                                               asp-route-purchaseOrderId="@order.PurchaseOrderId"
+                                               class="pu-link pu-review-link">
+                                                Receive stock
+                                            </a>
+                                        }
+
                                         @if (order.Status == PurchaseOrderStatus.Draft)
                                         {
                                             <a asp-action="Edit"
@@ -250,6 +260,8 @@
             </table>
 
         </div>
+
+        @await Html.PartialAsync("_Pagination")
 
         <p class="pu-foot">
             Draft orders can be reviewed, edited or deleted. Approve only after checking every line. Approval is an internal status change; stock is updated through Goods Receipt.

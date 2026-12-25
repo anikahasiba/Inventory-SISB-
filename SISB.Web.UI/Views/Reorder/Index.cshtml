@@ -106,7 +106,7 @@
             <div class="text-secondary small">
                 @if (Model.LastUpdated.HasValue)
                 {
-                    <span>Latest suggestion: @Model.LastUpdated.Value.ToLocalTime().ToString("dd MMM yyyy, hh:mm tt")</span>
+                    <span>Latest suggestion: @BangladeshTime.ToBangladesh(Model.LastUpdated.Value).ToString("dd MMM yyyy, hh:mm tt")</span>
                 }
                 else
                 {
@@ -235,6 +235,8 @@
                 </tbody>
             </table>
         </div>
+
+        @await Html.PartialAsync("_Pagination")
 
         <div class="sr-summary mt-3">
             <div>

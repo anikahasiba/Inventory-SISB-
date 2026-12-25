@@ -3,6 +3,7 @@ using SISB.DataAccess.Interface;
 using SISB.Entities;
 using SISB.Entities.Forecasting;
 using SISB.Facade.Interface;
+using SISB.Framework.Time;
 
 namespace SISB.Facade.Implementation
 {
@@ -36,10 +37,10 @@ namespace SISB.Facade.Implementation
             if (_options.KaggleStoreNumber is not (>= 1 and <= 54))
                 throw new InvalidOperationException("Configure KaggleStoreNumber (1–54); it is not a SISB warehouse ID.");
 
-            var todayUtc = DateOnly.FromDateTime(DateTime.UtcNow);
-            var historyStart = todayUtc.AddDays(-_options.HistoryDays);
+            var todayBangladesh = DateOnly.FromDateTime(BangladeshTime.Today);
+            var historyStart = todayBangladesh.AddDays(-_options.HistoryDays);
             var data = await _historyRepository.GetProductHistoryAsync(
-                productId, _options.CategoryFamilyCodes, historyStart, todayUtc, cancellationToken);
+                productId, _options.CategoryFamilyCodes, historyStart, todayBangladesh, cancellationToken);
 
             if (data == null)
                 throw new KeyNotFoundException($"Active product {productId} was not found.");
@@ -62,7 +63,7 @@ namespace SISB.Facade.Implementation
                 ProductId = productId,
                 StoreNbr = _options.KaggleStoreNumber.Value,
                 FamilyCode = familyCode,
-                ForecastStartDate = todayUtc,
+                ForecastStartDate = todayBangladesh,
                 Horizon = horizon,
                 History = data.FamilyDailySales.Select(x => new MlHistoryPoint
                 {

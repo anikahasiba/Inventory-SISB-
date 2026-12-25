@@ -21,17 +21,27 @@ namespace SISB.Web.UI.Controllers.Admin
         }
 
         [HttpGet]
-        public async Task<IActionResult> Index()
+        public async Task<IActionResult> Index(int orderPage = 1, int receiptPage = 1)
         {
             var receipts = await _goodsReceiptFacade.GetGoodsReceiptsAsync();
             var orders = await _purchaseOrderFacade.GetPurchaseOrdersAsync();
 
-            ViewBag.ReceivableOrders = orders
-                .Where(po => po.Status == PurchaseOrderStatus.Approved ||
-                             po.Status == PurchaseOrderStatus.PartiallyReceived)
-                .ToList();
-
-            return View(receipts);
+            var receivableOrders = orders
+                .Where(po => po.Status == PurchaseOrderStatus.Approved || po.Status == PurchaseOrderStatus.PartiallyReceived)
+                .OrderByDescending(po => po.OrderDate).ToList();
+            const int pageSize = 10;
+            var orderTotalPages = Math.Max(1, (int)Math.Ceiling(receivableOrders.Count / (double)pageSize));
+            orderPage = Math.Clamp(orderPage, 1, orderTotalPages);
+            ViewBag.OrderPageNumber = orderPage; ViewBag.OrderPageSize = pageSize;
+            ViewBag.OrderTotalItems = receivableOrders.Count; ViewBag.OrderTotalPages = orderTotalPages;
+            ViewBag.ReceivableOrders = receivableOrders.Skip((orderPage - 1) * pageSize).Take(pageSize).ToList();
+            receipts = receipts.OrderByDescending(r => r.ReceivedAt).ToList();
+            ViewBag.TotalReceipts = receipts.Count;
+            var receiptTotalPages = Math.Max(1, (int)Math.Ceiling(receipts.Count / (double)pageSize));
+            receiptPage = Math.Clamp(receiptPage, 1, receiptTotalPages);
+            ViewBag.ReceiptPageNumber = receiptPage; ViewBag.ReceiptPageSize = pageSize;
+            ViewBag.ReceiptTotalItems = receipts.Count; ViewBag.ReceiptTotalPages = receiptTotalPages;
+            return View(receipts.Skip((receiptPage - 1) * pageSize).Take(pageSize).ToList());
         }
 
         [HttpGet]

@@ -15,7 +15,7 @@ namespace SISB.Web.UI.Controllers.Admin
             _supplierFacade = supplierFacade;
         }
         [HttpGet]
-        public async Task<IActionResult> Index(string? search,string? paymentTerms,bool showInactive = false)
+        public async Task<IActionResult> Index(string? search,string? paymentTerms,bool showInactive = false, int page = 1)
         {
             var suppliers = await _supplierFacade.GetSuppliersAsync();
 
@@ -70,8 +70,16 @@ namespace SISB.Web.UI.Controllers.Admin
             ViewBag.Search = search;
             ViewBag.PaymentTerms = paymentTerms;
             ViewBag.ShowInactive = showInactive;
-
-            return View(suppliers);
+            suppliers = suppliers.OrderBy(s => s.Name).ToList();
+            const int pageSize = 10;
+            var totalItems = suppliers.Count;
+            var totalPages = Math.Max(1, (int)Math.Ceiling(totalItems / (double)pageSize));
+            page = Math.Clamp(page, 1, totalPages);
+            ViewBag.PageNumber = page;
+            ViewBag.PageSize = pageSize;
+            ViewBag.TotalItems = totalItems;
+            ViewBag.TotalPages = totalPages;
+            return View(suppliers.Skip((page - 1) * pageSize).Take(pageSize).ToList());
         }
         public async Task<IActionResult> Create()
         {

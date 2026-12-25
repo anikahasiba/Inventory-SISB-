@@ -377,7 +377,7 @@
                                         <div class="sa-product-name">@count.CountNumber</div>
                                         <div class="sa-subtext">Count #@count.StockCountId</div>
                                     </td>
-                                    <td class="sa-tabular">@count.StartedAt.ToLocalTime().ToString("dd MMM yyyy, HH:mm")</td>
+                                    <td class="sa-tabular">@BangladeshTime.ToBangladesh(count.StartedAt).ToString("dd MMM yyyy, HH:mm")</td>
                                     <td>@(count.StartedByUser?.FullName ?? "Unknown")</td>
                                     <td class="sa-right sa-tabular">@count.Items.Count</td>
                                     <td class="sa-right sa-tabular @varianceClass"><strong>@variance.ToString("+0.###;-0.###;0")</strong></td>
@@ -497,7 +497,7 @@
                                 : movement.Type == StockMovementType.Purchase ? "sa-chip-purchase"
                                 : movement.Type == StockMovementType.Adjustment ? "sa-chip-adjustment" : "sa-chip-muted";
                             <tr>
-                                <td class="sa-muted sa-date-cell">@movement.CreatedAt.ToLocalTime().ToString("dd MMM yyyy, HH:mm")</td>
+                                <td class="sa-muted sa-date-cell">@BangladeshTime.ToBangladesh(movement.CreatedAt).ToString("dd MMM yyyy, HH:mm")</td>
                                 <td class="sa-product-name">@movement.Product?.Name</td>
                                 <td><span class="sa-chip @movementTypeClass">@movement.Type</span></td>
                                 <td class="sa-right sa-tabular @(movement.Quantity >= 0 ? "sa-positive" : "sa-negative")"><strong>@movement.Quantity.ToString("+0.###;-0.###;0")</strong></td>

@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using SISB.DataAccess;
 using SISB.Entities;
 using SISB.Web.UI.ViewModels.Report;
+using SISB.Framework.Time;
 
 namespace SISB.Web.UI.Controllers.Admin
 {
@@ -28,7 +29,7 @@ namespace SISB.Web.UI.Controllers.Admin
             int page = 1,
             bool exportAll = false)
         {
-            var today = DateTime.Today;
+            var today = BangladeshTime.Today;
             var from = (fromDate ?? today.AddDays(-29)).Date;
             var to = (toDate ?? today).Date;
 
@@ -46,7 +47,8 @@ namespace SISB.Web.UI.Controllers.Admin
                 Search = search ?? string.Empty
             };
 
-            var endDate = to.AddDays(1);
+            var fromUtc = BangladeshTime.ToUtc(from);
+            var endUtc = BangladeshTime.ToUtc(to.AddDays(1));
             var canViewCosts = User.IsInRole("Owner");
 
             switch (reportType.ToLowerInvariant())
@@ -59,8 +61,8 @@ namespace SISB.Web.UI.Controllers.Admin
                         var query = _context.Sales
                             .AsNoTracking()
                             .Where(s =>
-                                s.SaleDate >= from &&
-                                s.SaleDate < endDate &&
+                                s.SaleDate >= fromUtc &&
+                                s.SaleDate < endUtc &&
                                 s.Status == SaleStatus.Confirmed);
 
                         if (!string.IsNullOrWhiteSpace(search))
@@ -149,8 +151,8 @@ namespace SISB.Web.UI.Controllers.Admin
                         var query = _context.StockMovements
                             .AsNoTracking()
                             .Where(m =>
-                                m.CreatedAt >= from &&
-                                m.CreatedAt < endDate);
+                                m.CreatedAt >= fromUtc &&
+                                m.CreatedAt < endUtc);
 
                         if (!string.IsNullOrWhiteSpace(search))
                         {
@@ -195,8 +197,8 @@ namespace SISB.Web.UI.Controllers.Admin
                         var query = _context.PurchaseOrders
                             .AsNoTracking()
                             .Where(p =>
-                                p.OrderDate >= from &&
-                                p.OrderDate < endDate);
+                                p.OrderDate >= fromUtc &&
+                                p.OrderDate < endUtc);
 
                         if (!string.IsNullOrWhiteSpace(search))
                         {
@@ -367,7 +369,7 @@ namespace SISB.Web.UI.Controllers.Admin
                         row.Reference,
                         row.Name,
                         row.Category,
-                        row.Date == default ? "" : row.Date.ToString("yyyy-MM-dd HH:mm"),
+                        row.Date == default ? "" : BangladeshTime.Format(row.Date, "yyyy-MM-dd HH:mm"),
                         row.Status,
                         row.Quantity.ToString("0.###"),
                         row.UnitPrice.ToString("0.00"),
@@ -386,7 +388,7 @@ namespace SISB.Web.UI.Controllers.Admin
             return File(
                 bytes,
                 "text/csv",
-                $"{model.ReportType}-report-{DateTime.Now:yyyyMMddHHmmss}.csv"
+                $"{model.ReportType}-report-{BangladeshTime.Now:yyyyMMddHHmmss}.csv"
             );
         }
 

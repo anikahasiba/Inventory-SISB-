@@ -18,7 +18,7 @@ namespace SISB.Web.UI.Controllers.Admin
         // READ
         // =========================
         [HttpGet]
-        public async Task<IActionResult> Index(string? search)
+        public async Task<IActionResult> Index(string? search, int page = 1)
         {
             var customers = await _customerFacade.GetCustomersAsync();
 
@@ -54,7 +54,16 @@ namespace SISB.Web.UI.Controllers.Admin
                 c.CreditLimit > 0 &&
                 c.DueBalance >= c.CreditLimit * 0.8m);
 
-            return View(customers);
+            customers = customers.OrderBy(c => c.Name).ToList();
+            const int pageSize = 10;
+            var totalItems = customers.Count;
+            var totalPages = Math.Max(1, (int)Math.Ceiling(totalItems / (double)pageSize));
+            page = Math.Clamp(page, 1, totalPages);
+            ViewBag.PageNumber = page;
+            ViewBag.PageSize = pageSize;
+            ViewBag.TotalItems = totalItems;
+            ViewBag.TotalPages = totalPages;
+            return View(customers.Skip((page - 1) * pageSize).Take(pageSize).ToList());
         }
 
         // =========================

@@ -67,7 +67,7 @@
                     var due = Math.Max(0m, sale.Total - sale.PaidAmount);
                     <tr>
                         <td class="fw-semibold">@sale.InvoiceNo</td>
-                        <td>@sale.SaleDate.ToLocalTime().ToString("dd MMM yyyy, hh:mm tt")</td>
+                        <td>@BangladeshTime.ToBangladesh(sale.SaleDate).ToString("dd MMM yyyy, hh:mm tt")</td>
                         <td>@(sale.Customer?.Name ?? "Walk-in")</td>
                         <td>@sale.Items.Count</td>
                         <td>৳@sale.Total.ToString("N2")</td>

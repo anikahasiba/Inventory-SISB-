@@ -15,7 +15,7 @@
 
     <div class="card card-body mb-3">
         <div class="row g-3">
-            <div class="col-md-3"><span class="text-muted d-block small">Return date</span><strong>@Model.ReturnDate.ToLocalTime().ToString("dd MMM yyyy, hh:mm tt")</strong></div>
+            <div class="col-md-3"><span class="text-muted d-block small">Return date</span><strong>@BangladeshTime.ToBangladesh(Model.ReturnDate).ToString("dd MMM yyyy, hh:mm tt")</strong></div>
             <div class="col-md-3"><span class="text-muted d-block small">Customer</span><strong>@(Model.Sale.Customer?.Name ?? "Walk-in")</strong></div>
             <div class="col-md-3"><span class="text-muted d-block small">Processed by</span><strong>@Model.ProcessedByUser.FullName</strong></div>
             <div class="col-md-3"><span class="text-muted d-block small">Refund amount</span><strong>৳@Model.TotalAmount.ToString("N2")</strong></div>

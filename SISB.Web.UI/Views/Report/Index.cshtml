@@ -28,7 +28,7 @@
 
     string DateText(DateTime date)
     {
-        return date.ToString("dd MMM yyyy");
+        return BangladeshTime.ToBangladesh(date).ToString("dd MMM yyyy");
     }
 
     string StatusClass(string status)
@@ -724,7 +724,7 @@
                 </span>
 
                 <span>
-                    Generated: @DateTime.Now.ToString("dd MMM yyyy hh:mm tt")
+                    Generated: @BangladeshTime.Now.ToString("dd MMM yyyy hh:mm tt")
                 </span>
             </div>
 

@@ -76,7 +76,7 @@
                 @foreach (var item in Model)
                 {
                     <tr>
-                        <td>@item.CreatedAt.ToString("dd MMM yyyy HH:mm:ss")</td>
+                        <td>@BangladeshTime.ToBangladesh(item.CreatedAt).ToString("dd MMM yyyy HH:mm:ss")</td>
                         <td>@(item.User?.FullName ?? item.UserId)</td>
                         <td>@item.Entity</td>
                         <td><span class="badge text-bg-secondary">@item.Action</span></td>

@@ -2,6 +2,7 @@ using System.Data;
 using Microsoft.EntityFrameworkCore;
 using SISB.DataAccess.Interface;
 using SISB.Entities;
+using SISB.Framework.Time;
 using SISB.Entities.Forecasting;
 
 namespace SISB.DataAccess.Implementation
@@ -321,8 +322,8 @@ namespace SISB.DataAccess.Implementation
                 var firstSuggestion = group.First();
                 var supplier = firstSuggestion.Supplier ?? firstSuggestion.Product.PreferredSupplier!;
                 var leadTimeDays = supplier.LeadTimeDays > 0 ? supplier.LeadTimeDays : 7;
-                var poNumber = $"PO-{DateTime.UtcNow:yyyyMMddHHmmss}-{Guid.NewGuid():N}";
-                var expectedDate = DateOnly.FromDateTime(DateTime.UtcNow.Date.AddDays(leadTimeDays));
+                var poNumber = $"PO-{BangladeshTime.Now:yyyyMMddHHmmss}-{Guid.NewGuid():N}";
+                var expectedDate = DateOnly.FromDateTime(BangladeshTime.Today.AddDays(leadTimeDays));
 
                 var items = group.Select(s =>
                 {

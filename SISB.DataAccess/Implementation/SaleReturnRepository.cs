@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using System.Data;
 using SISB.DataAccess.Interface;
 using SISB.Entities;
+using SISB.Framework.Time;
 
 namespace SISB.DataAccess.Implementation
 {
@@ -158,7 +159,7 @@ namespace SISB.DataAccess.Implementation
                     ? SaleStatus.Returned
                     : SaleStatus.PartiallyReturned;
 
-                saleReturn.ReturnNo = $"RET-{DateTime.UtcNow:yyyyMMddHHmmssfff}";
+                saleReturn.ReturnNo = $"RET-{BangladeshTime.Now:yyyyMMddHHmmssfff}";
                 saleReturn.ReturnDate = DateTime.UtcNow;
                 saleReturn.TotalAmount = refundTotal;
                 saleReturn.Items = trustedLines;

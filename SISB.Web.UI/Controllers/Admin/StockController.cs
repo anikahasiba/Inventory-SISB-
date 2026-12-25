@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using SISB.DataAccess;
 using SISB.Entities;
 using SISB.Web.UI.ViewModels.Stock;
+using SISB.Framework.Time;
 using System.Security.Claims;
 using System.Data;
 
@@ -549,7 +550,7 @@ namespace SISB.Web.UI.Controllers.Admin
 
             var count = new StockCount
             {
-                CountNumber = $"SC-{DateTime.UtcNow:yyyyMMddHHmmss}",
+                CountNumber = $"SC-{BangladeshTime.Now:yyyyMMddHHmmss}",
                 StartedBy = CurrentUserId,
                 StartedAt = DateTime.UtcNow,
                 Status = StockCountStatus.Draft,

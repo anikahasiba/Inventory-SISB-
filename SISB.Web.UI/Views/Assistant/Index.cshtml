@@ -10,7 +10,7 @@
     <header class="as-top">
         <div>
             <h2>AI Inventory Assistant</h2>
-            <p>Ask questions about your live stock, sales, products, reorder suggestions and suppliers.</p>
+            <p>Ask about your SISB data, inventory advice, business planning, technology and general questions.</p>
         </div>
         <span class="as-badge">Gemini powered · Read-only</span>
     </header>
@@ -22,7 +22,7 @@
                 <div class="as-msg">
                     <div class="as-ava" aria-hidden="true">AI</div>
                     <div class="as-bub">
-                        <p>Hello! I’m your SISB inventory assistant. I can analyze the current inventory snapshot and recent sales data. Ask me a question to get started.</p>
+                        <p>Hello! I’m your SISB assistant. I can analyze your live inventory, give general business guidance, explain concepts and use Google Search for current information when needed. Ask me anything to get started.</p>
                     </div>
                 </div>
             </div>
@@ -34,18 +34,19 @@
                     <button type="button" class="as-chip" data-q="Summarize sales and estimated gross profit for the last 30 days.">Sales and profit summary</button>
                     <button type="button" class="as-chip" data-q="Which products sold the most in the last 30 days?">Top-selling products</button>
                     <button type="button" class="as-chip" data-q="Which suppliers have the highest outstanding balances?">Supplier balances</button>
+                    <button type="button" class="as-chip" data-q="Which product categories should I create first for a small retail shop?">Category suggestions</button>
                 </div>
                 <div class="as-row">
                     <textarea id="as-input" rows="1" placeholder="Ask about your SISB business…" aria-label="Your question" maxlength="500" required></textarea>
                     <button class="as-btn" id="as-send" type="submit">Send</button>
                 </div>
-                <p class="as-fine">The assistant uses a read-only snapshot of your business data. It cannot create orders, change stock or modify records. Customer names and contact details are not sent to Gemini. Do not enter passwords or other sensitive personal information.</p>
+                <p class="as-fine">The assistant uses a read-only snapshot for SISB business facts. It can also answer general questions and use Google Search for current information when needed. It cannot create orders, change stock or modify records. Customer names and contact details are not sent to Gemini. Do not enter passwords or other sensitive personal information.</p>
             </form>
         </section>
 
         <aside aria-label="Assistant information">
             <section class="as-card">
-                <h3>What it can analyze</h3>
+                <h3>What it can help with</h3>
                 <ul class="as-list">
                     <li>Active products, stock quantity, WAC and reorder levels</li>
                     <li>Products at or below reorder level</li>
@@ -53,8 +54,11 @@
                     <li>Estimated gross profit using recorded sale-item costs</li>
                     <li>Open reorder suggestions and days of stock left</li>
                     <li>Active suppliers and outstanding balances</li>
+                    <li>General inventory strategy, product categories and retail operations</li>
+                    <li>Explanations, planning, software and other general questions</li>
+                    <li>Current information verified through Google Search when needed</li>
                 </ul>
-                <p class="as-sub mt-3">The data snapshot is refreshed for each question.</p>
+                <p class="as-sub mt-3">The SISB data snapshot is refreshed for each question. Current web information is searched only when the question needs it.</p>
             </section>
             <section class="as-card">
                 <h3>Your recent questions</h3>
@@ -70,7 +74,7 @@
                             <li>
                                 <button type="button" data-q="@item.Question">
                                     @item.Question
-                                    <small>@item.CreatedAt.ToLocalTime().ToString("dd MMM yyyy, hh:mm tt")</small>
+                                    <small>@BangladeshTime.ToBangladesh(item.CreatedAt).ToString("dd MMM yyyy, hh:mm tt")</small>
                                 </button>
                             </li>
                         }
@@ -94,7 +98,7 @@
     let busy = false;
 
     function appendInline(parent, text) {
-        const parts = String(text).split(/(\*\*[^*]+\*\*|`[^`]+`)/g);
+        const parts = String(text).split(/(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\(https:\/\/[^)\s]+\))/g);
         parts.forEach(function (part) {
             if (part.startsWith("**") && part.endsWith("**")) {
                 const strong = document.createElement("strong");
@@ -105,7 +109,17 @@
                 code.textContent = part.slice(1, -1);
                 parent.appendChild(code);
             } else {
-                parent.appendChild(document.createTextNode(part));
+                const link = part.match(/^\[([^\]]+)\]\((https:\/\/[^)\s]+)\)$/);
+                if (link) {
+                    const anchor = document.createElement("a");
+                    anchor.href = link[2];
+                    anchor.target = "_blank";
+                    anchor.rel = "noopener noreferrer";
+                    anchor.textContent = link[1];
+                    parent.appendChild(anchor);
+                } else {
+                    parent.appendChild(document.createTextNode(part));
+                }
             }
         });
     }

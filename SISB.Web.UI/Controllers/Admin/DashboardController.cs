@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using SISB.DataAccess;
 using SISB.Entities;
 using SISB.Web.UI.ViewModels.Dashboard;
+using SISB.Framework.Time;
 
 namespace SISB.Web.UI.Controllers.Admin
 {
@@ -12,10 +13,6 @@ namespace SISB.Web.UI.Controllers.Admin
     public class DashboardController : Controller
     {
         private readonly ApplicationDbContext _context;
-
-        // Bangladesh time is UTC+6.
-        private static readonly TimeSpan BangladeshOffset =
-            TimeSpan.FromHours(6);
 
         public DashboardController(ApplicationDbContext context)
         {
@@ -30,9 +27,7 @@ namespace SISB.Web.UI.Controllers.Admin
         {
             period = NormalizePeriod(period);
 
-            var today = DateTime.UtcNow
-                .Add(BangladeshOffset)
-                .Date;
+            var today = BangladeshTime.Today;
 
             var tomorrow = today.AddDays(1);
 
@@ -186,7 +181,7 @@ namespace SISB.Web.UI.Controllers.Admin
                     PaidAmount = s.PaidAmount,
 
                     // Display UTC timestamps in Bangladesh time.
-                    SaleDate = s.SaleDate.Add(BangladeshOffset),
+                    SaleDate = s.SaleDate,
 
                     PaymentStatus = s.PaidAmount >= s.Total
                         ? "Paid"
@@ -246,9 +241,7 @@ namespace SISB.Web.UI.Controllers.Admin
         private async Task<(List<string> Labels, List<decimal> Values)>
             BuildSalesChartDataAsync(string period)
         {
-            var today = DateTime.UtcNow
-                .Add(BangladeshOffset)
-                .Date;
+            var today = BangladeshTime.Today;
 
             DateTime startLocal;
 
@@ -306,7 +299,7 @@ namespace SISB.Web.UI.Controllers.Admin
                 var salesByMonth = sales
                     .GroupBy(s =>
                     {
-                        var localDate = s.SaleDate.Add(BangladeshOffset);
+                        var localDate = BangladeshTime.ToBangladesh(s.SaleDate);
 
                         return new
                         {
@@ -342,7 +335,7 @@ namespace SISB.Web.UI.Controllers.Admin
 
                 var salesByDate = sales
                     .GroupBy(s =>
-                        s.SaleDate.Add(BangladeshOffset).Date)
+                        BangladeshTime.ToBangladesh(s.SaleDate).Date)
                     .ToDictionary(
                         g => g.Key,
                         g => g.Sum(s => s.Total)
@@ -393,10 +386,7 @@ namespace SISB.Web.UI.Controllers.Admin
         // Convert Bangladesh local date/time to UTC.
         private static DateTime ToUtc(DateTime bangladeshDateTime)
         {
-            return DateTime.SpecifyKind(
-                bangladeshDateTime.Subtract(BangladeshOffset),
-                DateTimeKind.Utc
-            );
+            return BangladeshTime.ToUtc(bangladeshDateTime);
         }
     }
 }

@@ -45,7 +45,7 @@
                         <td>@item.Sale.InvoiceNo</td>
                         <td>@(item.Sale.Customer?.Name ?? "Walk-in")</td>
                         <td>@item.ProcessedByUser.FullName</td>
-                        <td>@item.ReturnDate.ToLocalTime().ToString("dd MMM yyyy, hh:mm tt")</td>
+                        <td>@BangladeshTime.ToBangladesh(item.ReturnDate).ToString("dd MMM yyyy, hh:mm tt")</td>
                         <td>@item.Items.Count</td>
                         <td class="text-end">৳@item.TotalAmount.ToString("N2")</td>
                         <td><a asp-action="Details" asp-route-id="@item.SaleReturnId" class="btn btn-sm btn-outline-primary">Details</a></td>

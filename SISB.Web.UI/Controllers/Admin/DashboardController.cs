@@ -181,7 +181,7 @@ namespace SISB.Web.UI.Controllers.Admin
                     PaidAmount = s.PaidAmount,
 
                     // Display UTC timestamps in Bangladesh time.
-                    SaleDate = s.SaleDate.Add(BangladeshOffset),
+                    SaleDate = BangladeshTime.ToBangladesh(s.SaleDate),
 
                     PaymentStatus = s.PaidAmount >= s.Total
                         ? "Paid"

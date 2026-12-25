@@ -70,7 +70,7 @@
                             <li>
                                 <button type="button" data-q="@item.Question">
                                     @item.Question
-                                    <small>@item.CreatedAt.ToLocalTime().ToString("dd MMM yyyy, hh:mm tt")</small>
+                                    <small>@BangladeshTime.ToBangladesh(item.CreatedAt).ToString("dd MMM yyyy, hh:mm tt")</small>
                                 </button>
                             </li>
                         }

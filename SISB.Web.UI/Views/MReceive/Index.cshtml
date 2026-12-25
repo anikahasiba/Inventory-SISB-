@@ -164,7 +164,7 @@
                         <tr>
                             <td class="fw-semibold">@po.PoNumber</td>
                             <td>@po.Supplier?.Name</td>
-                            <td>@po.OrderDate.ToString("dd MMM yyyy")</td>
+                            <td>@BangladeshTime.ToBangladesh(po.OrderDate).ToString("dd MMM yyyy")</td>
                             <td>
                                 <span class="badge @(po.Status == PurchaseOrderStatus.Approved ? "bg-primary" : "bg-warning text-dark")">
                                     @po.Status

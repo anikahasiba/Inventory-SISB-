@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using SISB.Entities;
 using SISB.Facade.Interface;
 using SISB.Web.UI.ViewModels;
+using SISB.Framework.Time;
 
 namespace SISB.Web.UI.Controllers.Admin
 {
@@ -37,7 +38,7 @@ namespace SISB.Web.UI.Controllers.Admin
             }
 
             var today = sales
-                .Where(s => s.SaleDate.Date == DateTime.Today &&
+                .Where(s => BangladeshTime.ToBangladesh(s.SaleDate).Date == BangladeshTime.Today &&
                             s.Status != SaleStatus.Voided)
                 .ToList();
 
@@ -194,7 +195,7 @@ namespace SISB.Web.UI.Controllers.Admin
 
             var sale = new Sale
             {
-                InvoiceNo = "INV-" + DateTime.UtcNow.ToString("yyyyMMddHHmmssfff"),
+                InvoiceNo = "INV-" + BangladeshTime.Now.ToString("yyyyMMddHHmmssfff"),
                 CustomerId = model.CustomerId,
                 SaleDate = DateTime.UtcNow,
                 Subtotal = subtotal,

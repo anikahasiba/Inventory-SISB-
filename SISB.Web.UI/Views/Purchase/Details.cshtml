@@ -77,10 +77,16 @@
     {
         <section class="pu-approved-stage" aria-label="Purchase order approval status">
             <i class="bi bi-check-circle-fill"></i>
-            <div>
-                <strong>@(Model.Status == PurchaseOrderStatus.Received ? "Purchase order received" : "Purchase order approved")</strong>
-                <p>On-hand stock is updated as quantities are recorded through Goods Receipt. Approval itself does not post inventory.</p>
+            <div class="flex-grow-1">
+                <strong>@(Model.Status == PurchaseOrderStatus.Received ? "Purchase order fully received" : Model.Status == PurchaseOrderStatus.PartiallyReceived ? "Purchase order partially received" : "Purchase order approved — awaiting delivery")</strong>
+                <p class="mb-0">@(Model.Status == PurchaseOrderStatus.Received ? "All ordered quantities have been received and posted to stock." : "Stock increases only when the delivered quantity is recorded and confirmed in Goods Receipt (GRN). Approval alone does not increase stock.")</p>
             </div>
+            @if (Model.Status == PurchaseOrderStatus.Approved || Model.Status == PurchaseOrderStatus.PartiallyReceived)
+            {
+                <a asp-controller="MReceive" asp-action="Create" asp-route-purchaseOrderId="@Model.PurchaseOrderId" class="pu-btn pu-approve-btn">
+                    <i class="bi bi-box-arrow-in-down"></i> Receive goods &amp; update stock
+                </a>
+            }
         </section>
     }
 

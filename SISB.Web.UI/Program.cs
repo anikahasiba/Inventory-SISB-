@@ -86,10 +86,11 @@ builder.Services.ConfigureApplicationCookie(options =>
     var cookieSecurePolicySetting = builder.Configuration["Authentication:CookieSecurePolicy"];
     var cookieSecurePolicy = CookieSecurePolicy.Always;
     if (!string.IsNullOrWhiteSpace(cookieSecurePolicySetting) &&
-        !Enum.TryParse(cookieSecurePolicySetting, ignoreCase: true, out cookieSecurePolicy))
+        (!Enum.TryParse(cookieSecurePolicySetting, ignoreCase: true, out cookieSecurePolicy) ||
+         cookieSecurePolicy is not (CookieSecurePolicy.Always or CookieSecurePolicy.SameAsRequest)))
     {
         throw new InvalidOperationException(
-            "Authentication:CookieSecurePolicy must be Always, SameAsRequest, or None.");
+            "Authentication:CookieSecurePolicy must be Always or SameAsRequest.");
     }
     options.Cookie.SecurePolicy = cookieSecurePolicy;
     options.SlidingExpiration = true;

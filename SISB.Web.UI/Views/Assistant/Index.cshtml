@@ -94,7 +94,7 @@
     let busy = false;
 
     function appendInline(parent, text) {
-        const parts = String(text).split(/(\*\*[^*]+\*\*|`[^`]+`)/g);
+        const parts = String(text).split(/(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\(https:\/\/[^)\s]+\))/g);
         parts.forEach(function (part) {
             if (part.startsWith("**") && part.endsWith("**")) {
                 const strong = document.createElement("strong");
@@ -105,7 +105,17 @@
                 code.textContent = part.slice(1, -1);
                 parent.appendChild(code);
             } else {
-                parent.appendChild(document.createTextNode(part));
+                const link = part.match(/^\[([^\]]+)\]\((https:\/\/[^)\s]+)\)$/);
+                if (link) {
+                    const anchor = document.createElement("a");
+                    anchor.href = link[2];
+                    anchor.target = "_blank";
+                    anchor.rel = "noopener noreferrer";
+                    anchor.textContent = link[1];
+                    parent.appendChild(anchor);
+                } else {
+                    parent.appendChild(document.createTextNode(part));
+                }
             }
         });
     }

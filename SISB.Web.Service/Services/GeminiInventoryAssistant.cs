@@ -247,7 +247,8 @@ public sealed class GeminiInventoryAssistant : IInventoryAssistantEngine
         string[] searchSignals =
         {
             "search the web", "search online", "search outside", "outside browser",
-            "look online", "look up online", "find online", "google it", "browse the web",
+            "search on google", "google search", "search on the internet", "find sources",
+            "look it up online", "look online", "look up online", "find online", "google it", "browse the web",
             "latest", "most recent", "up to date", "up-to-date", "current version",
             "current price", "today's price", "market price", "price in bangladesh",
             "exchange rate", "news", "weather", "forecast today", "release notes",

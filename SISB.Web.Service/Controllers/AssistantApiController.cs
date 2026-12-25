@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using System.Net;
 using System.Net.Http.Headers;
 using System.Text.Json;
 using System.Text;
@@ -247,8 +248,28 @@ public sealed class AssistantApiController : ControllerBase
         catch (HttpRequestException ex)
         {
             _logger.LogError(ex, "Configured AI provider request failed.");
-            return StatusCode(StatusCodes.Status502BadGateway,
-                new { error = "The configured AI provider could not complete the request. Check the Web Service log for details." });
+
+            var statusCode = ex.StatusCode switch
+            {
+                HttpStatusCode.TooManyRequests or HttpStatusCode.ServiceUnavailable =>
+                    StatusCodes.Status503ServiceUnavailable,
+                HttpStatusCode.RequestTimeout or HttpStatusCode.GatewayTimeout =>
+                    StatusCodes.Status504GatewayTimeout,
+                _ => StatusCodes.Status502BadGateway
+            };
+
+            var message = ex.StatusCode switch
+            {
+                HttpStatusCode.TooManyRequests or HttpStatusCode.ServiceUnavailable =>
+                    "Google Gemini is temporarily busy. SISB retried the request, but the provider is still unavailable. Please try again shortly.",
+                HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden =>
+                    "Google Gemini rejected the API key. Check the key configured in Settings.",
+                HttpStatusCode.NotFound =>
+                    $"The configured Gemini model or endpoint was not found. Check the model ID in Settings. Provider detail: {ex.Message}",
+                _ => $"The AI provider request failed after automatic retry attempts. Provider detail: {ex.Message}"
+            };
+
+            return StatusCode(statusCode, new { error = message });
         }
         catch (TaskCanceledException ex) when (!cancellationToken.IsCancellationRequested)
         {

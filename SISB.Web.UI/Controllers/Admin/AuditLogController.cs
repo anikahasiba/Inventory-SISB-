@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SISB.Entities;
 using SISB.Facade.Interface;
+using SISB.Framework.Time;
 
 namespace SISB.Web.UI.Controllers.Admin
 {
@@ -46,10 +47,10 @@ namespace SISB.Web.UI.Controllers.Admin
                 query = query.Where(x => x.Entity.Equals(entity, StringComparison.OrdinalIgnoreCase));
 
             if (fromDate.HasValue)
-                query = query.Where(x => x.CreatedAt.Date >= fromDate.Value.Date);
+                query = query.Where(x => BangladeshTime.ToBangladesh(x.CreatedAt).Date >= fromDate.Value.Date);
 
             if (toDate.HasValue)
-                query = query.Where(x => x.CreatedAt.Date <= toDate.Value.Date);
+                query = query.Where(x => BangladeshTime.ToBangladesh(x.CreatedAt).Date <= toDate.Value.Date);
 
             var filtered = query.OrderByDescending(x => x.CreatedAt)
                 .ThenByDescending(x => x.AuditLogId)
@@ -57,7 +58,7 @@ namespace SISB.Web.UI.Controllers.Admin
 
             ViewBag.TotalEntries = all.Count;
             ViewBag.FilteredEntries = filtered.Count;
-            ViewBag.TodayCount = all.Count(x => x.CreatedAt.Date == DateTime.UtcNow.Date);
+            ViewBag.TodayCount = all.Count(x => BangladeshTime.ToBangladesh(x.CreatedAt).Date == BangladeshTime.Today);
             ViewBag.DeleteCount = filtered.Count(x => x.Action.Equals("Delete", StringComparison.OrdinalIgnoreCase));
             ViewBag.Search = search;
             ViewBag.ActionName = actionName;

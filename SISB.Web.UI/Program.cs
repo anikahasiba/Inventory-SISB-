@@ -80,7 +80,18 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.Cookie.Name = "SISB.Auth";
     options.Cookie.HttpOnly = true;
     options.Cookie.SameSite = SameSiteMode.Lax;
-    options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+    // Keep authentication cookies HTTPS-only by default. For temporary HTTP-only
+    // hosting/testing, set Authentication__CookieSecurePolicy=SameAsRequest.
+    // Remove that override and retain Always once HTTPS is enabled.
+    var cookieSecurePolicySetting = builder.Configuration["Authentication:CookieSecurePolicy"];
+    var cookieSecurePolicy = CookieSecurePolicy.Always;
+    if (!string.IsNullOrWhiteSpace(cookieSecurePolicySetting) &&
+        !Enum.TryParse(cookieSecurePolicySetting, ignoreCase: true, out cookieSecurePolicy))
+    {
+        throw new InvalidOperationException(
+            "Authentication:CookieSecurePolicy must be Always, SameAsRequest, or None.");
+    }
+    options.Cookie.SecurePolicy = cookieSecurePolicy;
     options.SlidingExpiration = true;
     options.ExpireTimeSpan = TimeSpan.FromHours(8);
 

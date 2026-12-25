@@ -184,7 +184,11 @@
                 </tbody>
             </table>
         </div>
-        @{ ViewData["PageParam"] = "orderPage"; ViewBag.PageNumber = ViewBag.OrderPageNumber; ViewBag.PageSize = ViewBag.OrderPageSize; ViewBag.TotalItems = ViewBag.OrderTotalItems; ViewBag.TotalPages = ViewBag.OrderTotalPages; }
+        ViewData["PageParam"] = "orderPage";
+        ViewBag.PageNumber = ViewBag.OrderPageNumber;
+        ViewBag.PageSize = ViewBag.OrderPageSize;
+        ViewBag.TotalItems = ViewBag.OrderTotalItems;
+        ViewBag.TotalPages = ViewBag.OrderTotalPages;
         @await Html.PartialAsync("_Pagination")
     }
 </div>

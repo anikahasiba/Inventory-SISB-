@@ -90,7 +90,7 @@
                                 <span class="badge text-bg-success">Active</span>
                             }
                         </td>
-                        <td>@user.CreatedAt.ToLocalTime().ToString("dd MMM yyyy")</td>
+                        <td>@BangladeshTime.ToBangladesh(user.CreatedAt).ToString("dd MMM yyyy")</td>
                         <td>
                             <div class="d-flex justify-content-end flex-wrap gap-2">
                                 <a asp-action="Edit" asp-route-id="@user.Id" class="btn btn-sm btn-outline-primary">Edit</a>

@@ -54,7 +54,7 @@ public sealed class JsonAssistantSettingsStore : IAssistantSettingsStore
                 return new AssistantRuntimeSettings(
                     "Gemini",
                     "https://generativelanguage.googleapis.com",
-                    "gemini-3.5-flash-lite",
+                    "gemini-helium",
                     true,
                     null,
                     null);

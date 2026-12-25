@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using SISB.DataAccess.Interface;
 using SISB.Entities;
+using SISB.Framework.Time;
 
 namespace SISB.DataAccess.Implementation
 {
@@ -108,7 +109,7 @@ namespace SISB.DataAccess.Implementation
             if (allReceived)
                 purchaseOrder.ReceivedDate = DateTime.UtcNow;
 
-            goodsReceipt.GrnNumber = $"GRN-{DateTime.UtcNow:yyyyMMddHHmmssfff}";
+            goodsReceipt.GrnNumber = $"GRN-{BangladeshTime.Now:yyyyMMddHHmmssfff}";
             goodsReceipt.ReceivedAt = DateTime.UtcNow;
 
             await _dbContext.GoodsReceipts.AddAsync(goodsReceipt);

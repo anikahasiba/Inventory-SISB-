@@ -536,6 +536,12 @@ namespace SISB.Web.UI.Controllers.Admin
             if (!CanManageCounts)
                 return Forbid();
 
+            if (model.Items == null || model.Items.Count == 0)
+                ModelState.AddModelError(nameof(model.Items), "Add at least one product to the stock count.");
+
+            if (model.Items?.Any(item => item.CountedQuantity != decimal.Truncate(item.CountedQuantity)) == true)
+                ModelState.AddModelError(nameof(model.Items), "Counted stock quantities must be whole numbers.");
+
             if (!ModelState.IsValid)
                 return View(model);
 
@@ -620,6 +626,12 @@ namespace SISB.Web.UI.Controllers.Admin
         {
             if (!CanManageCounts)
                 return Forbid();
+
+            if (model.Items == null || model.Items.Count == 0)
+                ModelState.AddModelError(nameof(model.Items), "A stock count must contain at least one product.");
+
+            if (model.Items?.Any(item => item.CountedQuantity != decimal.Truncate(item.CountedQuantity)) == true)
+                ModelState.AddModelError(nameof(model.Items), "Counted stock quantities must be whole numbers.");
 
             if (!ModelState.IsValid)
                 return View(model);

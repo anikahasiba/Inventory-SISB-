@@ -40,9 +40,9 @@
         </div>
 
         <div class="mb-3">
-            <label asp-for="Discount" class="sa-field">Discount</label>
-            <input asp-for="Discount" class="form-control"
-                   type="number" min="0" step="0.01" />
+            <label asp-for="DiscountPercentage" class="sa-field">Discount (%)</label>
+            <input asp-for="DiscountPercentage" class="form-control"
+                   type="number" min="0" max="100" step="0.01" />
         </div>
 
         <div class="mb-3">

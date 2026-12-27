@@ -15,6 +15,7 @@ namespace SISB.Entities
 
         public DateOnly? ExpiryDate { get; set; }
 
+        [Range(typeof(decimal), "0", "999999999", ErrorMessage = "Batch quantity cannot be negative.")]
         [Column(TypeName = "decimal(18, 3)")]
         public decimal Quantity { get; set; }
 

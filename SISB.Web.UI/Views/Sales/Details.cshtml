@@ -44,7 +44,19 @@
             </div>
             <div class="col-md-4">
                 <small class="text-secondary">Payment Method</small>
-                <h5>@Model.PaymentMethod</h5>
+                <h5>@(Model.PaymentMethod == PaymentMethod.SslCommerz ? "SSLCOMMERZ" : Model.PaymentMethod.ToString())</h5>
+                @if (Model.PaymentMethod == PaymentMethod.SslCommerz)
+                {
+                    <small class="text-muted">Payment status: @Model.SslCommerzPaymentStatus</small>
+                    @if (!string.IsNullOrWhiteSpace(Model.SslCommerzTranId))
+                    {
+                        <small class="text-muted d-block">Transaction: @Model.SslCommerzTranId</small>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(Model.SslCommerzBankTranId))
+                    {
+                        <small class="text-muted d-block">Bank reference: @Model.SslCommerzBankTranId</small>
+                    }
+                }
             </div>
         </div>
 

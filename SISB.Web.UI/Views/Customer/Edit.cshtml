@@ -57,10 +57,13 @@
                 <!-- PHONE -->
                 <div class="cu-form-group">
                     <label asp-for="Phone">
-                        Phone
+                        Phone <span>*</span>
                     </label>
 
                     <input asp-for="Phone"
+                           type="tel"
+                           autocomplete="tel"
+                           required
                            class="cu-form-control" />
 
                     <span asp-validation-for="Phone"
@@ -71,11 +74,13 @@
                 <!-- EMAIL -->
                 <div class="cu-form-group">
                     <label asp-for="Email">
-                        Email
+                        Email <span>*</span>
                     </label>
 
                     <input asp-for="Email"
                            type="email"
+                           autocomplete="email"
+                           required
                            class="cu-form-control" />
 
                     <span asp-validation-for="Email"

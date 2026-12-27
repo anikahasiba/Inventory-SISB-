@@ -1,10 +1,17 @@
 using Microsoft.AspNetCore.Identity;
+using System.ComponentModel.DataAnnotations;
 
 namespace SISB.Entities
 {
     // ASP.NET Core Identity user. Owner, Manager and Sales Staff are Identity roles.
     public class ApplicationUser : IdentityUser
     {
+        [EmailAddress(ErrorMessage = "Enter a valid email address.")]
+        public override string? Email { get; set; }
+
+        [RegularExpression(@"^(?:(?:\+|00)?880[\s().-]*1[3-9](?:[\s().-]*\d){8}|01[3-9](?:[\s().-]*\d){8}|(?:\+|00)[1-9](?:[\s().-]*\d){6,14})$", ErrorMessage = "Enter a valid Bangladesh or international phone number.")]
+        public override string? PhoneNumber { get; set; }
+
         public string FullName { get; set; } = string.Empty;
         public bool IsActive { get; set; } = true;
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;

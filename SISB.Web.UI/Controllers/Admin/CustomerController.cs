@@ -90,6 +90,7 @@ namespace SISB.Web.UI.Controllers.Admin
         public async Task<IActionResult> Create(Customer customer)
         {
             NormalizeContactFields(customer);
+            RequireContactFields(customer);
             ModelState.Remove(nameof(customer.DueBalance));
 
             if (!ModelState.IsValid)
@@ -140,6 +141,7 @@ namespace SISB.Web.UI.Controllers.Admin
                 return BadRequest();
 
             NormalizeContactFields(customer);
+            RequireContactFields(customer);
             ModelState.Remove(nameof(customer.DueBalance));
 
             if (!ModelState.IsValid)
@@ -161,6 +163,15 @@ namespace SISB.Web.UI.Controllers.Admin
                 "Customer updated successfully!";
 
             return RedirectToAction(nameof(Index));
+        }
+
+        private void RequireContactFields(Customer customer)
+        {
+            if (string.IsNullOrWhiteSpace(customer.Phone))
+                ModelState.AddModelError(nameof(customer.Phone), "Customer phone is required.");
+
+            if (string.IsNullOrWhiteSpace(customer.Email))
+                ModelState.AddModelError(nameof(customer.Email), "Customer email is required.");
         }
 
         private static void NormalizeContactFields(Customer customer)

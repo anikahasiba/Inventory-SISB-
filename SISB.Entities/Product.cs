@@ -33,10 +33,11 @@ namespace SISB.Entities
         [Column(TypeName = "decimal(18, 2)")]
         public decimal SellingPrice { get; set; }
 
+        [Range(typeof(decimal), "0", "999999999", ErrorMessage = "Weighted average cost cannot be negative.")]
         [Column(TypeName = "decimal(18, 2)")]
         public decimal WAC { get; set; }
 
-        [Range(typeof(decimal), "0", "999999999", ErrorMessage = "Reorder level cannot be negative.")]
+        [Range(typeof(decimal), "0.001", "999999999", ErrorMessage = "Reorder level must be greater than zero.")]
         [Column(TypeName = "decimal(18, 3)")]
         public decimal ReorderLevel { get; set; }
 

@@ -4,6 +4,8 @@
 @{
     Layout = "_PrivateLayout";
     ViewData["Title"] = "Edit Draft Sale";
+    var paymentMethods = Html.GetEnumSelectList<PaymentMethod>()
+        .Where(item => item.Value != ((int)PaymentMethod.SslCommerz).ToString());
 }
 
 <div class="sa">
@@ -35,7 +37,7 @@
         <div class="mb-3">
             <label asp-for="PaymentMethod" class="sa-field">Payment Method</label>
             <select asp-for="PaymentMethod"
-                    asp-items="Html.GetEnumSelectList<PaymentMethod>().Where(item => item.Value != ((int)PaymentMethod.SslCommerz).ToString())"
+                    asp-items="paymentMethods"
                     class="form-select"></select>
         </div>
 

@@ -124,7 +124,11 @@ namespace SISB.Web.UI.Controllers
             if (!categories.Any(c => c.CategoryId == product.CategoryId))
                 ModelState.AddModelError(nameof(product.CategoryId), "Select a valid category.");
 
-            if (product.PreferredSupplierId.HasValue)
+            if (!product.PreferredSupplierId.HasValue)
+            {
+                ModelState.AddModelError(nameof(product.PreferredSupplierId), "Preferred supplier is required.");
+            }
+            else
             {
                 var supplier = await _supplierFacade.GetSupplierByIdAsync(product.PreferredSupplierId.Value);
                 if (supplier == null || !supplier.IsActive)
@@ -138,8 +142,14 @@ namespace SISB.Web.UI.Controllers
                 ModelState.AddModelError(nameof(product.ImageUrl), "Enter a valid HTTP or HTTPS image URL.");
             }
 
-            if (product.PurchasePrice < 0 || product.SellingPrice < 0 || product.ReorderLevel < 0)
-                ModelState.AddModelError("", "Prices and reorder level cannot be negative.");
+            if (product.PurchasePrice <= 0)
+                ModelState.AddModelError(nameof(product.PurchasePrice), "Purchase price must be greater than zero.");
+
+            if (product.SellingPrice <= 0)
+                ModelState.AddModelError(nameof(product.SellingPrice), "Selling price must be greater than zero.");
+
+            if (product.ReorderLevel < 0)
+                ModelState.AddModelError(nameof(product.ReorderLevel), "Reorder level cannot be negative.");
 
             if (!ModelState.IsValid)
             {
@@ -186,7 +196,11 @@ namespace SISB.Web.UI.Controllers
             if (!categories.Any(c => c.CategoryId == product.CategoryId))
                 ModelState.AddModelError(nameof(product.CategoryId), "Select a valid category.");
 
-            if (product.PreferredSupplierId.HasValue)
+            if (!product.PreferredSupplierId.HasValue)
+            {
+                ModelState.AddModelError(nameof(product.PreferredSupplierId), "Preferred supplier is required.");
+            }
+            else
             {
                 var supplier = await _supplierFacade.GetSupplierByIdAsync(product.PreferredSupplierId.Value);
                 if (supplier == null || !supplier.IsActive)
@@ -200,8 +214,14 @@ namespace SISB.Web.UI.Controllers
                 ModelState.AddModelError(nameof(product.ImageUrl), "Enter a valid HTTP or HTTPS image URL.");
             }
 
-            if (product.PurchasePrice < 0 || product.SellingPrice < 0 || product.ReorderLevel < 0)
-                ModelState.AddModelError("", "Prices and reorder level cannot be negative.");
+            if (product.PurchasePrice <= 0)
+                ModelState.AddModelError(nameof(product.PurchasePrice), "Purchase price must be greater than zero.");
+
+            if (product.SellingPrice <= 0)
+                ModelState.AddModelError(nameof(product.SellingPrice), "Selling price must be greater than zero.");
+
+            if (product.ReorderLevel < 0)
+                ModelState.AddModelError(nameof(product.ReorderLevel), "Reorder level cannot be negative.");
 
             // Do not call the database update when validation has failed.
             if (!ModelState.IsValid)

@@ -12,6 +12,7 @@ namespace SISB.Entities
         public DateTime GeneratedAt { get; set; } = DateTime.UtcNow;
         public int Horizon { get; set; }
 
+        [Range(typeof(decimal), "0", "999999999", ErrorMessage = "Predicted demand quantity cannot be negative.")]
         [Column(TypeName = "decimal(18, 3)")]
         public decimal PredictedQty { get; set; }
 

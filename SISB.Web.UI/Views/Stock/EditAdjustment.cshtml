@@ -42,11 +42,12 @@
                     <option value="Decrease">Decrease stock</option>
                     <option value="Increase">Increase stock</option>
                 </select>
+                <span asp-validation-for="Direction" class="text-danger"></span>
             </div>
 
             <div class="mb-3">
                 <label asp-for="Quantity" class="form-label">Quantity</label>
-                <input asp-for="Quantity" type="number" min="1" step="1"
+                <input asp-for="Quantity" type="number" min="1" max="2147483647" step="1"
                        class="form-control" />
                 <span asp-validation-for="Quantity" class="text-danger"></span>
             </div>

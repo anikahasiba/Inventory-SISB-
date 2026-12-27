@@ -92,9 +92,6 @@
                 </label>
                 <input asp-for="PaidAmount" type="number" min="0"
                        step="0.01" class="form-control" />
-                <small id="paymentHelp" class="text-muted d-block mt-1">
-                    Select a payment method to see payment instructions.
-                </small>
 
                 <button type="submit" class="sa-btn w-100 mt-3">
                     Save Sale
@@ -208,27 +205,6 @@
 
         document.getElementById("saleDiscount")
             .addEventListener("input", calculate);
-
-        const paymentMethodSelect = document.getElementById("PaymentMethod");
-        const paidAmountInput = document.getElementById("PaidAmount");
-        const paymentHelp = document.getElementById("paymentHelp");
-
-        function updatePaymentInstructions() {
-            const isSslCommerz = paymentMethodSelect.selectedOptions[0]
-                ?.textContent.trim().toLowerCase().includes("sslcommerz");
-
-            if (isSslCommerz) {
-                paidAmountInput.value = "0";
-                paidAmountInput.readOnly = true;
-                paymentHelp.textContent = "You will be redirected to the secure SSLCOMMERZ hosted checkout. A customer with a phone number and email address is required.";
-            } else {
-                paidAmountInput.readOnly = false;
-                paymentHelp.textContent = "Enter the amount received. Credit sales may leave an outstanding balance.";
-            }
-        }
-
-        paymentMethodSelect.addEventListener("change", updatePaymentInstructions);
-        updatePaymentInstructions();
 
         document.getElementById("saleForm")
             .addEventListener("submit", function (event) {

@@ -10,7 +10,8 @@ namespace SISB.Web.UI.ViewModels.Account
         public string FullName { get; set; } = string.Empty;
 
         [Required]
-        [EmailAddress]
+        [EmailAddress(ErrorMessage = "Enter a valid email address.")]
+        [StringLength(254, ErrorMessage = "Email address cannot exceed 254 characters.")]
         public string Email { get; set; } = string.Empty;
 
         [Required]

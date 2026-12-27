@@ -13,6 +13,7 @@ namespace SISB.Entities
         public int ProductId { get; set; }
         public int? ProductBatchId { get; set; }
 
+        [Range(typeof(decimal), "0", "999999999", ErrorMessage = "Received quantity cannot be negative.")]
         [Column(TypeName = "decimal(18, 3)")]
         public decimal QuantityReceived { get; set; }
 

@@ -11,6 +11,7 @@ namespace SISB.Entities
         public int ProductId { get; set; }
         public int? ProductBatchId { get; set; }
 
+        [Range(typeof(decimal), "-2147483647", "2147483647", ErrorMessage = "Adjustment quantity is outside the allowed range.")]
         [Column(TypeName = "decimal(18, 3)")]
         public decimal Quantity { get; set; }
 

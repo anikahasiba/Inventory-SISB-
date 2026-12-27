@@ -148,8 +148,8 @@ namespace SISB.Web.UI.Controllers
             if (product.SellingPrice <= 0)
                 ModelState.AddModelError(nameof(product.SellingPrice), "Selling price must be greater than zero.");
 
-            if (product.ReorderLevel < 0)
-                ModelState.AddModelError(nameof(product.ReorderLevel), "Reorder level cannot be negative.");
+            if (product.ReorderLevel <= 0)
+                ModelState.AddModelError(nameof(product.ReorderLevel), "Reorder level must be greater than zero.");
 
             if (!ModelState.IsValid)
             {
@@ -220,8 +220,8 @@ namespace SISB.Web.UI.Controllers
             if (product.SellingPrice <= 0)
                 ModelState.AddModelError(nameof(product.SellingPrice), "Selling price must be greater than zero.");
 
-            if (product.ReorderLevel < 0)
-                ModelState.AddModelError(nameof(product.ReorderLevel), "Reorder level cannot be negative.");
+            if (product.ReorderLevel <= 0)
+                ModelState.AddModelError(nameof(product.ReorderLevel), "Reorder level must be greater than zero.");
 
             // Do not call the database update when validation has failed.
             if (!ModelState.IsValid)

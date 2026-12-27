@@ -11,9 +11,11 @@ namespace SISB.Entities
         public int PurchaseOrderId { get; set; }
         public int ProductId { get; set; }
 
+        [Range(typeof(decimal), "0.001", "999999999", ErrorMessage = "Ordered quantity must be greater than zero.")]
         [Column(TypeName = "decimal(18, 3)")]
         public decimal QtyOrdered { get; set; }
 
+        [Range(typeof(decimal), "0", "999999999", ErrorMessage = "Received quantity cannot be negative.")]
         [Column(TypeName = "decimal(18, 3)")]
         public decimal QtyReceived { get; set; } = 0m;
 

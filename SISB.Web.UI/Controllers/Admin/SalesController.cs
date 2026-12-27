@@ -42,7 +42,7 @@ namespace SISB.Web.UI.Controllers.Admin
 
             var today = sales
                 .Where(s => BangladeshTime.ToBangladesh(s.SaleDate).Date == BangladeshTime.Today &&
-                            s.Status != SaleStatus.Voided)
+                            s.Status == SaleStatus.Confirmed)
                 .ToList();
 
             ViewBag.TodayTotal = today.Sum(s => s.Total);

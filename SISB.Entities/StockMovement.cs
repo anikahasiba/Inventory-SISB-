@@ -12,6 +12,7 @@ namespace SISB.Entities
         public int? ProductBatchId { get; set; }
         public StockMovementType Type { get; set; }
 
+        [Range(typeof(decimal), "-2147483647", "2147483647", ErrorMessage = "Stock movement quantity is outside the supported range.")]
         [Column(TypeName = "decimal(18, 3)")]
         public decimal Quantity { get; set; } // Positive adds stock; negative removes stock.
 

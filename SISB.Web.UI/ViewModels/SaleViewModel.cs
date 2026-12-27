@@ -27,7 +27,7 @@ namespace SISB.Web.UI.ViewModels
     {
         public int ProductId { get; set; }
 
-        [Range(1, int.MaxValue)]
+        [Range(typeof(decimal), "1", "2147483647", ErrorMessage = "Sale quantity must be a positive whole number.")]
         public decimal Quantity { get; set; }
 
         [Range(0.01, 100000000)]

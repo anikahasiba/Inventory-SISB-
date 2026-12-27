@@ -7,10 +7,6 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Microsoft.Extensions.Http" Version="10.0.16" />
-  </ItemGroup>
-
-  <ItemGroup>
     <ProjectReference Include="..\SISB.DataAccess\SISB.DataAccess.csproj" />
     <ProjectReference Include="..\SISB.Entities\SISB.Entities.csproj" />
     <ProjectReference Include="..\SISB.Framework\SISB.Framework.csproj" />

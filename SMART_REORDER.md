@@ -2,6 +2,8 @@
 
 Smart Reorder is the forecast-led replenishment workflow in the existing SISB solution. It evaluates active products, creates or updates reorder suggestions, and can convert selected suggestions into **draft** purchase orders for staff review.
 
+For AI Assistant setup, provider configuration and run instructions, see [AI_ASSISTANT.md](AI_ASSISTANT.md).
+
 > **Important:** Smart Reorder does not approve purchase orders, send supplier emails, or increase on-hand stock. A goods receipt is required to record delivered quantities and update stock.
 
 ## 1. Solution components

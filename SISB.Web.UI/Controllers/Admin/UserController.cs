@@ -264,7 +264,8 @@ public sealed class UserController : Controller
                 if (!removeResult.Succeeded)
                 {
                     AddIdentityErrors(removeResult);
-                    return RedirectToAction(nameof(Edit), new { id = user.Id });
+                    ViewBag.IsCurrentUser = isSelf;
+                    return View(model);
                 }
             }
 
@@ -275,7 +276,8 @@ public sealed class UserController : Controller
                     await _userManager.AddToRolesAsync(user, currentRoles);
 
                 AddIdentityErrors(addResult);
-                return RedirectToAction(nameof(Edit), new { id = user.Id });
+                ViewBag.IsCurrentUser = isSelf;
+                return View(model);
             }
 
         }

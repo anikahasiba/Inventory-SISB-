@@ -133,9 +133,7 @@ namespace SISB.Web.UI.Controllers.Admin
 
         private void RequireContactFields(Supplier supplier)
         {
-            if (string.IsNullOrWhiteSpace(supplier.Phone))
-                ModelState.AddModelError(nameof(supplier.Phone), "Supplier phone is required.");
-
+            // Phone is enforced by the Supplier.Phone [Required] annotation.
             if (string.IsNullOrWhiteSpace(supplier.Email))
                 ModelState.AddModelError(nameof(supplier.Email), "Supplier email is required.");
         }

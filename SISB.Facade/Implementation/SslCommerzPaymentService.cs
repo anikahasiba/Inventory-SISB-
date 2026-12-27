@@ -69,33 +69,59 @@ namespace SISB.Facade.Implementation
                 ["num_of_item"] = sale.Items.Count.ToString(CultureInfo.InvariantCulture)
             };
 
-            using var response = await _httpClient.PostAsync(
-                $"{baseUrl}/gwprocess/v4/api.php",
-                new FormUrlEncodedContent(fields),
-                cancellationToken);
-
-            var responseBody = await response.Content.ReadAsStringAsync(cancellationToken);
-            if (!response.IsSuccessStatusCode)
+            HttpResponseMessage response;
+            string responseBody;
+            try
+            {
+                response = await _httpClient.PostAsync(
+                    $"{baseUrl}/gwprocess/v4/api.php",
+                    new FormUrlEncodedContent(fields),
+                    cancellationToken);
+                responseBody = await response.Content.ReadAsStringAsync(cancellationToken);
+            }
+            catch
             {
                 await _saleFacade.MarkOnlinePaymentFailedAsync(sale.SslCommerzTranId!, "INITIATION_FAILED");
-                throw new InvalidOperationException("SSLCOMMERZ checkout request failed. Please try again.");
+                throw;
             }
 
-            using var document = JsonDocument.Parse(responseBody);
-            var root = document.RootElement;
-            var status = ReadString(root, "status");
-            var gatewayUrl = ReadString(root, "GatewayPageURL");
+            using (response)
+            {
+                if (!response.IsSuccessStatusCode)
+                {
+                    await _saleFacade.MarkOnlinePaymentFailedAsync(sale.SslCommerzTranId!, "INITIATION_FAILED");
+                    throw new InvalidOperationException("SSLCOMMERZ checkout request failed. Please try again.");
+                }
+            }
 
-            if (!string.Equals(status, "SUCCESS", StringComparison.OrdinalIgnoreCase) ||
-                string.IsNullOrWhiteSpace(gatewayUrl) ||
-                !Uri.TryCreate(gatewayUrl, UriKind.Absolute, out var uri) ||
-                (uri.Scheme != Uri.UriSchemeHttps && uri.Scheme != Uri.UriSchemeHttp))
+            JsonDocument document;
+            try
+            {
+                document = JsonDocument.Parse(responseBody);
+            }
+            catch (JsonException)
             {
                 await _saleFacade.MarkOnlinePaymentFailedAsync(sale.SslCommerzTranId!, "INITIATION_FAILED");
-                throw new InvalidOperationException("SSLCOMMERZ did not return a valid hosted checkout URL.");
+                throw new InvalidOperationException("SSLCOMMERZ returned an unreadable checkout response.");
             }
 
-            return uri.ToString();
+            using (document)
+            {
+                var root = document.RootElement;
+                var status = ReadString(root, "status");
+                var gatewayUrl = ReadString(root, "GatewayPageURL");
+
+                if (!string.Equals(status, "SUCCESS", StringComparison.OrdinalIgnoreCase) ||
+                    string.IsNullOrWhiteSpace(gatewayUrl) ||
+                    !Uri.TryCreate(gatewayUrl, UriKind.Absolute, out var uri) ||
+                    uri.Scheme != Uri.UriSchemeHttps)
+                {
+                    await _saleFacade.MarkOnlinePaymentFailedAsync(sale.SslCommerzTranId!, "INITIATION_FAILED");
+                    throw new InvalidOperationException("SSLCOMMERZ did not return a valid secure hosted checkout URL.");
+                }
+
+                return uri.ToString();
+            }
         }
 
         public async Task<bool> CompleteAsync(

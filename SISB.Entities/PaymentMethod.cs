@@ -5,6 +5,10 @@ namespace SISB.Entities
         Cash,
         Card,
         MobileBanking,
-        Credit
+        Credit,
+
+        // Retained only so historical sales rows can still be materialized.
+        // SSLCOMMERZ is no longer offered for new sales.
+        SslCommerz
     }
 }

@@ -79,6 +79,8 @@ public class AccountController : Controller
     public IActionResult Login(string? returnUrl = null)
     {
         ViewBag.ReturnUrl = returnUrl;
+        ViewBag.UserName = string.Empty;
+        ViewBag.RememberMe = false;
         return View();
     }
 
@@ -91,6 +93,12 @@ public class AccountController : Controller
         [FromForm(Name = "RememberMe")] bool rememberMe = false,
         string? returnUrl = null)
     {
+        // Preserve non-sensitive form values when the login page is returned with an error.
+        // Never repopulate the password field.
+        ViewBag.UserName = userName ?? string.Empty;
+        ViewBag.RememberMe = rememberMe;
+        ViewBag.ReturnUrl = returnUrl;
+
         if (string.IsNullOrWhiteSpace(userName) ||
             string.IsNullOrWhiteSpace(password))
         {

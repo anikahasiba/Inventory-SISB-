@@ -11,9 +11,11 @@ namespace SISB.Entities
         public int ProductId { get; set; }
         public int? SupplierId { get; set; }
 
+        [Range(typeof(decimal), "0", "999999999", ErrorMessage = "Suggested reorder quantity cannot be negative.")]
         [Column(TypeName = "decimal(18, 3)")]
         public decimal SuggestedQty { get; set; }
 
+        [Range(typeof(decimal), "0", "999999999", ErrorMessage = "Reorder point cannot be negative.")]
         [Column(TypeName = "decimal(18, 3)")]
         public decimal ROP { get; set; }
 

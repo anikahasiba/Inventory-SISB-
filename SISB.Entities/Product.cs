@@ -19,6 +19,7 @@ namespace SISB.Entities
 
         public int CategoryId { get; set; }
         public int? PreferredSupplierId { get; set; }
+        [Range(0, int.MaxValue, ErrorMessage = "Stock quantity cannot be negative.")]
         public int StockCount { get; set; }
 
         [Required, StringLength(30)]
@@ -33,6 +34,7 @@ namespace SISB.Entities
         [Column(TypeName = "decimal(18, 2)")]
         public decimal WAC { get; set; }
 
+        [Range(typeof(decimal), "0", "999999999", ErrorMessage = "Reorder level cannot be negative.")]
         [Column(TypeName = "decimal(18, 3)")]
         public decimal ReorderLevel { get; set; }
 

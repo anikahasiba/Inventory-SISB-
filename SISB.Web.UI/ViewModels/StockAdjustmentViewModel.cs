@@ -7,6 +7,7 @@ namespace SISB.Web.UI.ViewModels.Stock
         public int StockAdjustmentId { get; set; }
 
         [Required]
+        [Range(1, int.MaxValue, ErrorMessage = "Select a valid product.")]
         public int ProductId { get; set; }
 
         [Required]

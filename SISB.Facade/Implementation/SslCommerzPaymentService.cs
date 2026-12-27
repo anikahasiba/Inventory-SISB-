@@ -153,12 +153,14 @@ namespace SISB.Facade.Implementation
             var validatedValId = ReadString(root, "val_id");
             var currency = ReadString(root, "currency");
             var amountText = ReadString(root, "amount");
+            var riskLevel = ReadString(root, "risk_level");
 
             if (!(string.Equals(status, "VALID", StringComparison.OrdinalIgnoreCase) ||
                   string.Equals(status, "VALIDATED", StringComparison.OrdinalIgnoreCase)) ||
                 !string.Equals(validatedTranId, tranId, StringComparison.Ordinal) ||
                 !string.Equals(validatedValId, validationId, StringComparison.Ordinal) ||
                 !string.Equals(currency, "BDT", StringComparison.OrdinalIgnoreCase) ||
+                riskLevel == "1" ||
                 !decimal.TryParse(amountText, NumberStyles.Number, CultureInfo.InvariantCulture, out var validatedAmount))
                 return false;
 
@@ -186,6 +188,9 @@ namespace SISB.Facade.Implementation
         private (string BaseUrl, string StoreId, string StorePassword) GetSettings()
         {
             var baseUrl = (_configuration["SslCommerz:BaseUrl"] ?? "https://sandbox.sslcommerz.com").TrimEnd('/');
+            if (!Uri.TryCreate(baseUrl, UriKind.Absolute, out var endpoint) || endpoint.Scheme != Uri.UriSchemeHttps)
+                throw new InvalidOperationException("SslCommerz:BaseUrl must be a valid HTTPS endpoint.");
+
             var storeId = _configuration["SslCommerz:StoreId"];
             var storePassword = _configuration["SslCommerz:StorePassword"];
 

@@ -135,6 +135,9 @@ namespace SISB.Web.UI.Controllers.Admin
         {
             RemoveEmptyItems(model);
 
+            if (model.Items.Count == 0)
+                ModelState.AddModelError(nameof(model.Items), "Add at least one product to the purchase order.");
+
             if (!ModelState.IsValid)
             {
                 await LoadDropdowns();

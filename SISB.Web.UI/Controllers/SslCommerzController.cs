@@ -21,8 +21,8 @@ namespace SISB.Web.UI.Controllers
         [AcceptVerbs("GET", "POST")]
         [IgnoreAntiforgeryToken]
         public async Task<IActionResult> Success(
-            [FromQuery] string? tran_id,
-            [FromQuery] string? val_id,
+            string? tran_id,
+            string? val_id,
             CancellationToken cancellationToken)
         {
             if (string.IsNullOrWhiteSpace(tran_id) || string.IsNullOrWhiteSpace(val_id))

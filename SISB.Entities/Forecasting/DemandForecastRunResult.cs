@@ -1,3 +1,5 @@
+using System.ComponentModel.DataAnnotations;
+
 namespace SISB.Entities.Forecasting
 {
     public sealed class DemandForecastRunResult
@@ -17,6 +19,7 @@ namespace SISB.Entities.Forecasting
         public int ForecastResultId { get; set; }
         public int Horizon { get; set; }
         public DateOnly ForecastDate { get; set; }
+        [Range(typeof(decimal), "0", "999999999", ErrorMessage = "Predicted demand quantity cannot be negative.")]
         public decimal PredictedQty { get; set; }
     }
 }

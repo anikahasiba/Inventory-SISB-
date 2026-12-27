@@ -33,7 +33,6 @@
                     <option value="Card" selected="@(ViewBag.PaymentMethod == "Card")">Card</option>
                     <option value="MobileBanking" selected="@(ViewBag.PaymentMethod == "MobileBanking")">Mobile banking</option>
                     <option value="Credit" selected="@(ViewBag.PaymentMethod == "Credit")">Credit</option>
-                    <option value="SslCommerz" selected="@(ViewBag.PaymentMethod == "SslCommerz")">SSLCOMMERZ</option>
                 </select>
             </div>
             <div class="col-lg-2">
@@ -72,7 +71,7 @@
                         <td>@(sale.Customer?.Name ?? "Walk-in")</td>
                         <td>@sale.Items.Count</td>
                         <td>৳@sale.Total.ToString("N2")</td>
-                        <td>@(sale.PaymentMethod == PaymentMethod.MobileBanking ? "Mobile banking" : sale.PaymentMethod == PaymentMethod.SslCommerz ? "SSLCOMMERZ" : sale.PaymentMethod.ToString())</td>
+                        <td>@(sale.PaymentMethod == PaymentMethod.MobileBanking ? "Mobile banking" : sale.PaymentMethod.ToString())</td>
                         <td>৳@sale.PaidAmount.ToString("N2")</td>
                         <td>৳@due.ToString("N2")</td>
                         <td>@sale.Status</td>

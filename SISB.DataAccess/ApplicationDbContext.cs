@@ -156,6 +156,9 @@ namespace SISB.DataAccess
             modelBuilder.Entity<Sale>(entity =>
             {
                 entity.HasIndex(s => s.InvoiceNo).IsUnique();
+                entity.HasIndex(s => s.SslCommerzTranId)
+                    .IsUnique()
+                    .HasFilter("[SslCommerzTranId] IS NOT NULL");
                 entity.Property(s => s.Subtotal).HasColumnType("decimal(18, 2)");
                 entity.Property(s => s.Discount).HasColumnType("decimal(18, 2)");
                 entity.Property(s => s.Total).HasColumnType("decimal(18, 2)");

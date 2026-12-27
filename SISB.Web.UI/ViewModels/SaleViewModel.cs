@@ -13,8 +13,9 @@ namespace SISB.Web.UI.ViewModels
         [Required]
         public PaymentMethod PaymentMethod { get; set; }
 
-        [Range(0, 100000000)]
-        public decimal Discount { get; set; }
+        // Percentage entered by the user (0-100). The Sale entity stores the calculated money amount.
+        [Range(typeof(decimal), "0", "100", ErrorMessage = "Discount percentage must be between 0 and 100.")]
+        public decimal DiscountPercentage { get; set; }
 
         [Range(0, 100000000)]
         public decimal PaidAmount { get; set; }

@@ -12,9 +12,11 @@ namespace SISB.Entities
         public string Name { get; set; } = string.Empty;
 
         [StringLength(20)]
+        [RegularExpression(@"^(?:(?:\+|00)?880[\s().-]*1[3-9](?:[\s().-]*\d){8}|01[3-9](?:[\s().-]*\d){8}|(?:\+|00)[1-9](?:[\s().-]*\d){6,14})$", ErrorMessage = "Enter a valid Bangladesh or international phone number.")]
         public string? Phone { get; set; }
 
         [StringLength(150)]
+        [EmailAddress(ErrorMessage = "Enter a valid email address.")]
         public string? Email { get; set; }
 
         [StringLength(300)]

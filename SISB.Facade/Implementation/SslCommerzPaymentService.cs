@@ -36,7 +36,11 @@ namespace SISB.Facade.Implementation
                 throw new InvalidOperationException(
                     "Select a customer with a name, email address and phone number for SSLCOMMERZ payment.");
 
-            sale.SslCommerzTranId = "SISB-" + Guid.NewGuid().ToString("N");
+            if (sale.Total < 10m || sale.Total > 500000m)
+                throw new InvalidOperationException("SSLCOMMERZ Sandbox supports POS payments from ৳10.00 to ৳500,000.00.");
+
+            // SSLCOMMERZ tran_id is limited to 30 characters.
+            sale.SslCommerzTranId = "SISB-" + Guid.NewGuid().ToString("N")[..24];
             sale.SslCommerzPaymentStatus = "PENDING";
             sale.PaymentMethod = PaymentMethod.SslCommerz;
             sale.PaidAmount = 0m;
@@ -58,8 +62,8 @@ namespace SISB.Facade.Implementation
                 ["cus_name"] = customer.Name,
                 ["cus_email"] = customer.Email,
                 ["cus_add1"] = string.IsNullOrWhiteSpace(customer.Address) ? "Not provided" : customer.Address,
-                ["cus_city"] = "Gazipur",
-                ["cus_postcode"] = "1700",
+                ["cus_city"] = "Dhaka",
+                ["cus_postcode"] = "1000",
                 ["cus_country"] = "Bangladesh",
                 ["cus_phone"] = customer.Phone,
                 ["shipping_method"] = "NO",
@@ -146,12 +150,14 @@ namespace SISB.Facade.Implementation
 
             var status = ReadString(root, "status");
             var validatedTranId = ReadString(root, "tran_id");
+            var validatedValId = ReadString(root, "val_id");
             var currency = ReadString(root, "currency");
             var amountText = ReadString(root, "amount");
 
             if (!(string.Equals(status, "VALID", StringComparison.OrdinalIgnoreCase) ||
                   string.Equals(status, "VALIDATED", StringComparison.OrdinalIgnoreCase)) ||
                 !string.Equals(validatedTranId, tranId, StringComparison.Ordinal) ||
+                !string.Equals(validatedValId, validationId, StringComparison.Ordinal) ||
                 !string.Equals(currency, "BDT", StringComparison.OrdinalIgnoreCase) ||
                 !decimal.TryParse(amountText, NumberStyles.Number, CultureInfo.InvariantCulture, out var validatedAmount))
                 return false;

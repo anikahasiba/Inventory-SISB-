@@ -29,19 +29,6 @@ namespace SISB.Facade.Implementation
             await _saleRepository.AddAsync(sale);
         }
 
-        public async Task AddPendingOnlineSaleAsync(Sale sale)
-        {
-            ArgumentNullException.ThrowIfNull(sale);
-            await _saleRepository.AddPendingOnlineSaleAsync(sale);
-        }
-
-        public Task<bool> ConfirmOnlinePaymentAsync(
-            string tranId, string validationId, string? bankTranId, string? cardType) =>
-            _saleRepository.ConfirmOnlinePaymentAsync(tranId, validationId, bankTranId, cardType);
-
-        public Task MarkOnlinePaymentFailedAsync(string tranId, string status) =>
-            _saleRepository.MarkOnlinePaymentFailedAsync(tranId, status);
-
         public async Task<bool> UpdateSaleAsync(Sale sale)
         {
             ArgumentNullException.ThrowIfNull(sale);

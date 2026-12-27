@@ -8,6 +8,8 @@
         .Where(item => item.Value != ((int)PaymentMethod.SslCommerz).ToString());
     var products = ViewBag.Products as List<SelectListItem>
                    ?? new List<SelectListItem>();
+    var submittedItems = Model?.Items
+        ?? new List<SISB.Web.UI.ViewModels.SaleLineViewModel>();
 }
 
 <link rel="stylesheet" href="~/css/Admin/Sales.css" asp-append-version="true" />
@@ -47,7 +49,7 @@
             <div class="col-md-4">
                 <label asp-for="DiscountPercentage" class="sa-field">Discount (%)</label>
                 <input asp-for="DiscountPercentage" type="number" min="0" max="100" step="0.01"
-                       class="form-control" id="saleDiscount" value="0" />
+                       class="form-control" id="saleDiscount" />
             </div>
         </div>
 
@@ -107,16 +109,32 @@
     <script>
         const productOptions = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(
                             products.Select(p => new { value = p.Value, text = p.Text })));
+        const submittedItems = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(
+                            submittedItems.Select(item => new {
+                                productId = item.ProductId,
+                                quantity = item.Quantity,
+                                unitPrice = item.UnitPrice
+                            })));
 
         const body = document.getElementById("saleItemsBody");
         let rowIndex = 0;
 
-        function addRow() {
+        function escapeHtml(value) {
+            return String(value ?? "").replace(/[&<>"']/g, character => ({
+                "&": "&amp;",
+                "<": "&lt;",
+                ">": "&gt;",
+                '"': "&quot;",
+                "'": "&#39;"
+            })[character]);
+        }
+
+        function addRow(item = null) {
             const tr = document.createElement("tr");
 
             let options = '<option value="">Select product</option>';
             productOptions.forEach(p => {
-                options += `<option value="${p.value}">${p.text}</option>`;
+                options += `<option value="${escapeHtml(p.value)}">${escapeHtml(p.text)}</option>`;
             });
 
             tr.innerHTML = `
@@ -128,7 +146,7 @@
                     </td>
                     <td>
                         <input name="Items[${rowIndex}].Quantity"
-                               type="number" min="1" step="1" value="1"
+                               type="number" min="1" step="1"
                                class="form-control quantity-input" required />
                     </td>
                     <td>
@@ -142,6 +160,18 @@
                             <i class="bi bi-trash"></i>
                         </button>
                     </td>`;
+
+            const productSelect = tr.querySelector(".product-select");
+            const quantityInput = tr.querySelector(".quantity-input");
+            const priceInput = tr.querySelector(".price-input");
+
+            if (item) {
+                productSelect.value = String(item.productId ?? "");
+                quantityInput.value = item.quantity ?? "";
+                priceInput.value = item.unitPrice ?? "";
+            } else {
+                quantityInput.value = "1";
+            }
 
             body.appendChild(tr);
             rowIndex++;
@@ -216,7 +246,14 @@
                 }
             });
 
+        // Rebuild every posted line after validation fails. Start with one blank row
+        // only on the initial GET when no products have been submitted.
+        if (submittedItems.length > 0) {
+            submittedItems.forEach(item => addRow(item));
+        } else {
+            addRow();
+        }
+
         calculate();
-        addRow();
     </script>
 }

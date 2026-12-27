@@ -362,21 +362,6 @@
     <!-- MAIN CONTENT -->
     <main class="main">
 
-        <div class="topbar">
-            <div>
-                <h4>@(ViewData["PageHeading"] ?? "Dashboard Overview")</h4>
-                <small class="text-secondary">@(ViewData["PageDescription"] ?? "Welcome back! Here's your business summary.")</small>
-            </div>
-            <div class="profile">
-                <i class="bi bi-bell fs-5 me-2"></i>
-                <div class="avatar">@(string.IsNullOrWhiteSpace(User.Identity?.Name) ? "U" : User.Identity!.Name![0].ToString().ToUpperInvariant())</div>
-                <div class="user-info">
-                    <strong class="d-block small">@(User.Identity?.Name ?? "User")</strong>
-                    <small class="text-secondary">@(User.IsInRole("Owner") ? "Owner" : User.IsInRole("Manager") ? "Manager" : "Sales Staff")</small>
-                </div>
-            </div>
-        </div>
-
         @RenderBody()
 
         <footer class="text-center text-secondary small mt-4">

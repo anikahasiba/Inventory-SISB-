@@ -10,7 +10,7 @@
 
     var todaySales = sales
         .Where(s => BangladeshTime.ToBangladesh(s.SaleDate).Date == today &&
-                    s.Status != SaleStatus.Voided)
+                    s.Status == SaleStatus.Confirmed)
         .ToList();
 
     var todayTotal = todaySales.Sum(s => s.Total);
@@ -108,7 +108,7 @@
                     <option value="">All Methods</option>
                     @foreach (var method in Enum.GetValues<PaymentMethod>())
                     {
-                        <option value="@method">@method</option>
+                        <option value="@method">@(method == PaymentMethod.SslCommerz ? "SSLCOMMERZ" : method.ToString())</option>
                     }
                 </select>
             </label>
@@ -238,11 +238,11 @@
                                     }
                                 </td>
 
-                                <td>@sale.PaymentMethod</td>
+                                <td>@(sale.PaymentMethod == PaymentMethod.SslCommerz ? "SSLCOMMERZ" : sale.PaymentMethod.ToString())</td>
 
                                 <td>
                                     <span class="sa-pill @statusClass">
-                                        @sale.Status
+                                        @(sale.PaymentMethod == PaymentMethod.SslCommerz && sale.SslCommerzPaymentStatus == "PENDING" ? "Awaiting Payment" : sale.Status.ToString())
                                     </span>
                                 </td>
 
@@ -267,7 +267,7 @@
                                             </a>
                                         }
 
-                                        @if (sale.Status == SaleStatus.Draft)
+                                        @if (sale.Status == SaleStatus.Draft && sale.PaymentMethod != PaymentMethod.SslCommerz)
                                         {
                                             <a asp-controller="Sales"
                                                asp-action="Edit"

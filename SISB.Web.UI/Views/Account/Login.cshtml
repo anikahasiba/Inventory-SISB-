@@ -231,6 +231,7 @@
                             <input type="text"
                                    id="UserName"
                                    name="UserName"
+                                   value="@ViewBag.UserName"
                                    placeholder="Enter your email or username"
                                    autocomplete="username"
                                    required />
@@ -286,7 +287,8 @@
 
                             <input type="checkbox"
                                    name="RememberMe"
-                                   value="true" />
+                                   value="true"
+                                   @(ViewBag.RememberMe == true ? "checked" : null) />
 
                             <span class="custom-checkbox">
                                 <i class="bi bi-check2"></i>

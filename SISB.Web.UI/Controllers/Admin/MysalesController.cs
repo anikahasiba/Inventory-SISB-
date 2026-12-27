@@ -27,7 +27,7 @@ namespace SISB.Web.UI.Controllers.Admin
                 .ToList();
 
             var today = BangladeshTime.Today;
-            ViewBag.TodayTotal = sales.Where(s => BangladeshTime.ToBangladesh(s.SaleDate).Date == today && s.Status == SISB.Entities.SaleStatus.Confirmed)
+            ViewBag.TodayTotal = sales.Where(s => BangladeshTime.ToBangladesh(s.SaleDate).Date == today && s.Status != SISB.Entities.SaleStatus.Voided)
                 .Sum(s => s.Total);
             ViewBag.TodayInvoices = sales.Count(s => s.SaleDate.Date == today && s.Status != SISB.Entities.SaleStatus.Voided);
             ViewBag.TodayDue = sales.Where(s => s.SaleDate.Date == today && s.Status != SISB.Entities.SaleStatus.Voided)

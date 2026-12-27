@@ -10,10 +10,11 @@ namespace SISB.Web.UI.ViewModels.Stock
         public int ProductId { get; set; }
 
         [Required]
+        [RegularExpression("^(Increase|Decrease)$", ErrorMessage = "Select a valid stock adjustment direction.")]
         public string Direction { get; set; } = "Decrease";
 
         [Required]
-        [Range(1, int.MaxValue, ErrorMessage = "Quantity must be at least 1.")]
+        [Range(typeof(decimal), "1", "2147483647", ErrorMessage = "Quantity must be a positive whole number.")
         public decimal Quantity { get; set; }
 
         [Required]

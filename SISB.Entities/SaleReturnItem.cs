@@ -13,6 +13,7 @@ namespace SISB.Entities
         public int ProductId { get; set; }
         public int? ProductBatchId { get; set; }
 
+        [Range(typeof(decimal), "0.001", "999999999", ErrorMessage = "Return quantity must be greater than zero.")]
         [Column(TypeName = "decimal(18, 3)")]
         public decimal Quantity { get; set; }
 

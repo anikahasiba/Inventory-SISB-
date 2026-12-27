@@ -81,17 +81,27 @@ namespace SISB.Web.UI.Controllers.Admin
             ViewBag.TotalPages = totalPages;
             return View(suppliers.Skip((page - 1) * pageSize).Take(pageSize).ToList());
         }
-        public async Task<IActionResult> Create()
+        [HttpGet]
+        public IActionResult Create()
         {
             return View(new Supplier());
         }
+
         [HttpPost]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(Supplier supplier)
         {
+            NormalizeContactFields(supplier);
+
+            if (!ModelState.IsValid)
+                return View(supplier);
+
             await _supplierFacade.AddSupplierAsync(supplier);
-            return RedirectToAction("Index");
+            TempData["Success"] = "Supplier added successfully.";
+            return RedirectToAction(nameof(Index));
         }
 
+        [HttpGet]
         public async Task<IActionResult> Edit(int id)
         {
             var supplier = await _supplierFacade.GetSupplierByIdAsync(id);
@@ -105,6 +115,8 @@ namespace SISB.Web.UI.Controllers.Admin
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit(Supplier supplier)
         {
+            NormalizeContactFields(supplier);
+
             if (!ModelState.IsValid)
                 return View(supplier);
 
@@ -113,7 +125,15 @@ namespace SISB.Web.UI.Controllers.Admin
             if (!isUpdated)
                 return NotFound();
 
+            TempData["Success"] = "Supplier updated successfully.";
             return RedirectToAction(nameof(Index));
+        }
+
+        private static void NormalizeContactFields(Supplier supplier)
+        {
+            supplier.Name = (supplier.Name ?? string.Empty).Trim();
+            supplier.Phone = string.IsNullOrWhiteSpace(supplier.Phone) ? null : supplier.Phone.Trim();
+            supplier.Email = string.IsNullOrWhiteSpace(supplier.Email) ? null : supplier.Email.Trim();
         }
     }
 }

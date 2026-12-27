@@ -9,10 +9,16 @@ namespace SISB.Web.UI.ViewModels.Account
         [Display(Name = "Full Name")]
         public string FullName { get; set; } = string.Empty;
 
-        [Required]
+        [Required(ErrorMessage = "Email address is required.")]
         [EmailAddress(ErrorMessage = "Enter a valid email address.")]
         [StringLength(254, ErrorMessage = "Email address cannot exceed 254 characters.")]
         public string Email { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Phone number is required.")]
+        [StringLength(20)]
+        [RegularExpression("^(?:(?:\\+|00)?880[\\s().-]*1[3-9](?:[\\s().-]*\\d){8}|01[3-9](?:[\\s().-]*\\d){8}|(?:\\+|00)[1-9](?:[\\s().-]*\\d){6,14})$", ErrorMessage = "Enter a valid Bangladesh or international phone number.")]
+        [Display(Name = "Phone Number")]
+        public string PhoneNumber { get; set; } = string.Empty;
 
         [Required]
         [StringLength(100, MinimumLength = 6)]

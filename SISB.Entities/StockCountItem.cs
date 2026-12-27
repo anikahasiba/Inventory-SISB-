@@ -11,9 +11,11 @@ namespace SISB.Entities
         public int StockCountId { get; set; }
         public int ProductId { get; set; }
 
+        [Range(typeof(decimal), "0", "2147483647", ErrorMessage = "System stock quantity cannot be negative.")]
         [Column(TypeName = "decimal(18, 3)")]
         public decimal SystemQuantity { get; set; }
 
+        [Range(typeof(decimal), "0", "2147483647", ErrorMessage = "Counted quantity cannot be negative.")]
         [Column(TypeName = "decimal(18, 3)")]
         public decimal CountedQuantity { get; set; }
 

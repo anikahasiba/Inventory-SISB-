@@ -110,6 +110,7 @@ public sealed class UserController : Controller
     {
         model.Email = (model.Email ?? string.Empty).Trim();
         model.FullName = (model.FullName ?? string.Empty).Trim();
+        model.PhoneNumber = (model.PhoneNumber ?? string.Empty).Trim();
 
         if (!SisbRoles.IsSupported(model.Role))
             ModelState.AddModelError(nameof(model.Role), "Select a valid system role.");
@@ -128,6 +129,7 @@ public sealed class UserController : Controller
             FullName = model.FullName,
             Email = model.Email,
             UserName = model.Email,
+            PhoneNumber = model.PhoneNumber,
             IsActive = true,
             LockoutEnabled = true,
             CreatedAt = DateTime.UtcNow
@@ -174,6 +176,7 @@ public sealed class UserController : Controller
             Id = user.Id,
             FullName = user.FullName,
             Email = user.Email ?? string.Empty,
+            PhoneNumber = user.PhoneNumber ?? string.Empty,
             Role = appRole
         });
     }
@@ -188,6 +191,7 @@ public sealed class UserController : Controller
 
         model.Email = (model.Email ?? string.Empty).Trim();
         model.FullName = (model.FullName ?? string.Empty).Trim();
+        model.PhoneNumber = (model.PhoneNumber ?? string.Empty).Trim();
 
         var user = await _userManager.FindByIdAsync(model.Id);
         if (user == null)
@@ -245,6 +249,7 @@ public sealed class UserController : Controller
         }
 
         user.FullName = model.FullName;
+        user.PhoneNumber = model.PhoneNumber;
         var updateResult = await _userManager.UpdateAsync(user);
         if (!updateResult.Succeeded)
         {

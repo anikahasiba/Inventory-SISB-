@@ -23,7 +23,7 @@ namespace SISB.Web.UI.ViewModels
         public decimal PreviouslyReturnedQuantity { get; set; }
         public decimal RemainingQuantity { get; set; }
 
-        [Range(0, 1000000)]
+        [Range(typeof(decimal), "0", "2147483647", ErrorMessage = "Return quantity must be zero or greater and within the supported limit.")]
         public decimal Quantity { get; set; }
     }
 }

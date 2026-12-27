@@ -15,7 +15,7 @@ namespace SISB.Web.UI.ViewModels.Stock
         public string Direction { get; set; } = "Decrease";
 
         [Required]
-        [Range(typeof(decimal), "1", "2147483647", ErrorMessage = "Quantity must be a positive whole number.")
+        [Range(typeof(decimal), "1", "2147483647", ErrorMessage = "Quantity must be a positive whole number.")]
         public decimal Quantity { get; set; }
 
         [Required]

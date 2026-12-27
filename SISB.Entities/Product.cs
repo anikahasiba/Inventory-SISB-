@@ -25,9 +25,11 @@ namespace SISB.Entities
         [Required, StringLength(30)]
         public string Unit { get; set; } = "pcs";
 
+        [Range(typeof(decimal), "0.01", "999999999", ErrorMessage = "Purchase price must be greater than zero.")]
         [Column(TypeName = "decimal(18, 2)")]
         public decimal PurchasePrice { get; set; }
 
+        [Range(typeof(decimal), "0.01", "999999999", ErrorMessage = "Selling price must be greater than zero.")]
         [Column(TypeName = "decimal(18, 2)")]
         public decimal SellingPrice { get; set; }
 

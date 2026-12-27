@@ -30,6 +30,7 @@ public class AccountController : Controller
     {
         model.FullName = (model.FullName ?? string.Empty).Trim();
         model.Email = (model.Email ?? string.Empty).Trim();
+        model.PhoneNumber = (model.PhoneNumber ?? string.Empty).Trim();
 
         if (!ModelState.IsValid)
             return View(model);
@@ -45,6 +46,7 @@ public class AccountController : Controller
             FullName = model.FullName,
             Email = model.Email,
             UserName = model.Email,
+            PhoneNumber = model.PhoneNumber,
             IsActive = true,
             LockoutEnabled = true,
             CreatedAt = DateTime.UtcNow

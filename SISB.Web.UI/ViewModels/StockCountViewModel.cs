@@ -19,7 +19,7 @@ namespace SISB.Web.UI.ViewModels.Stock
 
         public decimal SystemQuantity { get; set; }
 
-        [Range(0, int.MaxValue)]
+        [Range(typeof(decimal), "0", "2147483647", ErrorMessage = "Counted quantity cannot be negative or exceed the supported limit.")]
         public decimal CountedQuantity { get; set; }
     }
 }

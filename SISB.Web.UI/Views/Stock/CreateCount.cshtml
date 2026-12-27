@@ -19,6 +19,7 @@
     <section class="st-card">
         <form asp-action="CreateCount" method="post">
             @Html.AntiForgeryToken()
+            <div asp-validation-summary="All" class="text-danger mb-3"></div>
 
             <div class="st-wrap">
                 <table class="st-table">
@@ -44,7 +45,7 @@
                                 </td>
                                 <td class="st-num">
                                     <input asp-for="Items[i].CountedQuantity"
-                                           type="number" min="0" step="1"
+                                           type="number" min="0" max="2147483647" step="1"
                                            class="form-control"
                                            style="max-width:120px;" />
                                     <span asp-validation-for="Items[i].CountedQuantity"

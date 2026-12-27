@@ -48,6 +48,7 @@ namespace SISB.Facade
 
             services.AddScoped<ISaleRepository, SaleRepository>();
             services.AddScoped<ISaleFacade, SaleFacade>();
+            services.AddHttpClient<ISslCommerzPaymentService, SslCommerzPaymentService>();
 
             services.AddScoped<ISaleItemRepository, SaleItemRepository>();
             services.AddScoped<ISaleItemFacade, SaleItemFacade>();

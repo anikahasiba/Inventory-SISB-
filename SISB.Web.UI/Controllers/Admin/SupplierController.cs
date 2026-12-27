@@ -92,6 +92,7 @@ namespace SISB.Web.UI.Controllers.Admin
         public async Task<IActionResult> Create(Supplier supplier)
         {
             NormalizeContactFields(supplier);
+            RequireContactFields(supplier);
 
             if (!ModelState.IsValid)
                 return View(supplier);
@@ -116,6 +117,7 @@ namespace SISB.Web.UI.Controllers.Admin
         public async Task<IActionResult> Edit(Supplier supplier)
         {
             NormalizeContactFields(supplier);
+            RequireContactFields(supplier);
 
             if (!ModelState.IsValid)
                 return View(supplier);
@@ -127,6 +129,15 @@ namespace SISB.Web.UI.Controllers.Admin
 
             TempData["Success"] = "Supplier updated successfully.";
             return RedirectToAction(nameof(Index));
+        }
+
+        private void RequireContactFields(Supplier supplier)
+        {
+            if (string.IsNullOrWhiteSpace(supplier.Phone))
+                ModelState.AddModelError(nameof(supplier.Phone), "Supplier phone is required.");
+
+            if (string.IsNullOrWhiteSpace(supplier.Email))
+                ModelState.AddModelError(nameof(supplier.Email), "Supplier email is required.");
         }
 
         private static void NormalizeContactFields(Supplier supplier)

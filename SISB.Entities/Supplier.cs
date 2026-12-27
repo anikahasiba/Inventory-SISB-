@@ -11,6 +11,7 @@ namespace SISB.Entities
         [Required, StringLength(150)]
         public string Name { get; set; } = string.Empty;
 
+        [Required(ErrorMessage = "Supplier phone is required.")]
         [StringLength(20)]
         [RegularExpression(@"^(?:(?:\+|00)?880[\s().-]*1[3-9](?:[\s().-]*\d){8}|01[3-9](?:[\s().-]*\d){8}|(?:\+|00)[1-9](?:[\s().-]*\d){6,14})$", ErrorMessage = "Enter a valid Bangladesh or international phone number.")]
         public string? Phone { get; set; }

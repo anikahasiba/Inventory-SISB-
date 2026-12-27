@@ -28,6 +28,23 @@ namespace SISB.Entities
         [Column(TypeName = "decimal(18, 2)")]
         public decimal PaidAmount { get; set; }
 
+        [StringLength(100)]
+        public string? SslCommerzTranId { get; set; }
+
+        [StringLength(30)]
+        public string? SslCommerzPaymentStatus { get; set; }
+
+        [StringLength(100)]
+        public string? SslCommerzValidationId { get; set; }
+
+        [StringLength(100)]
+        public string? SslCommerzBankTranId { get; set; }
+
+        [StringLength(50)]
+        public string? SslCommerzCardType { get; set; }
+
+        public DateTime? SslCommerzPaidAt { get; set; }
+
         public SaleStatus Status { get; set; } = SaleStatus.Confirmed;
 
         [Required]

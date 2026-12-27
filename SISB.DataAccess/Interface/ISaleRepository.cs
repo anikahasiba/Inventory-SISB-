@@ -10,6 +10,9 @@ namespace SISB.DataAccess.Interface
         Task<List<Sale>> GetAllAsync();
         Task<Sale?> GetByIdAsync(int id);
         Task AddAsync(Sale sale);
+        Task AddPendingOnlineSaleAsync(Sale sale);
+        Task<bool> ConfirmOnlinePaymentAsync(string tranId, string validationId, string? bankTranId, string? cardType);
+        Task MarkOnlinePaymentFailedAsync(string tranId, string status);
         Task UpdateAsync(Sale sale);
         Task DeleteAsync(int id);
     }

@@ -200,13 +200,18 @@ namespace SISB.DataAccess.Implementation
                 {
                     if (item.Quantity <= 0 || item.Quantity != decimal.Truncate(item.Quantity))
                         throw new InvalidOperationException("Product quantity must be a positive whole number.");
+                }
 
-                    var product = await _dbContext.Products.FirstOrDefaultAsync(p => p.ProductId == item.ProductId && p.IsActive);
+                foreach (var group in sale.Items.GroupBy(item => item.ProductId))
+                {
+                    var product = await _dbContext.Products.FirstOrDefaultAsync(p => p.ProductId == group.Key && p.IsActive);
                     if (product == null)
                         throw new InvalidOperationException("A selected product was not found or is inactive.");
-                    if (product.StockCount < item.Quantity)
+                    var requestedQuantity = group.Sum(item => item.Quantity);
+                    if (product.StockCount < requestedQuantity)
                         throw new InvalidOperationException($"Insufficient stock for {product.Name}. Available: {product.StockCount}.");
-                    item.UnitCost = product.WAC;
+                    foreach (var item in group)
+                        item.UnitCost = product.WAC;
                 }
 
                 sale.InvoiceNo = "INV-" + BangladeshTime.Now.ToString("yyyyMMddHHmmssfff");

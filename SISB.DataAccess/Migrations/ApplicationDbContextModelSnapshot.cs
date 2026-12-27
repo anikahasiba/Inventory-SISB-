@@ -925,6 +925,29 @@ namespace SISB.DataAccess.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("SslCommerzBankTranId")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("SslCommerzCardType")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<DateTime?>("SslCommerzPaidAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("SslCommerzPaymentStatus")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("SslCommerzTranId")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("SslCommerzValidationId")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<DateTime>("SaleDate")
                         .HasColumnType("datetime2");
 
@@ -946,6 +969,10 @@ namespace SISB.DataAccess.Migrations
 
                     b.HasIndex("InvoiceNo")
                         .IsUnique();
+
+                    b.HasIndex("SslCommerzTranId")
+                        .IsUnique()
+                        .HasFilter("[SslCommerzTranId] IS NOT NULL");
 
                     b.ToTable("Sales");
                 });

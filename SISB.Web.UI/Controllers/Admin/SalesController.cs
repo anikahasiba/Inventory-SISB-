@@ -149,18 +149,20 @@ namespace SISB.Web.UI.Controllers.Admin
                 }
             }
 
-            if (model.Discount < 0 || model.Discount > subtotal)
-                ModelState.AddModelError(
-                    nameof(model.Discount),
-                    "Discount cannot exceed the subtotal.");
-
             var canApproveDiscount = User.IsInRole("Owner") || User.IsInRole("Manager");
-            if (!canApproveDiscount && subtotal > 0 && model.Discount > subtotal * 0.10m)
+            if (model.DiscountPercentage < 0 || model.DiscountPercentage > 100)
                 ModelState.AddModelError(
-                    nameof(model.Discount),
+                    nameof(model.DiscountPercentage),
+                    "Discount percentage must be between 0 and 100.");
+
+            if (!canApproveDiscount && model.DiscountPercentage > 10)
+                ModelState.AddModelError(
+                    nameof(model.DiscountPercentage),
                     "Discounts above 10% require Manager approval.");
 
-            var total = subtotal - model.Discount;
+            // Persist the computed currency discount in Sale.Discount for compatibility.
+            var discountAmount = decimal.Round(subtotal * model.DiscountPercentage / 100m, 2, MidpointRounding.AwayFromZero);
+            var total = subtotal - discountAmount;
 
             if (model.PaidAmount < 0 || model.PaidAmount > total)
                 ModelState.AddModelError(
@@ -199,7 +201,7 @@ namespace SISB.Web.UI.Controllers.Admin
                 CustomerId = model.CustomerId,
                 SaleDate = DateTime.UtcNow,
                 Subtotal = subtotal,
-                Discount = model.Discount,
+                Discount = discountAmount,
                 Total = total,
                 PaymentMethod = model.PaymentMethod,
                 PaidAmount = model.PaidAmount,

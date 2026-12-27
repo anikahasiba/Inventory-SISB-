@@ -35,7 +35,7 @@
         <div class="mb-3">
             <label asp-for="PaymentMethod" class="sa-field">Payment Method</label>
             <select asp-for="PaymentMethod"
-                    asp-items="Html.GetEnumSelectList<PaymentMethod>()"
+                    asp-items="Html.GetEnumSelectList<PaymentMethod>().Where(item => item.Value != ((int)PaymentMethod.SslCommerz).ToString())"
                     class="form-select"></select>
         </div>
 

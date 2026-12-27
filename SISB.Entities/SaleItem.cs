@@ -12,6 +12,7 @@ namespace SISB.Entities
         public int ProductId { get; set; }
         public int? ProductBatchId { get; set; }
 
+        [Range(typeof(decimal), "1", "2147483647", ErrorMessage = "Sale quantity must be a positive whole number.")]
         [Column(TypeName = "decimal(18, 3)")]
         public decimal Quantity { get; set; }
 

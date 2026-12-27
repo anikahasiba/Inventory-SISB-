@@ -89,6 +89,7 @@ namespace SISB.Web.UI.Controllers.Admin
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(Customer customer)
         {
+            NormalizeContactFields(customer);
             ModelState.Remove(nameof(customer.DueBalance));
 
             if (!ModelState.IsValid)
@@ -138,6 +139,7 @@ namespace SISB.Web.UI.Controllers.Admin
             if (id != customer.CustomerId)
                 return BadRequest();
 
+            NormalizeContactFields(customer);
             ModelState.Remove(nameof(customer.DueBalance));
 
             if (!ModelState.IsValid)
@@ -159,6 +161,13 @@ namespace SISB.Web.UI.Controllers.Admin
                 "Customer updated successfully!";
 
             return RedirectToAction(nameof(Index));
+        }
+
+        private static void NormalizeContactFields(Customer customer)
+        {
+            customer.Name = (customer.Name ?? string.Empty).Trim();
+            customer.Phone = string.IsNullOrWhiteSpace(customer.Phone) ? null : customer.Phone.Trim();
+            customer.Email = string.IsNullOrWhiteSpace(customer.Email) ? null : customer.Email.Trim();
         }
     }
 }

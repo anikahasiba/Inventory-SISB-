@@ -33,6 +33,8 @@
 
             @Html.AntiForgeryToken()
 
+            <div asp-validation-summary="All" class="text-danger mb-3"></div>
+
             <input type="hidden" asp-for="SupplierId" />
 
             <div class="sp-fgrid">
@@ -46,14 +48,14 @@
 
                 <label class="sp-field">
                     Phone
-                    <input asp-for="Phone" type="tel" required />
+                    <input asp-for="Phone" type="tel" autocomplete="tel" />
                     <span asp-validation-for="Phone"
                           class="text-danger"></span>
                 </label>
 
                 <label class="sp-field">
                     Email
-                    <input asp-for="Email" type="email" />
+                    <input asp-for="Email" type="email" autocomplete="email" />
                     <span asp-validation-for="Email"
                           class="text-danger"></span>
                 </label>
@@ -108,3 +110,7 @@
     </section>
 
 </div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -20,6 +20,7 @@ namespace SISB.Entities
         public string Password { get; set; } = string.Empty;
 
         [Required]
+        [EmailAddress(ErrorMessage = "Enter a valid email address.")]
         [StringLength(500)]
         public string EmailAddress { get; set; } = string.Empty;
 

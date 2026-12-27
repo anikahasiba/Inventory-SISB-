@@ -48,7 +48,8 @@
 
                     <input asp-for="Name"
                            type="text"
-                           placeholder="Enter product name" />
+                           placeholder="Enter product name"
+                           required />
 
                     <span asp-validation-for="Name"
                           class="text-danger"></span>
@@ -78,7 +79,8 @@
                     Category
 
                     <select asp-for="CategoryId"
-                            asp-items="ViewBag.Categories">
+                            asp-items="ViewBag.Categories"
+                            required>
                         <option value="">Select category</option>
                     </select>
 
@@ -90,7 +92,7 @@
                 <label class="pr-field">
                     Unit
 
-                    <select asp-for="Unit">
+                    <select asp-for="Unit" required>
                         <option value="">Select unit</option>
                         <option value="pcs">Pieces</option>
                         <option value="kg">Kilogram</option>
@@ -109,9 +111,10 @@
 
                     <input asp-for="PurchasePrice"
                            type="number"
-                           min="0"
+                           min="0.01"
                            step="0.01"
-                           placeholder="0.00" />
+                           placeholder="0.00"
+                           required />
 
                     <span asp-validation-for="PurchasePrice"
                           class="text-danger"></span>
@@ -123,7 +126,7 @@
 
                     <input asp-for="SellingPrice"
                            type="number"
-                           min="0"
+                           min="0.01"
                            step="0.01"
                            placeholder="0.00" />
 
@@ -139,7 +142,8 @@
                            type="number"
                            min="0"
                            step="0.001"
-                           placeholder="Enter minimum stock" />
+                           placeholder="Enter minimum stock"
+                           required />
 
                     <span class="pr-hint">
                         Minimum quantity before generating a low-stock alert.
@@ -154,7 +158,8 @@
                     Preferred Supplier
 
                     <select asp-for="PreferredSupplierId"
-                            asp-items="ViewBag.Suppliers">
+                            asp-items="ViewBag.Suppliers"
+                            required>
                         <option value="">Select supplier</option>
                     </select>
 

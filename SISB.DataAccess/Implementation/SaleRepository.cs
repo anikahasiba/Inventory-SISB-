@@ -183,7 +183,6 @@ namespace SISB.DataAccess.Implementation
             _dbContext.Sales.Remove(sale);
             await _dbContext.SaveChangesAsync();
         }
-    }
         // Save a POS sale before redirecting to the hosted gateway. No stock is deducted
         // until the gateway transaction has been validated server-to-server.
         public async Task AddPendingOnlineSaleAsync(Sale sale)
@@ -328,5 +327,5 @@ namespace SISB.DataAccess.Implementation
 
             await _dbContext.SaveChangesAsync();
         }
-
+    }
 }

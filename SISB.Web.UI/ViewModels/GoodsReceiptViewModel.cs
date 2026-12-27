@@ -27,7 +27,7 @@ namespace SISB.Web.UI.ViewModels
         public decimal QtyOrdered { get; set; }
         public decimal QtyPreviouslyReceived { get; set; }
 
-        [Range(0, 999999)]
+        [Range(typeof(decimal), "0", "2147483647", ErrorMessage = "Received quantity cannot be negative or exceed the supported limit.")]
         public decimal QuantityReceived { get; set; }
 
         public decimal UnitCost { get; set; }

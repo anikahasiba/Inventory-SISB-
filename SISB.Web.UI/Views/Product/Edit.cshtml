@@ -126,7 +126,8 @@
                     <input asp-for="SellingPrice"
                            type="number"
                            min="0.01"
-                           step="0.01" />
+                           step="0.01"
+                           required />
 
                     <span asp-validation-for="SellingPrice"
                           class="text-danger"></span>
@@ -138,7 +139,7 @@
 
                     <input asp-for="ReorderLevel"
                            type="number"
-                           min="0"
+                           min="0.001"
                            step="0.001"
                            required />
 
@@ -167,7 +168,8 @@
                     <input asp-for="WAC"
                            type="number"
                            min="0"
-                           step="0.01" />
+                           step="0.01"
+                           required />
 
                     <span asp-validation-for="WAC"
                           class="text-danger"></span>

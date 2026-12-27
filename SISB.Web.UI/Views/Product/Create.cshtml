@@ -128,7 +128,8 @@
                            type="number"
                            min="0.01"
                            step="0.01"
-                           placeholder="0.00" />
+                           placeholder="0.00"
+                           required />
 
                     <span asp-validation-for="SellingPrice"
                           class="text-danger"></span>
@@ -140,7 +141,7 @@
 
                     <input asp-for="ReorderLevel"
                            type="number"
-                           min="0"
+                           min="0.001"
                            step="0.001"
                            placeholder="Enter minimum stock"
                            required />

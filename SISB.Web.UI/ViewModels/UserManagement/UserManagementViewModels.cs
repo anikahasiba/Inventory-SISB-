@@ -37,6 +37,11 @@ public sealed class CreateUserViewModel
     [Required, EmailAddress, StringLength(256)]
     public string Email { get; set; } = string.Empty;
 
+    [Required(ErrorMessage = "Phone number is required."), StringLength(20)]
+    [RegularExpression("^(?:(?:\\+|00)?880[\\s().-]*1[3-9](?:[\\s().-]*\\d){8}|01[3-9](?:[\\s().-]*\\d){8}|(?:\\+|00)[1-9](?:[\\s().-]*\\d){6,14})$", ErrorMessage = "Enter a valid Bangladesh or international phone number.")]
+    [Display(Name = "Phone number")]
+    public string PhoneNumber { get; set; } = string.Empty;
+
     [Required]
     public string Role { get; set; } = "Sales Staff";
 
@@ -59,6 +64,11 @@ public sealed class EditUserViewModel
 
     [Required, EmailAddress, StringLength(256)]
     public string Email { get; set; } = string.Empty;
+
+    [Required(ErrorMessage = "Phone number is required."), StringLength(20)]
+    [RegularExpression("^(?:(?:\\+|00)?880[\\s().-]*1[3-9](?:[\\s().-]*\\d){8}|01[3-9](?:[\\s().-]*\\d){8}|(?:\\+|00)[1-9](?:[\\s().-]*\\d){6,14})$", ErrorMessage = "Enter a valid Bangladesh or international phone number.")]
+    [Display(Name = "Phone number")]
+    public string PhoneNumber { get; set; } = string.Empty;
 
     [Required]
     public string Role { get; set; } = string.Empty;

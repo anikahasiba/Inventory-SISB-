@@ -5,6 +5,8 @@ namespace SISB.Entities
         Cash,
         Card,
         MobileBanking,
-        Credit
+        Credit,
+        [System.ComponentModel.DataAnnotations.Display(Name = "SSLCOMMERZ")]
+        SslCommerz
     }
 }

@@ -40,22 +40,22 @@
             <div class="sp-fgrid">
 
                 <label class="sp-field sp-wide">
-                    Supplier name
+                    Supplier name <span class="text-danger">*</span>
                     <input asp-for="Name" type="text" required />
                     <span asp-validation-for="Name"
                           class="text-danger"></span>
                 </label>
 
                 <label class="sp-field">
-                    Phone
+                    Phone <span class="text-danger">*</span>
                     <input asp-for="Phone" type="tel" autocomplete="tel" required />
                     <span asp-validation-for="Phone"
                           class="text-danger"></span>
                 </label>
 
                 <label class="sp-field">
-                    Email
-                    <input asp-for="Email" type="email" autocomplete="email" />
+                    Email <span class="text-danger">*</span>
+                    <input asp-for="Email" type="email" autocomplete="email" required />
                     <span asp-validation-for="Email"
                           class="text-danger"></span>
                 </label>

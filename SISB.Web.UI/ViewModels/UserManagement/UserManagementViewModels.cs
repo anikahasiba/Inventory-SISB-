@@ -69,6 +69,7 @@ public sealed class ResetUserPasswordViewModel
     [Required]
     public string Id { get; set; } = string.Empty;
 
+    [EmailAddress, StringLength(256)]
     public string Email { get; set; } = string.Empty;
 
     [Required, DataType(DataType.Password), StringLength(128, MinimumLength = 12)]

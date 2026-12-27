@@ -47,7 +47,8 @@
 
                     <input asp-for="Name"
                            type="text"
-                           placeholder="Enter product name" />
+                           placeholder="Enter product name"
+                           required />
 
                     <span asp-validation-for="Name"
                           class="text-danger"></span>
@@ -78,7 +79,8 @@
                     Category
 
                     <select asp-for="CategoryId"
-                            asp-items="ViewBag.Categories">
+                            asp-items="ViewBag.Categories"
+                            required>
                         <option value="">Select category</option>
                     </select>
 
@@ -90,7 +92,7 @@
                 <label class="pr-field">
                     Unit
 
-                    <select asp-for="Unit">
+                    <select asp-for="Unit" required>
                         <option value="">Select unit</option>
                         <option value="pcs">Pieces</option>
                         <option value="kg">Kilogram</option>
@@ -109,8 +111,9 @@
 
                     <input asp-for="PurchasePrice"
                            type="number"
-                           min="0"
-                           step="0.01" />
+                           min="0.01"
+                           step="0.01"
+                           required />
 
                     <span asp-validation-for="PurchasePrice"
                           class="text-danger"></span>
@@ -122,7 +125,7 @@
 
                     <input asp-for="SellingPrice"
                            type="number"
-                           min="0"
+                           min="0.01"
                            step="0.01" />
 
                     <span asp-validation-for="SellingPrice"
@@ -136,7 +139,8 @@
                     <input asp-for="ReorderLevel"
                            type="number"
                            min="0"
-                           step="0.001" />
+                           step="0.001"
+                           required />
 
                     <span asp-validation-for="ReorderLevel"
                           class="text-danger"></span>
@@ -147,7 +151,8 @@
                     Preferred Supplier
 
                     <select asp-for="PreferredSupplierId"
-                            asp-items="ViewBag.Suppliers">
+                            asp-items="ViewBag.Suppliers"
+                            required>
                         <option value="">Select supplier</option>
                     </select>
 

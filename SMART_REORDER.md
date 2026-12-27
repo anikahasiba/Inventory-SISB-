@@ -1,46 +1,137 @@
-# Smart Reorder
+# Smart Reorder — Setup, Configuration and Operations
 
-The feature is integrated into the existing SISB projects. There is no separate copy of the .NET solution inside this repository.
+Smart Reorder is the forecast-led replenishment workflow in the existing SISB solution. It evaluates active products, creates or updates reorder suggestions, and can convert selected suggestions into **draft** purchase orders for staff review.
 
-## Runtime responsibilities
+> **Important:** Smart Reorder does not approve purchase orders, send supplier emails, or increase on-hand stock. A goods receipt is required to record delivered quantities and update stock.
 
-- `SISB.DataAccess` reads sales, returns, product, supplier, stock and incoming purchase-order data, and persists forecasts and reorder suggestions.
-- `SISB.Facade` calls the forecasting API and performs reorder calculations.
-- `SISB.Web.Service` hosts the automatic background worker and demand-forecast endpoint.
-- `SISB.Web.UI` displays suggestions and lets an Owner or Manager assign suppliers, dismiss suggestions, and create draft purchase orders.
-- `SISB.ML` is the FastAPI/XGBoost inference service.
+## 1. Solution components
 
-## Required model artifact
+The feature is split across the existing projects; do not create a second copy of the .NET solution.
 
-The trained binary `SISB.ML/artifacts/sisb_demand_xgb.ubj` is not stored in Git. Export the native XGBoost Booster in UBJSON format from the Kaggle training environment and copy it into that exact location. Do not rename the old `.joblib` file; it must be re-exported using XGBoost's `save_model()`.
+| Project | Responsibility |
+|---|---|
+| `SISB.Entities` | Forecast/reorder options, request/response models, forecast records and reorder suggestion entities. |
+| `SISB.DataAccess` | Reads active products, sales, returns, stock and incoming purchase-order quantities; persists forecasts and suggestions. |
+| `SISB.Facade` | Calls the ML client, calculates reorder points and suggested quantities, and coordinates refreshes. |
+| `SISB.Web.Service` | Hosts the demand-forecast integration and the automatic Smart Reorder background worker. |
+| `SISB.Web.UI` | Owner/Manager Smart Reorder dashboard, manual refresh, supplier assignment, dismissal and draft-PO creation. |
+| `SISB.ML` | FastAPI inference API that loads and serves the trained XGBoost model. |
 
-Example Kaggle export, assuming the trained XGBRegressor is named `model`:
+The Smart Reorder dashboard is available to users with the `Owner` or `Manager` role.
 
-```python
-model.get_booster().save_model("/kaggle/working/sisb_demand_xgb.ubj")
+## 2. Prerequisites
+
+Install and verify:
+
+- A supported .NET SDK matching the solution's target framework.
+- SQL Server and a configured SISB database.
+- Python 3.11 or another Python version supported by the pinned packages in `SISB.ML/requirements.txt`.
+- The Python packages in `SISB.ML/requirements.txt`.
+- The three model artifacts listed in [Section 3](#3-required-ml-artifacts).
+
+Use the Python interpreter version that can install every pinned dependency in your environment. Do not assume that a newly released Python version is supported just because a minimum package version is listed.
+
+From the repository root, inspect the installed versions:
+
+```powershell
+dotnet --info
+py --list
 ```
 
-Download `sisb_demand_xgb.ubj` from Kaggle and place it in `SISB.ML/artifacts/`. The API uses `xgboost.Booster.load_model()` to read the portable model format rather than unpickling a Python estimator snapshot. XGBoost documents JSON/UBJSON as the portable model IO formats; Python pickle is a memory snapshot and is not a portable model interchange format.
+## 3. Required ML artifacts
 
-## Python setup
+The inference service expects these files inside `SISB.ML/artifacts/`:
 
-Python 3.15.2 is supported by the current ML dependency set. Use the installed Python 3.15 interpreter:
+| File | Purpose |
+|---|---|
+| `sisb_demand_xgb.ubj` | Native XGBoost model in UBJSON format. |
+| `feature_columns.json` | Ordered feature names expected by the model. |
+| `model_metadata.json` | Model name and training/runtime metadata, including the XGBoost version when available. |
+
+These files are model inputs, not generated automatically by starting FastAPI. If they are not present, the API health check returns an error and forecasting cannot run.
+
+The current inference code requires the following ordered feature list:
+
+```json
+[
+  "store_nbr",
+  "family_code",
+  "onpromotion",
+  "year",
+  "month",
+  "day",
+  "dayofweek",
+  "dayofyear",
+  "weekofyear",
+  "is_weekend",
+  "lag_1",
+  "lag_7",
+  "lag_14",
+  "lag_28",
+  "rolling_mean_7",
+  "rolling_mean_14",
+  "rolling_mean_28"
+]
+```
+
+The model must be trained with the same feature definitions and target transformation expected by `SISB.ML/app/predictor.py`. The current inference implementation transforms the model's log-space prediction back with `expm1`, clamps negative demand to zero, and recursively feeds each forecast day into the next day.
+
+### Exporting a trained XGBoost model
+
+If the trained estimator is an `XGBRegressor` named `model`, export its native Booster as UBJSON:
+
+```python
+model.get_booster().save_model("sisb_demand_xgb.ubj")
+```
+
+Copy that file into `SISB.ML/artifacts/`. Also export the matching `feature_columns.json` and `model_metadata.json` from the training pipeline. Do not rename a Python `.joblib` or `.pkl` snapshot to `.ubj`; the file must be a genuine XGBoost model saved through XGBoost's `save_model()` API.
+
+Keep the model artifact, feature list, metadata and `requirements.txt` compatible. The inference service logs a warning if the XGBoost version recorded in the metadata differs from the installed runtime version. Prefer pinning the exact training/runtime version after verifying it against the artifact.
+
+## 4. Python ML service setup
+
+In PowerShell, from the repository root:
 
 ```powershell
 cd SISB.ML
-py -3.15 -m venv .venv315
-.\.venv315\Scripts\Activate.ps1
+
+# Use a Python interpreter supported by all packages in requirements.txt.
+py -3.11 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+
 python --version
 python -m pip install --upgrade pip
-pip install -r requirements.txt
-python -m uvicorn app.main:app --reload --port 8000
+python -m pip install -r requirements.txt
 ```
 
-The Pandas dependency is set to `pandas>=3.0.6,<4.0`, because Pandas 3.0.6 is the first release with Python 3.15 support. Check `http://127.0.0.1:8000/health`; the API should report model status `ready`.
+Start the ML API:
 
-## Configuration
+```powershell
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
 
-Set `DemandForecasting` in both `SISB.Web.UI/appsettings.json` and `SISB.Web.Service/appsettings.json`:
+Check the service in another terminal:
+
+```powershell
+Invoke-RestMethod http://127.0.0.1:8000/health
+```
+
+A healthy response includes `"status": "ready"`, model details, feature count and `"model_format": "ubjson"`. If the health endpoint returns HTTP 503, verify all three artifacts exist and that the model can load with the installed XGBoost version.
+
+The API endpoint used by the .NET client is:
+
+`POST /api/v1/forecast`
+
+It accepts a product identifier, Kaggle store number, Kaggle family code, forecast start date, daily history and a horizon of 1–7 days. The API requires at least 28 calendar days of history ending on the day immediately before the forecast start date.
+
+## 5. .NET configuration
+
+The `DemandForecasting` section must be configured consistently in both:
+
+- `SISB.Web.UI/appsettings.json`
+- `SISB.Web.Service/appsettings.json`
+
+Example for local development:
 
 ```json
 {
@@ -60,89 +151,171 @@ Set `DemandForecasting` in both `SISB.Web.UI/appsettings.json` and `SISB.Web.Ser
 }
 ```
 
-The current local test config uses Kaggle store number `1` and the verified development mappings Beverages (SISB CategoryId 1 → family 3), Dairy (2 → 8), and Grocery I (3 → 12). Kaggle store number 1 is a temporary model input, not a SISB warehouse ID; choose a representative Kaggle store before treating outputs as business forecasts. For new categories, map actual SISB CategoryId values to semantically equivalent Kaggle family codes (0–32). The mapping reference is in `SISB.ML/artifacts/family_mapping.json`.
+Configuration meanings:
 
-## Gemini inventory assistant
+| Setting | Meaning |
+|---|---|
+| `ApiBaseUrl` | Base URL of the FastAPI service. Keep the trailing slash. |
+| `KaggleStoreNumber` | Kaggle Favorita store feature, from 1 to 54. This is **not** a SISB warehouse ID. |
+| `HistoryDays` | Number of historical calendar days loaded from SISB sales; the application requires at least 28. |
+| `CategoryFamilyCodes` | Maps SISB `CategoryId` values to Kaggle family codes (0–32). |
+| `DefaultLeadTimeDays` | Fallback supplier lead time when the selected/preferred supplier has no positive lead time. |
+| `SafetyStockDays` | Additional days of average forecast demand held as safety stock. |
+| `RefreshIntervalHours` | Worker interval in hours, clamped by the service to 1–24 hours. |
 
-The AI Assistant uses the existing `SISB.Web.Service` process and database context. It does not replace or disable the Smart Reorder worker.
+### Category mapping
 
-Request flow:
+The example mapping in the repository is a development mapping, not an automatically discovered mapping:
 
-1. An authenticated Owner or Manager opens the Assistant page in `SISB.Web.UI`.
-2. The UI sends the question to its MVC `AssistantController`.
-3. A server-side typed HttpClient calls `SISB.Web.Service/api/assistant/ask` using a private shared key. The key is not sent to browser JavaScript.
-4. The Service builds a read-only inventory snapshot and calls the Gemini REST API.
-5. The answer is returned to the UI and the question/answer are saved to `AiChatLogs` for the current user.
+- SISB CategoryId `1` → Kaggle family code `3` (Beverages).
+- SISB CategoryId `2` → Kaggle family code `8` (Dairy).
+- SISB CategoryId `3` → Kaggle family code `12` (Grocery I).
 
-Customer names/contact details, user identities, passwords, authentication tokens, permissions, audit logs and AI chat logs are excluded from the Gemini snapshot. Customer-level values are represented only by aggregates. The assistant cannot create purchase orders, change stock or update business records.
+Verify the actual SISB category names and sales composition before using these mappings for operational purchasing. For each new SISB category, add a semantically appropriate Kaggle family code. The permitted Kaggle family code range is 0–32.
 
-### Configure User Secrets
+The Kaggle store number and family code are model features used to query a public benchmark-trained model. They do not represent SISB branches, warehouses or category primary keys.
 
-The Service and UI projects have separate User Secrets IDs. Do not put any of these values in `appsettings.json` or commit them to Git.
+## 6. Start the applications
 
-From the repository root, generate one private internal service key in PowerShell and store the same value in both projects:
+Keep the Python API running. Open separate PowerShell terminals from the repository root.
 
-```powershell
-$internalKey = [Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
-
-dotnet user-secrets set "AssistantApi:InternalApiKey" $internalKey --project .\SISB.Web.Service\SISB.Web.Service.csproj
-dotnet user-secrets set "AssistantApi:InternalApiKey" $internalKey --project .\SISB.Web.UI\SISB.Web.UI.csproj
-```
-
-Set your Gemini API key and model only in the Service project:
-
-```powershell
-dotnet user-secrets set "Gemini:ApiKey" "YOUR_GEMINI_API_KEY" --project .\SISB.Web.Service\SISB.Web.Service.csproj
-dotnet user-secrets set "Gemini:Model" "gemini-3.5-flash-lite" --project .\SISB.Web.Service\SISB.Web.Service.csproj
-```
-
-The UI-to-Service base URL is configured as `http://localhost:5027` in `SISB.Web.UI/appsettings.json`, matching the Service HTTP launch profile. In Development, the internal Service endpoint accepts this local HTTP request; outside Development, HTTPS redirection is enabled. Keep the Service bound to a trusted network and use HTTPS in deployed environments.
-
-### Start the applications
-
-Run these in separate terminals:
+Terminal 1 — ML API:
 
 ```powershell
 cd SISB.ML
-.\.venv315\Scripts\Activate.ps1
-python -m uvicorn app.main:app --reload --port 8000
+.\.venv\Scripts\Activate.ps1
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
+
+Terminal 2 — .NET background service:
 
 ```powershell
-dotnet run --project SISB.Web.Service
+dotnet run --project .\SISB.Web.Service\SISB.Web.Service.csproj
 ```
+
+Terminal 3 — Web UI:
 
 ```powershell
-dotnet run --project SISB.Web.UI
+dotnet run --project .\SISB.Web.UI\SISB.Web.UI.csproj
 ```
 
-The Service hosts both the Smart Reorder background worker and Gemini API endpoint. The UI's Assistant page posts questions to the MVC controller; the Gemini key remains server-side.
+Open the SISB Web UI and navigate to **Smart Reorder** as an Owner or Manager.
 
-## Database migration
+The automatic worker is hosted by `SISB.Web.Service`. Starting only `SISB.Web.UI` does not start that worker. The dashboard also provides a manual **Refresh AI suggestions** action.
 
-The entity `ReorderSuggestion` now has `IsAutoGenerated`. Scaffold and apply the migration from Visual Studio Package Manager Console:
+## 7. How the forecasting and reorder calculation work
 
-```powershell
-Add-Migration AddAutoGeneratedReorderFlag -Project SISB.DataAccess -StartupProject SISB.Web.UI
-Update-Database -Project SISB.DataAccess -StartupProject SISB.Web.UI
-```
+### 7.1 Historical demand
 
-## Run the application
+For an active product, SISB:
 
-Keep the Python API running. In separate terminals, run:
+1. Resolves the product's SISB category to a Kaggle family code.
+2. Finds all configured SISB categories mapped to the same family code.
+3. Aggregates sale quantities for that mapped family by calendar day, excluding draft and voided sales.
+4. Subtracts recorded sale returns, with net daily quantities floored at zero.
+5. Builds a continuous daily history, filling dates with no sales as zero.
+6. Calculates the product's recent share of mapped-family sales.
 
-```powershell
-dotnet run --project SISB.Web.Service
-```
+The model predicts store/family demand, not SKU-level demand. SISB multiplies each family-level daily prediction by the product's historical sales share to obtain a product-level forecast estimate.
 
-```powershell
-dotnet run --project SISB.Web.UI
-```
+### 7.2 Forecast horizon and confidence
 
-The Web.Service worker evaluates products on startup and then at the configured interval. The UI provides a manual Refresh action. Draft purchase orders are grouped by supplier but are never approved or emailed automatically.
+The Smart Reorder workflow requests seven forecast days. The ML API accepts horizons from 1 to 7 days and requires at least 28 calendar days of contiguous history. The .NET facade derives a confidence label from the number of days with observed positive product sales:
 
-## Forecasting limitations
+- High: at least 60 observed sales days.
+- Medium: at least 28 observed sales days.
+- Low: fewer than 28 observed sales days.
 
-The Kaggle model predicts store-by-product-family demand, not SKU-level demand. SISB aggregates mapped category sales and allocates the family prediction to each product using its recent share of family sales. This is a transfer prototype, not a SKU-trained production model.
+The current history loader requires at least 28 calendar days of family history before forecasting. Sparse SKU history can still result in low confidence or a zero product sales share.
 
-The Kaggle training data ends in 2017, so modern-date predictions are out of the training period and require backtesting on SISB sales data. The current SISB stock field is product-level, not warehouse-specific. Future promotions are treated as zero. Products without recent sales can receive a zero share of family demand and need manual review.
+### 7.3 Reorder point and suggested quantity
+
+For each active product, the Smart Reorder facade calculates:
+
+- Average daily demand = next-seven-day forecast total ÷ 7.
+- Lead-time demand = forecast demand during the supplier lead time. The model provides seven days; for lead times longer than seven days, SISB extends the estimate using average daily demand.
+- Safety stock = average daily demand × configured `SafetyStockDays`.
+- Reorder point = lead-time demand + safety stock.
+- Inventory position = current on-hand stock + unreceived quantities in eligible incoming purchase orders.
+- Days of stock left = current on-hand stock ÷ average daily demand.
+- Suggested quantity = ceiling of lead-time demand + the next seven-day demand + safety stock − inventory position.
+
+A suggestion is created/updated when inventory position is at or below the reorder point and the calculated suggested quantity is positive. An existing open auto-generated suggestion is updated rather than duplicated. When demand is zero or inventory position rises above the reorder point, the open auto-generated suggestion is removed.
+
+### 7.4 Incoming purchase orders and stock
+
+The repository treats unreceived quantities in **Draft**, **Approved** and **PartiallyReceived** purchase orders as planned inbound quantity. Counting drafts helps avoid repeated draft order proposals while a previous suggestion is awaiting review.
+
+Creating a draft purchase order does not change product stock. Approval does not change product stock. Record the actual delivery through **Receive Goods (GRN)** to update stock.
+
+## 8. Working with the Smart Reorder dashboard
+
+1. Open **Smart Reorder**.
+2. Review the open suggestions, days of stock left, next-seven-day forecast, reorder point, suggested quantity, supplier, estimated cost and confidence.
+3. Use **Refresh AI suggestions** to run a manual evaluation. The Service worker also runs on its configured interval.
+4. Assign an active supplier to any suggestion that does not already have one.
+5. Select one or more open suggestions with suppliers assigned.
+6. Choose **Create draft purchase orders**. Suggestions are grouped into draft purchase orders by supplier.
+7. Open each draft in **Purchases**. Review the supplier, expected date, quantities and unit costs; edit the draft where needed.
+8. Explicitly approve the purchase order when it is ready.
+9. Record delivered quantities through **Receive Goods (GRN)**.
+
+### Dismissal
+
+An Owner or Manager can dismiss an open suggestion. The repository suppresses regeneration of that product's dismissed auto-generated suggestion for 24 hours from the dismissal time. A later automatic/manual evaluation may create a new suggestion after the suppression window if the reorder conditions still apply.
+
+### Supplier assignment
+
+A supplier assigned on an open Smart Reorder suggestion is retained during subsequent auto-refreshes, even when the product itself has no preferred supplier. The selected supplier must remain active. If no active supplier is assigned, the suggestion cannot be converted to a draft purchase order.
+
+## 9. Automatic worker behavior
+
+The `SmartReorderBackgroundService` runs inside `SISB.Web.Service`:
+
+- It evaluates products when the service starts.
+- After a normal cycle, it waits the configured refresh interval, clamped to 1–24 hours.
+- If no products were evaluated and the result has skips/warnings, or an unexpected exception occurs, it retries after 15 minutes.
+- It logs evaluated, updated, removed and skipped counts, plus any warnings.
+- The facade serializes refresh operations within the process so the background worker and manual refresh do not concurrently perform the same refresh.
+
+For multiple deployed Service instances, this in-process gate is not a distributed lock. Run one active worker instance unless a distributed coordination mechanism is introduced.
+
+## 10. Troubleshooting
+
+| Symptom | What to check |
+|---|---|
+| FastAPI health returns HTTP 503 | Confirm `sisb_demand_xgb.ubj`, `feature_columns.json` and `model_metadata.json` exist in `SISB.ML/artifacts/`; inspect the API console for the missing/invalid artifact. |
+| Smart Reorder says the ML service is unavailable | Start FastAPI; verify `ApiBaseUrl` in both .NET projects; test `/health`; confirm the API port is reachable from the Service host. |
+| A category is skipped | Add the SISB `CategoryId` to `CategoryFamilyCodes` with a valid Kaggle family code (0–32), then restart/retry the evaluation. |
+| Configuration says the store number is invalid | Set `KaggleStoreNumber` to an integer from 1 to 54. It is a Kaggle feature, not a SISB warehouse ID. |
+| Forecast history is insufficient | Increase `HistoryDays` (minimum 28) and ensure the mapped family has at least 28 calendar days of history ending immediately before the forecast date. |
+| No suggestion appears | Check product active status, category mapping, model health, recent net sales, current stock, eligible inbound purchase orders and the configured safety stock/lead time. A zero forecast or inventory position above reorder point does not create an open suggestion. |
+| Draft creation is blocked | Assign an active supplier to every selected suggestion and verify the suggestions are still open. |
+| Forecast confidence is Low | Check the product's observed positive-sales days. A family forecast is allocated by SKU sales share, so products with little/no recent sales need manual review. |
+
+## 11. Known limitations and operational cautions
+
+- **Benchmark transfer:** The current model is trained on Kaggle Favorita data, not on SISB-specific historical business data.
+- **Family-level target:** The trained target is store-by-family demand. Product-level output is an allocation based on recent SKU share; it is not a separately trained SKU forecast.
+- **Historical period:** Kaggle Favorita data ends in 2017. Forecasting modern dates is an out-of-training-period extrapolation and should not be treated as validated business accuracy without backtesting.
+- **Promotion inputs:** SISB currently supplies zero future promotion values because it does not provide a future promotion plan to the ML request.
+- **New/low-sales products:** Products without sufficient observed sales can have low confidence or zero allocated demand. Review these manually.
+- **Stock granularity:** The current SISB product stock field is product-level, not warehouse-specific. The Smart Reorder calculation is not a multi-warehouse replenishment optimizer.
+- **Mapping quality:** Incorrect SISB category-to-Kaggle-family or store mappings can produce misleading forecasts.
+- **Human approval:** Suggestions and draft purchase orders are decision support. Review supplier, quantity, unit cost, cash flow and delivery timing before approving a purchase order.
+
+## 12. Validation checklist
+
+Before using the feature operationally, verify:
+
+- [ ] FastAPI `/health` reports `status: ready`.
+- [ ] The three model artifacts match the training feature schema and XGBoost runtime.
+- [ ] The same `DemandForecasting` configuration exists in both .NET projects.
+- [ ] Every active SISB category has a verified Kaggle family mapping.
+- [ ] `KaggleStoreNumber` is a deliberate model-input choice, not copied from a SISB warehouse ID.
+- [ ] The Service starts and logs a successful automatic evaluation.
+- [ ] Manual refresh completes from the Smart Reorder dashboard.
+- [ ] Assigned suppliers are active and selected suggestions can create draft purchase orders.
+- [ ] Draft creation and approval do not increase on-hand stock.
+- [ ] Goods Receipt updates stock from actually received quantities.
+- [ ] Forecast quality has been backtested on SISB data before relying on the suggested quantities for purchasing.

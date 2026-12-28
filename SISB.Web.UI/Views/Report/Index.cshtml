@@ -467,22 +467,22 @@
         }
 
         /* Sales report has eight columns; keep long invoice/date values inside the page. */
-        .report-table th:nth-child(1),
-        .report-table td:nth-child(1) { width: 18%; }
-        .report-table th:nth-child(2),
-        .report-table td:nth-child(2) { width: 14%; }
-        .report-table th:nth-child(3),
-        .report-table td:nth-child(3) { width: 14%; }
-        .report-table th:nth-child(4),
-        .report-table td:nth-child(4) { width: 13%; }
-        .report-table th:nth-child(5),
-        .report-table td:nth-child(5) { width: 13%; }
-        .report-table th:nth-child(6),
-        .report-table td:nth-child(6) { width: 7%; }
-        .report-table th:nth-child(7),
-        .report-table td:nth-child(7) { width: 10%; }
-        .report-table th:nth-child(8),
-        .report-table td:nth-child(8) { width: 11%; }
+        .report-table-sales th:nth-child(1),
+        .report-table-sales td:nth-child(1) { width: 18%; }
+        .report-table-sales th:nth-child(2),
+        .report-table-sales td:nth-child(2) { width: 14%; }
+        .report-table-sales th:nth-child(3),
+        .report-table-sales td:nth-child(3) { width: 14%; }
+        .report-table-sales th:nth-child(4),
+        .report-table-sales td:nth-child(4) { width: 13%; }
+        .report-table-sales th:nth-child(5),
+        .report-table-sales td:nth-child(5) { width: 13%; }
+        .report-table-sales th:nth-child(6),
+        .report-table-sales td:nth-child(6) { width: 7%; }
+        .report-table-sales th:nth-child(7),
+        .report-table-sales td:nth-child(7) { width: 10%; }
+        .report-table-sales th:nth-child(8),
+        .report-table-sales td:nth-child(8) { width: 11%; }
 
         .report-note,
         .small.text-muted.mt-2 {
@@ -738,7 +738,7 @@
             <!-- Report Table -->
             <div class="report-table-wrapper">
 
-                <table class="report-table">
+                <table class="report-table @(Model.ReportType == "sales" ? "report-table-sales" : "")">
 
                     <thead>
                         <tr>

@@ -107,7 +107,7 @@
                 Search
                 <input type="search"
                        id="saleSearch"
-                       placeholder="Invoice or customer name..." />
+                       placeholder="Invoice, customer, staff or product..." />
             </label>
 
             <label class="sa-field">
@@ -191,6 +191,7 @@
                             };
 
                             <tr class="sale-row"
+                                data-search="@string.Join(" ", sale.Items.Select(item => item.Product?.Name ?? string.Empty))"
                                 data-payment="@sale.PaymentMethod"
                                 data-status="@sale.Status"
                                 data-date="@BangladeshTime.ToBangladesh(sale.SaleDate).ToString("yyyy-MM-dd")">
@@ -383,7 +384,7 @@
 
             document.querySelectorAll(".sale-row").forEach(row => {
 
-                const invoiceAndCustomer = row.innerText.toLowerCase();
+                const invoiceAndCustomer = (row.innerText + " " + row.dataset.search).toLowerCase();
 
                 const matchesSearch =
                     invoiceAndCustomer.includes(search);

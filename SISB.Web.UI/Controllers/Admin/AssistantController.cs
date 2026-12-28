@@ -61,9 +61,24 @@ public sealed class AssistantController : Controller
         if (question.Length > 500)
             return BadRequest(new { error = "Your question must be 500 characters or fewer." });
 
+        var history = request.History ?? new List<AssistantConversationTurn>();
+        if (history.Count > 8 ||
+            history.Any(turn =>
+                turn == null ||
+                (turn.Role != "user" && turn.Role != "assistant") ||
+                string.IsNullOrWhiteSpace(turn.Content) ||
+                turn.Content.Length > 8000) ||
+            history.Sum(turn => turn?.Content?.Length ?? 0) > 24000)
+        {
+            return BadRequest(new
+            {
+                error = "Conversation context is invalid or too long. Start a new chat and try again."
+            });
+        }
+
         try
         {
-            var answer = await _assistant.AskAsync(question, cancellationToken);
+            var answer = await _assistant.AskAsync(question, history, cancellationToken);
 
             // Chat history is scoped to the signed-in user. A history write failure
             // must not discard an answer that Gemini has already returned.
@@ -107,4 +122,4 @@ public sealed class AssistantController : Controller
     }
 }
 
-public sealed record AssistantQuestionRequest(string Question);
+public sealed record AssistantQuestionRequest(string Question, List<AssistantConversationTurn>? History = null);

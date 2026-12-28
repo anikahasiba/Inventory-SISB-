@@ -45,7 +45,6 @@ class DemandPredictor:
                 RuntimeWarning,
             )
 
-        # Load XGBoost's portable model format (UBJSON), not a Python pickle snapshot.
         self.model = xgboost.Booster()
         self.model.load_model(model_path)
         if self.model.num_features() != len(self.features):
@@ -78,6 +77,12 @@ class DemandPredictor:
         horizon: int,
         future_onpromotion: list[int] | None = None,
     ) -> dict:
+        if product_id <= 0:
+            raise ValueError("product_id must be positive")
+        if not 1 <= store_nbr <= 54:
+            raise ValueError("store_nbr must be between 1 and 54")
+        if not 0 <= family_code <= 32:
+            raise ValueError("family_code must be between 0 and 32")
         if not 1 <= horizon <= 7:
             raise ValueError("horizon must be between 1 and 7")
         if not history_points:
@@ -85,11 +90,14 @@ class DemandPredictor:
 
         grouped: dict[date, float] = {}
         for day, sales in history_points:
+            value = float(sales)
             if day >= forecast_start_date:
                 raise ValueError("History must end before forecast_start_date")
-            if not math.isfinite(float(sales)) or float(sales) < 0:
+            if not math.isfinite(value) or value < 0:
                 raise ValueError("Historical sales must be finite and non-negative")
-            grouped[day] = grouped.get(day, 0.0) + float(sales)
+            if day in grouped:
+                raise ValueError(f"Duplicate historical date: {day.isoformat()}")
+            grouped[day] = value
 
         first_day = min(grouped)
         last_day = max(grouped)
@@ -97,22 +105,28 @@ class DemandPredictor:
             raise ValueError("History must include the day immediately before forecast_start_date")
 
         dates = pd.date_range(first_day, last_day, freq="D")
+        if len(dates) != len(grouped):
+            raise ValueError(
+                "History must contain consecutive daily records; include zero-sales days explicitly"
+            )
         if len(dates) < 28:
             raise ValueError(f"At least 28 calendar days of history are required; got {len(dates)}")
 
-        history = [grouped.get(ts.date(), 0.0) for ts in dates]
+        history = [grouped[ts.date()] for ts in dates]
         promotions = future_onpromotion if future_onpromotion is not None else [0] * horizon
         if len(promotions) != horizon:
             raise ValueError("future_onpromotion must contain one value per forecast day")
+        if any(not isinstance(value, int) or isinstance(value, bool) or value < 0 for value in promotions):
+            raise ValueError("future_onpromotion values must be non-negative integers")
 
         forecasts = []
         for step in range(horizon):
             forecast_date = forecast_start_date + timedelta(days=step)
             dt = pd.Timestamp(forecast_date)
             row = {
-                "store_nbr": int(store_nbr),
-                "family_code": int(family_code),
-                "onpromotion": int(promotions[step]),
+                "store_nbr": store_nbr,
+                "family_code": family_code,
+                "onpromotion": promotions[step],
                 "year": int(dt.year),
                 "month": int(dt.month),
                 "day": int(dt.day),
@@ -136,6 +150,8 @@ class DemandPredictor:
             log_prediction = float(
                 self.model.predict(matrix, validate_features=False)[0]
             )
+            if not math.isfinite(log_prediction):
+                raise ValueError(f"Non-finite model output for {forecast_date}")
             prediction = max(0.0, float(np.expm1(log_prediction)))
             if not math.isfinite(prediction):
                 raise ValueError(f"Non-finite model prediction for {forecast_date}")

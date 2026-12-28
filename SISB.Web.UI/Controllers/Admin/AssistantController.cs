@@ -90,7 +90,7 @@ public sealed class AssistantController : Controller
                     UserId = userId,
                     Question = question,
                     Answer = answer,
-                    ToolsCalled = "ConfiguredProviderInventorySnapshot",
+                    ToolsCalled = "ConfiguredProviderConversation",
                     Tokens = 0,
                     CreatedAt = DateTime.UtcNow
                 });

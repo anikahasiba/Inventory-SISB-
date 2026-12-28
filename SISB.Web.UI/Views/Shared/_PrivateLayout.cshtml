@@ -418,6 +418,11 @@
             <a href="/Assistant/Index" class="@(IsController("Assistant", "MAssistant") ? "active" : "")" aria-current="@(IsController("Assistant", "MAssistant") ? "page" : null)"><i class="bi bi-robot"></i> AI Assistant</a>
         }
 
+        @if (User.IsInRole("Sales Staff"))
+        {
+            <a href="/SalesReturn/Index" class="@(IsController("SalesReturn") ? "active" : "")" aria-current="@(IsController("SalesReturn") ? "page" : null)"><i class="bi bi-arrow-return-left"></i> My Return Requests</a>
+        }
+
         @if (User.IsInRole("Owner"))
         {
             <div class="menu-title">SYSTEM</div>

@@ -2,41 +2,66 @@
 @model List<SaleReturn>
 @{
     Layout = "_PrivateLayout";
-    ViewData["Title"] = "Sales Returns";
+    ViewData["Title"] = User.IsInRole("Sales Staff") ? "My Return Requests" : "Sales Return Approval";
+    string StatusClass(SaleReturnStatus status) => status switch
+    {
+        SaleReturnStatus.Pending => "warning",
+        SaleReturnStatus.Approved => "success",
+        SaleReturnStatus.Rejected => "danger",
+        _ => "secondary"
+    };
 }
 <div class="container-fluid py-4">
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
         <div>
-            <h2 class="mb-1">Sales returns</h2>
-            <p class="text-muted mb-0">Process invoice-referenced returns and review the immutable return history.</p>
+            <h2 class="mb-1">@(User.IsInRole("Sales Staff") ? "My Return Requests" : "Sales Return Requests")</h2>
+            <p class="text-muted mb-0">
+                @(User.IsInRole("Manager")
+                    ? "Review pending requests. Approvals update stock and invoice balances; rejections do not."
+                    : User.IsInRole("Sales Staff")
+                        ? "Track your submitted requests and see the Manager's decision."
+                        : "Read-only return request and approval history.")
+            </p>
         </div>
-        <a asp-controller="Sales" asp-action="Index" class="btn btn-outline-secondary">Find an invoice</a>
+        @if (User.IsInRole("Sales Staff"))
+        {
+            <a asp-controller="Sales" asp-action="Index" class="btn btn-outline-secondary">Find an invoice</a>
+        }
     </div>
 
-    @if (TempData["Success"] is string success)
-    {
-        <div class="alert alert-success">@success</div>
-    }
+    @if (TempData["Success"] is string success) { <div class="alert alert-success">@success</div> }
+    @if (TempData["Error"] is string error) { <div class="alert alert-danger">@error</div> }
 
     <div class="row g-3 mb-3">
-        <div class="col-md-6"><div class="card card-body"><span>Returns in this view</span><strong class="fs-3">@ViewBag.ReturnCount</strong></div></div>
-        <div class="col-md-6"><div class="card card-body"><span>Total refunded</span><strong class="fs-3">৳@(((decimal)ViewBag.TotalRefunded).ToString("N2"))</strong></div></div>
+        <div class="col-md-4"><div class="card card-body h-100"><span>Total requests</span><strong class="fs-3">@ViewBag.ReturnCount</strong></div></div>
+        <div class="col-md-4"><div class="card card-body h-100"><span>Pending requests</span><strong class="fs-3">@ViewBag.PendingCount</strong></div></div>
+        <div class="col-md-4"><div class="card card-body h-100"><span>Approved refunds</span><strong class="fs-3">৳@(((decimal)ViewBag.TotalRefunded).ToString("N2"))</strong></div></div>
     </div>
 
     <form method="get" class="card card-body mb-3">
         <div class="row g-2">
-            <div class="col-md-10">
-                <label class="form-label">Search return / invoice / customer</label>
-                <input class="form-control" type="search" name="search" value="@ViewBag.Search" placeholder="RET-..., INV-... or customer name" />
+            <div class="col-md-7">
+                <label class="form-label">Search request, invoice, customer, staff or reason</label>
+                <input class="form-control" type="search" name="search" value="@ViewBag.Search" placeholder="RET-..., INV-... or reason" />
             </div>
-            <div class="col-md-2 d-flex align-items-end"><button class="btn btn-outline-primary w-100">Search</button></div>
+            <div class="col-md-3">
+                <label class="form-label">Status</label>
+                <select class="form-select" name="status">
+                    <option value="">All statuses</option>
+                    @foreach (SaleReturnStatus status in Enum.GetValues(typeof(SaleReturnStatus)))
+                    {
+                        <option value="@status" selected="@(string.Equals((string?)ViewBag.SelectedStatus, status.ToString(), StringComparison.OrdinalIgnoreCase))">@status</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2 d-flex align-items-end"><button class="btn btn-outline-primary w-100">Filter</button></div>
         </div>
     </form>
 
     <div class="card">
         <div class="table-responsive">
             <table class="table table-hover align-middle mb-0">
-                <thead><tr><th>Return No.</th><th>Original invoice</th><th>Customer</th><th>Processed by</th><th>Date</th><th>Items</th><th class="text-end">Refund</th><th></th></tr></thead>
+                <thead><tr><th>Request No.</th><th>Original invoice</th><th>Customer</th><th>Requested by</th><th>Requested at</th><th>Status</th><th class="text-end">Refund</th><th></th></tr></thead>
                 <tbody>
                 @foreach (var item in Model)
                 {
@@ -44,21 +69,29 @@
                         <td class="fw-semibold">@item.ReturnNo</td>
                         <td>@item.Sale.InvoiceNo</td>
                         <td>@(item.Sale.Customer?.Name ?? "Walk-in")</td>
-                        <td>@item.ProcessedByUser.FullName</td>
-                        <td>@BangladeshTime.ToBangladesh(item.ReturnDate).ToString("dd MMM yyyy, hh:mm tt")</td>
-                        <td>@item.Items.Count</td>
-                        <td class="text-end">৳@item.TotalAmount.ToString("N2")</td>
+                        <td>@(item.RequestedByUser?.FullName ?? item.RequestedByUser?.UserName ?? "Unknown")</td>
+                        <td>@BangladeshTime.ToBangladesh(item.RequestedAt).ToString("dd MMM yyyy, hh:mm tt")</td>
+                        <td><span class="badge bg-@StatusClass(item.Status)">@item.Status</span></td>
+                        <td class="text-end">
+                            @if (item.Status == SaleReturnStatus.Approved)
+                            {
+                                <span>৳@item.TotalAmount.ToString("N2")</span>
+                            }
+                            else
+                            {
+                                <span class="text-muted">—</span>
+                            }
+                        </td>
                         <td><a asp-action="Details" asp-route-id="@item.SaleReturnId" class="btn btn-sm btn-outline-primary">Details</a></td>
                     </tr>
                 }
                 @if (Model.Count == 0)
                 {
-                    <tr><td colspan="8" class="text-center text-muted py-4">No returns have been processed yet.</td></tr>
+                    <tr><td colspan="8" class="text-center text-muted py-4">No return requests found.</td></tr>
                 }
                 </tbody>
             </table>
         </div>
     </div>
 </div>
-
 @await Html.PartialAsync("_Pagination")

@@ -20,13 +20,22 @@ namespace SISB.Facade.Implementation
         public Task<Dictionary<int, decimal>> GetReturnedQuantitiesAsync(int saleId) =>
             _saleReturnRepository.GetReturnedQuantitiesAsync(saleId);
 
+        public Task<Dictionary<int, decimal>> GetReservedReturnQuantitiesAsync(int saleId) =>
+            _saleReturnRepository.GetReservedReturnQuantitiesAsync(saleId);
+
         public async Task AddSaleReturnAsync(SaleReturn saleReturn)
         {
             ArgumentNullException.ThrowIfNull(saleReturn);
             await _saleReturnRepository.AddAsync(saleReturn);
         }
 
-        // Posted return transactions are immutable and can only be corrected by a reversing return.
+        public Task ApproveSaleReturnAsync(int id, string managerId) =>
+            _saleReturnRepository.ApproveAsync(id, managerId);
+
+        public Task RejectSaleReturnAsync(int id, string managerId, string reason) =>
+            _saleReturnRepository.RejectAsync(id, managerId, reason);
+
+        // Requests and completed return transactions are immutable.
         public Task<bool> UpdateSaleReturnAsync(SaleReturn saleReturn) =>
             Task.FromResult(false);
 

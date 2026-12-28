@@ -341,10 +341,18 @@ namespace SISB.DataAccess
             modelBuilder.Entity<SaleReturn>(entity =>
             {
                 entity.HasIndex(r => r.ReturnNo).IsUnique();
+                entity.HasIndex(r => r.RequestedBy);
                 entity.Property(r => r.TotalAmount).HasColumnType("decimal(18, 2)");
+                entity.Property(r => r.Status).HasConversion<string>().HasMaxLength(20);
+                entity.Property(r => r.Reason).IsRequired().HasMaxLength(500);
+                entity.Property(r => r.RejectionReason).HasMaxLength(500);
                 entity.HasOne(r => r.Sale)
                     .WithMany(s => s.Returns)
                     .HasForeignKey(r => r.SaleId)
+                    .OnDelete(DeleteBehavior.Restrict);
+                entity.HasOne(r => r.RequestedByUser)
+                    .WithMany()
+                    .HasForeignKey(r => r.RequestedBy)
                     .OnDelete(DeleteBehavior.Restrict);
                 entity.HasOne(r => r.ProcessedByUser)
                     .WithMany(u => u.SaleReturns)

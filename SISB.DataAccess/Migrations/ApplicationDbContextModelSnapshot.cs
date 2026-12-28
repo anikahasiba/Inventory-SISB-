@@ -998,16 +998,35 @@ namespace SISB.DataAccess.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("SaleReturnId"));
 
+                    b.Property<DateTime?>("ProcessedAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<string>("ProcessedBy")
-                        .IsRequired()
                         .HasColumnType("nvarchar(450)");
 
                     b.Property<string>("Reason")
+                        .IsRequired()
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
 
+                    b.Property<string>("RejectionReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTime>("RequestedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("RequestedBy")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
                     b.Property<DateTime>("ReturnDate")
                         .HasColumnType("datetime2");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
 
                     b.Property<string>("ReturnNo")
                         .IsRequired()
@@ -1023,6 +1042,8 @@ namespace SISB.DataAccess.Migrations
                     b.HasKey("SaleReturnId");
 
                     b.HasIndex("ProcessedBy");
+
+                    b.HasIndex("RequestedBy");
 
                     b.HasIndex("ReturnNo")
                         .IsUnique();
@@ -1723,6 +1744,11 @@ namespace SISB.DataAccess.Migrations
                     b.HasOne("SISB.Entities.ApplicationUser", "ProcessedByUser")
                         .WithMany("SaleReturns")
                         .HasForeignKey("ProcessedBy")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("SISB.Entities.ApplicationUser", "RequestedByUser")
+                        .WithMany()
+                        .HasForeignKey("RequestedBy")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
@@ -1733,6 +1759,8 @@ namespace SISB.DataAccess.Migrations
                         .IsRequired();
 
                     b.Navigation("ProcessedByUser");
+
+                    b.Navigation("RequestedByUser");
 
                     b.Navigation("Sale");
                 });

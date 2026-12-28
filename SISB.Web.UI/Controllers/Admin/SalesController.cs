@@ -58,6 +58,7 @@ namespace SISB.Web.UI.Controllers.Admin
             return View(sales.Skip((page - 1) * pageSize).Take(pageSize).ToList());
         }
 
+        [Authorize(Roles = "Sales Staff")]
         [HttpGet]
         public async Task<IActionResult> Create()
         {
@@ -69,6 +70,7 @@ namespace SISB.Web.UI.Controllers.Admin
             });
         }
 
+        [Authorize(Roles = "Sales Staff")]
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(SaleViewModel model)

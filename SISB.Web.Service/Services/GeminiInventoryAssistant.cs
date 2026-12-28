@@ -70,7 +70,13 @@ public sealed class GeminiInventoryAssistant : IInventoryAssistantEngine
         if (!Uri.TryCreate(baseUrl, UriKind.Absolute, out _))
             throw new InvalidOperationException("The AI provider base URL is invalid. Update it in Settings.");
 
-        var snapshot = ShouldIncludeInventorySnapshot(question)
+        // Keep the live SISB snapshot available for short follow-up questions such
+        // as "what about last month?" when the earlier turn was inventory-related.
+        var inventoryContextRequested = ShouldIncludeInventorySnapshot(question) ||
+            (conversationHistory?.Any(turn =>
+                turn.Role == "user" && ShouldIncludeInventorySnapshot(turn.Content)) ?? false);
+
+        var snapshot = inventoryContextRequested
             ? await BuildInventoryContextAsync(cancellationToken)
             : "No SISB database snapshot was requested for this general question. Do not make claims about private SISB records.";
         var systemPrompt = """
@@ -155,7 +161,11 @@ public sealed class GeminiInventoryAssistant : IInventoryAssistantEngine
                 ["generationConfig"] = new { temperature = 0.2, maxOutputTokens = 1200 }
             };
 
-            if (ShouldUseGoogleSearch(question))
+            var searchRequested = ShouldUseGoogleSearch(question) ||
+                (conversationHistory?.Any(turn =>
+                    turn.Role == "user" && ShouldUseGoogleSearch(turn.Content)) ?? false);
+
+            if (searchRequested)
             {
                 payload["tools"] = new object[]
                 {

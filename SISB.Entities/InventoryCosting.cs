@@ -55,12 +55,19 @@ namespace SISB.Entities
             if (onHandQuantity < 0m)
                 throw new ArgumentOutOfRangeException(nameof(onHandQuantity));
 
+            if (currentWac < 0m)
+                throw new ArgumentOutOfRangeException(nameof(currentWac));
+
             if (incomingQuantity <= 0m)
                 throw new ArgumentOutOfRangeException(nameof(incomingQuantity));
 
             if (incomingUnitCost < 0m)
                 throw new ArgumentOutOfRangeException(nameof(incomingUnitCost));
 
+            if (openingCostFallback < 0m)
+                throw new ArgumentOutOfRangeException(nameof(openingCostFallback));
+
+            // When no stock remains, the next receipt establishes a fresh unit cost.
             if (onHandQuantity == 0m)
                 return RoundCost(incomingUnitCost);
 

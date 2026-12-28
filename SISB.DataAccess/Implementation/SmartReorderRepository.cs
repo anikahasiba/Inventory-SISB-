@@ -176,6 +176,27 @@ namespace SISB.DataAccess.Implementation
             }).ToList();
         }
 
+        public async Task UpdateProductReorderLevelAsync(
+            int productId,
+            decimal reorderLevel,
+            CancellationToken cancellationToken = default)
+        {
+            if (productId <= 0)
+                throw new ArgumentOutOfRangeException(nameof(productId));
+
+            if (reorderLevel < 0m)
+                throw new ArgumentOutOfRangeException(nameof(reorderLevel));
+
+            var product = await _db.Products.FirstOrDefaultAsync(
+                x => x.ProductId == productId, cancellationToken);
+
+            if (product == null)
+                throw new KeyNotFoundException($"Product {productId} was not found.");
+
+            product.ReorderLevel = reorderLevel;
+            await _db.SaveChangesAsync(cancellationToken);
+        }
+
         public async Task<bool> UpsertAutoSuggestionAsync(
             ReorderSuggestion suggestion,
             CancellationToken cancellationToken = default)
@@ -357,7 +378,12 @@ namespace SISB.DataAccess.Implementation
             }
 
             foreach (var suggestion in suggestions)
+            {
+                // Keep the product master reorder level aligned with the AI suggestion
+                // when the suggestion is converted into a purchase order.
+                suggestion.Product.ReorderLevel = suggestion.ROP;
                 suggestion.Status = ReorderSuggestionStatus.Converted;
+            }
 
             await _db.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);

@@ -73,8 +73,14 @@
                         <td>@BangladeshTime.ToBangladesh(item.RequestedAt).ToString("dd MMM yyyy, hh:mm tt")</td>
                         <td><span class="badge bg-@StatusClass(item.Status)">@item.Status</span></td>
                         <td class="text-end">
-                            @if (item.Status == SaleReturnStatus.Approved) { @:৳@item.TotalAmount.ToString("N2") }
-                            else { <span class="text-muted">—</span> }
+                            @if (item.Status == SaleReturnStatus.Approved)
+                            {
+                                <span>৳@item.TotalAmount.ToString("N2")</span>
+                            }
+                            else
+                            {
+                                <span class="text-muted">—</span>
+                            }
                         </td>
                         <td><a asp-action="Details" asp-route-id="@item.SaleReturnId" class="btn btn-sm btn-outline-primary">Details</a></td>
                     </tr>

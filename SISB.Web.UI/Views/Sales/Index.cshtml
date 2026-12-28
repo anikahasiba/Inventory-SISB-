@@ -268,14 +268,14 @@
                                             View
                                         </a>
 
-                                        @if (User.IsInRole("Manager") &&
+                                        @if (User.IsInRole("Sales Staff") &&
                                              (sale.Status == SaleStatus.Confirmed || sale.Status == SaleStatus.PartiallyReturned))
                                         {
                                             <a asp-controller="SalesReturn"
                                                asp-action="Create"
                                                asp-route-saleId="@sale.SaleId"
                                                class="sa-link">
-                                                Return
+                                                Request Return
                                             </a>
                                         }
 

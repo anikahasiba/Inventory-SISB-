@@ -22,6 +22,8 @@ namespace SISB.Web.UI.ViewModels.Report
     {
         public string Reference { get; set; } = string.Empty;
         public string Name { get; set; } = string.Empty;
+        public string CustomerName { get; set; } = string.Empty;
+        public string SalesStaffName { get; set; } = string.Empty;
         public string Category { get; set; } = string.Empty;
         public string Status { get; set; } = string.Empty;
         public DateTime Date { get; set; }

@@ -65,39 +65,73 @@ namespace SISB.Web.UI.Controllers.Admin
                                 s.SaleDate < endUtc &&
                                 s.Status == SaleStatus.Confirmed);
 
+                        var itemQuery = _context.SaleItems
+                            .AsNoTracking()
+                            .Where(i =>
+                                i.Sale.SaleDate >= fromUtc &&
+                                i.Sale.SaleDate < endUtc &&
+                                i.Sale.Status == SaleStatus.Confirmed);
+
                         if (!string.IsNullOrWhiteSpace(search))
                         {
                             query = query.Where(s =>
-                                s.InvoiceNo.Contains(search));
+                                s.InvoiceNo.Contains(search) ||
+                                (s.Customer != null && s.Customer.Name.Contains(search)) ||
+                                (s.CreatedByUser != null && s.CreatedByUser.FullName.Contains(search)) ||
+                                s.Items.Any(i => i.Product.Name.Contains(search)));
+
+                            itemQuery = itemQuery.Where(i =>
+                                i.Sale.InvoiceNo.Contains(search) ||
+                                (i.Sale.Customer != null && i.Sale.Customer.Name.Contains(search)) ||
+                                (i.Sale.CreatedByUser != null && i.Sale.CreatedByUser.FullName.Contains(search)) ||
+                                i.Product.Name.Contains(search));
                         }
 
-                        var sales = await query
-                            .OrderByDescending(s => s.SaleDate)
-                            .Select(s => new ReportRowViewModel
+                        // Keep invoice-level totals separate from the item rows so
+                        // multi-item invoices do not inflate the report summary.
+                        var salesSummary = await query
+                            .Select(s => new
                             {
-                                Reference = s.InvoiceNo,
-                                Name = s.Customer != null
-                                    ? s.Customer.Name
-                                    : "Walk-in Customer",
-                                Date = s.SaleDate,
-                                Status = s.Status.ToString(),
-                                Amount = s.Total,
+                                s.Total,
                                 Balance = s.Total - s.PaidAmount
                             })
                             .ToListAsync();
 
-                        model.Rows = sales;
-                        model.TotalRecords = sales.Count;
-                        model.TotalAmount = sales.Sum(x => x.Amount);
-                        model.SecondaryAmount = sales.Sum(x => x.Balance);
-                        model.ThirdAmount = sales.Count == 0
+                        var saleItems = await itemQuery
+                            .OrderByDescending(i => i.Sale.SaleDate)
+                            .ThenBy(i => i.Sale.InvoiceNo)
+                            .ThenBy(i => i.Product.Name)
+                            .Select(i => new ReportRowViewModel
+                            {
+                                Reference = i.Sale.InvoiceNo,
+                                Name = i.Product.Name,
+                                CustomerName = i.Sale.Customer != null
+                                    ? i.Sale.Customer.Name
+                                    : "Walk-in Customer",
+                                SalesStaffName = i.Sale.CreatedByUser != null
+                                    ? (i.Sale.CreatedByUser.FullName != string.Empty
+                                        ? i.Sale.CreatedByUser.FullName
+                                        : i.Sale.CreatedByUser.UserName ?? "Unknown staff")
+                                    : "Unknown staff",
+                                Date = i.Sale.SaleDate,
+                                Status = i.Sale.Status.ToString(),
+                                Quantity = i.Quantity,
+                                UnitPrice = i.UnitPrice,
+                                Amount = (i.Quantity * i.UnitPrice) - i.Discount
+                            })
+                            .ToListAsync();
+
+                        model.Rows = saleItems;
+                        model.TotalRecords = saleItems.Count;
+                        model.TotalAmount = salesSummary.Sum(x => x.Total);
+                        model.SecondaryAmount = salesSummary.Sum(x => x.Balance);
+                        model.ThirdAmount = salesSummary.Count == 0
                             ? 0
-                            : sales.Average(x => x.Amount);
+                            : salesSummary.Average(x => x.Total);
 
                         break;
                     }
 
-                // =====================================
                 // STOCK SUMMARY
                 // =====================================
                 case "stock":
@@ -340,7 +374,27 @@ namespace SISB.Web.UI.Controllers.Admin
 
             var csv = new System.Text.StringBuilder();
 
-            if (model.ReportType == "stock" && !User.IsInRole("Owner"))
+            if (model.ReportType == "sales")
+            {
+                csv.AppendLine("Invoice No,Product,Customer,Sales Staff,Date,Status,Quantity,Unit Price,Item Line Total (excluding invoice discount)");
+                foreach (var row in model.Rows)
+                {
+                    var values = new[]
+                    {
+                        row.Reference,
+                        row.Name,
+                        row.CustomerName,
+                        row.SalesStaffName,
+                        row.Date == default ? "" : BangladeshTime.Format(row.Date, "yyyy-MM-dd HH:mm"),
+                        row.Status,
+                        row.Quantity.ToString("0.###"),
+                        row.UnitPrice.ToString("0.00"),
+                        row.Amount.ToString("0.00")
+                    };
+                    csv.AppendLine(string.Join(",", values.Select(EscapeCsv)));
+                }
+            }
+            else if (model.ReportType == "stock" && !User.IsInRole("Owner"))
             {
                 csv.AppendLine("SKU,Product,Category,Quantity,Status");
                 foreach (var row in model.Rows)

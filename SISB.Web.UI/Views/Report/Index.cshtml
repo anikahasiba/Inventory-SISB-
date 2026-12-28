@@ -474,7 +474,7 @@
                            name="search"
                            class="form-control"
                            value="@Model.Search"
-                           placeholder="Search records..." />
+                           placeholder="@(Model.ReportType == "sales" ? "Invoice, product, customer or sales staff..." : "Search records...")" />
                 </div>
 
                 <div></div>
@@ -556,11 +556,13 @@
                             @if (Model.ReportType == "sales")
                             {
                                 <th>Invoice No.</th>
+                                <th>Product</th>
                                 <th>Customer</th>
+                                <th>Sales Staff</th>
                                 <th>Date</th>
-                                <th>Status</th>
-                                <th class="text-right">Total</th>
-                                <th class="text-right">Due</th>
+                                <th class="text-right">Qty</th>
+                                <th class="text-right">Unit Price</th>
+                                <th class="text-right">Item Total*</th>
                             }
                             else if (Model.ReportType == "stock")
                             {
@@ -617,15 +619,13 @@
                                 {
                                     <tr>
                                         <td class="fw-semibold">@row.Reference</td>
-                                        <td>@row.Name</td>
+                                        <td class="fw-semibold">@row.Name</td>
+                                        <td>@row.CustomerName</td>
+                                        <td>@row.SalesStaffName</td>
                                         <td>@DateText(row.Date)</td>
-                                        <td>
-                                            <span class="badge bg-@StatusClass(row.Status)">
-                                                @row.Status
-                                            </span>
-                                        </td>
+                                        <td class="text-right">@row.Quantity.ToString("N0")</td>
+                                        <td class="text-right">@Money(row.UnitPrice)</td>
                                         <td class="text-right">@Money(row.Amount)</td>
-                                        <td class="text-right">@Money(row.Balance)</td>
                                     </tr>
                                 }
                                 else if (Model.ReportType == "stock")
@@ -705,7 +705,7 @@
                         else
                         {
                             <tr>
-                                <td colspan="7" class="report-empty">
+                                <td colspan="8" class="report-empty">
                                     <i class="bi bi-inbox fs-2 d-block mb-2"></i>
                                     No records found for this report.
                                 </td>
@@ -717,6 +717,14 @@
                 </table>
 
             </div>
+
+            @if (Model.ReportType == "sales")
+            {
+                <p class="small text-muted mt-2">
+                    * Item totals include item-level discounts but exclude invoice-wide discounts.
+                    Summary cards show the actual invoice totals.
+                </p>
+            }
 
             <div class="report-footer">
                 <span>

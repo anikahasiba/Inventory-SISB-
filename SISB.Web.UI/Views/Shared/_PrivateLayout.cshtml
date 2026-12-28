@@ -451,5 +451,36 @@
     </main>
 
     @await RenderSectionAsync("Scripts", required: false)
+
+    <script>
+        // Preserve the sidebar's scroll position when navigating between pages.
+        // This keeps lower menu items (such as Settings) in view after navigation.
+        (function () {
+            const sidebar = document.querySelector(".sidebar");
+            if (!sidebar) return;
+
+            const storageKey = "smartstock.sidebar.scrollTop";
+            const savedPosition = sessionStorage.getItem(storageKey);
+
+            if (savedPosition !== null) {
+                const scrollTop = Number(savedPosition);
+                if (Number.isFinite(scrollTop)) {
+                    sidebar.scrollTop = scrollTop;
+                }
+                sessionStorage.removeItem(storageKey);
+            }
+
+            sidebar.addEventListener("click", function (event) {
+                const link = event.target.closest("a[href]");
+                if (!link || !sidebar.contains(link) || link.target === "_blank") return;
+                if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+
+                const destination = new URL(link.href, window.location.href);
+                if (destination.origin !== window.location.origin) return;
+
+                sessionStorage.setItem(storageKey, String(sidebar.scrollTop));
+            });
+        })();
+    </script>
 </body>
 </html>

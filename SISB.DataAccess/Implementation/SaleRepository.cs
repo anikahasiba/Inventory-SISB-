@@ -1,4 +1,3 @@
-
 using Microsoft.EntityFrameworkCore;
 using System.Data;
 using SISB.DataAccess.Interface;
@@ -69,6 +68,14 @@ namespace SISB.DataAccess.Implementation
                     if (product.StockCount < item.Quantity)
                         throw new InvalidOperationException(
                             $"Insufficient stock for {product.Name}. Available: {product.StockCount}.");
+
+                    // A sale consumes stock at the current moving-average cost.
+                    // Selling does not change WAC; this value is saved on the sale line
+                    // so later returns can restore stock at its original cost.
+                    product.WAC = InventoryCosting.GetEffectiveWac(
+                        product.StockCount,
+                        product.WAC,
+                        product.PurchasePrice);
 
                     item.Product = product;
                     item.UnitCost = product.WAC;

@@ -8,9 +8,6 @@ namespace SISB.Facade.Implementation
 {
     public sealed class SmartReorderFacade : ISmartReorderFacade
     {
-        // The worker and manual Refresh button can run in the same web process.
-        // Serialize refreshes to prevent duplicate open suggestions and duplicate
-        // forecast writes when both triggers fire together.
         private static readonly SemaphoreSlim RefreshGate = new(1, 1);
 
         private readonly ISmartReorderRepository _repository;
@@ -36,118 +33,138 @@ namespace SISB.Facade.Implementation
                 var result = new SmartReorderRefreshResult();
 
                 if (_options.KaggleStoreNumber is not (>= 1 and <= 54))
-            {
-                result.Warnings.Add("Set DemandForecasting:KaggleStoreNumber to a Kaggle store number from 1 to 54.");
-                return result;
-            }
-
-            if (_options.HistoryDays < 28)
-            {
-                result.Warnings.Add("DemandForecasting:HistoryDays must be at least 28.");
-                return result;
-            }
-
-            var products = await _repository.GetActiveProductsAsync(cancellationToken);
-            var missingCategories = new HashSet<int>();
-
-            foreach (var product in products)
-            {
-                cancellationToken.ThrowIfCancellationRequested();
-
-                if (!_options.CategoryFamilyCodes.TryGetValue(product.CategoryId, out var familyCode) ||
-                    familyCode is < 0 or > 32)
                 {
-                    result.ProductsSkipped++;
-                    if (missingCategories.Add(product.CategoryId))
-                    {
-                        result.Warnings.Add(
-                            $"Map SISB category '{product.CategoryName}' (CategoryId {product.CategoryId}) in DemandForecasting:CategoryFamilyCodes.");
-                    }
-                    continue;
+                    result.Warnings.Add("Set DemandForecasting:KaggleStoreNumber to a Kaggle store number from 1 to 54.");
+                    return result;
                 }
 
-                try
+                if (_options.HistoryDays < 28)
                 {
-                    var forecast = await _forecastFacade.GenerateForProductAsync(
-                        product.ProductId, 7, cancellationToken);
+                    result.Warnings.Add("DemandForecasting:HistoryDays must be at least 28.");
+                    return result;
+                }
 
-                    var predictions = forecast.Forecasts
-                        .OrderBy(x => x.Horizon)
-                        .Select(x => Math.Max(0m, x.PredictedQty))
-                        .ToList();
+                if (_options.SafetyStockDays < 0m)
+                {
+                    result.Warnings.Add("DemandForecasting:SafetyStockDays cannot be negative.");
+                    return result;
+                }
 
-                    if (predictions.Count != 7)
-                        throw new InvalidOperationException("The model did not return exactly seven forecast days.");
+                var products = await _repository.GetActiveProductsAsync(cancellationToken);
+                var missingCategories = new HashSet<int>();
 
-                    var nextSevenDaysDemand = predictions.Sum();
-                    var averageDailyDemand = nextSevenDaysDemand / 7m;
+                foreach (var product in products)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
 
-                    if (averageDailyDemand <= 0m)
+                    if (!_options.CategoryFamilyCodes.TryGetValue(product.CategoryId, out var familyCode) ||
+                        familyCode is < 0 or > 32)
                     {
-                        if (await _repository.RemoveOpenAutoSuggestionAsync(product.ProductId, cancellationToken))
-                            result.SuggestionsRemoved++;
-                        result.ProductsEvaluated++;
+                        result.ProductsSkipped++;
+                        if (missingCategories.Add(product.CategoryId))
+                        {
+                            result.Warnings.Add(
+                                $"Map SISB category '{product.CategoryName}' (CategoryId {product.CategoryId}) in DemandForecasting:CategoryFamilyCodes.");
+                        }
                         continue;
                     }
 
-                    var leadTimeDays = product.SupplierLeadTimeDays > 0
-                        ? product.SupplierLeadTimeDays
-                        : Math.Max(1, _options.DefaultLeadTimeDays);
-
-                    var modeledLeadDays = Math.Min(leadTimeDays, 7);
-                    var leadTimeDemand = predictions.Take(modeledLeadDays).Sum();
-
-                    if (leadTimeDays > 7)
-                        leadTimeDemand += averageDailyDemand * (leadTimeDays - 7);
-
-                    var safetyStock = averageDailyDemand * Math.Max(0m, _options.SafetyStockDays);
-                    var reorderPoint = leadTimeDemand + safetyStock;
-                    var inventoryPosition = product.CurrentStock + product.IncomingQuantity;
-                    var daysOfStockLeft = product.CurrentStock / averageDailyDemand;
-
-                    if (inventoryPosition <= reorderPoint)
+                    try
                     {
-                        var suggestedQuantity = decimal.Ceiling(
-                            leadTimeDemand + nextSevenDaysDemand + safetyStock - inventoryPosition);
+                        var forecast = await _forecastFacade.GenerateForProductAsync(
+                            product.ProductId, 7, cancellationToken);
 
-                        if (suggestedQuantity > 0m)
+                        var orderedForecast = forecast.Forecasts.OrderBy(x => x.Horizon).ToList();
+                        if (orderedForecast.Count != 7 ||
+                            orderedForecast.Select(x => x.Horizon).Distinct().Count() != 7 ||
+                            orderedForecast.Select(x => x.Horizon).Where((value, index) => value != index + 1).Any())
                         {
-                            var suggestion = new ReorderSuggestion
-                            {
-                                ProductId = product.ProductId,
-                                SupplierId = product.SupplierId,
-                                SuggestedQty = suggestedQuantity,
-                                ROP = decimal.Round(reorderPoint, 3),
-                                DaysOfStockLeft = decimal.Round(daysOfStockLeft, 2),
-                                Status = ReorderSuggestionStatus.Open,
-                                GeneratedAt = DateTime.UtcNow,
-                                IsAutoGenerated = true
-                            };
-
-                            if (await _repository.UpsertAutoSuggestionAsync(suggestion, cancellationToken))
-                                result.SuggestionsUpserted++;
+                            throw new InvalidOperationException("The model must return one ordered prediction for each of horizons 1–7.");
                         }
-                    }
-                    else
-                    {
-                        if (await _repository.RemoveOpenAutoSuggestionAsync(product.ProductId, cancellationToken))
-                            result.SuggestionsRemoved++;
-                    }
 
-                    result.ProductsEvaluated++;
+                        var predictions = orderedForecast.Select(x => x.PredictedQty).ToList();
+                        if (predictions.Any(x => x < 0m))
+                            throw new InvalidOperationException("The model returned negative demand.");
+
+                        var nextSevenDaysDemand = predictions.Sum();
+                        var averageDailyDemand = nextSevenDaysDemand / 7m;
+
+                        if (averageDailyDemand <= 0m)
+                        {
+                            if (await _repository.RemoveOpenAutoSuggestionAsync(product.ProductId, cancellationToken))
+                                result.SuggestionsRemoved++;
+                            result.ProductsEvaluated++;
+                            continue;
+                        }
+
+                        var leadTimeDays = product.SupplierLeadTimeDays > 0
+                            ? product.SupplierLeadTimeDays
+                            : Math.Max(1, _options.DefaultLeadTimeDays);
+
+                        // The ML service returns a seven-day forecast. For a longer lead
+                        // time, use the model's forecast mean only for the unmodelled tail.
+                        // The same computed ROP is used in persistence and UI display.
+                        var modeledLeadDays = Math.Min(leadTimeDays, predictions.Count);
+                        var leadTimeDemand = predictions.Take(modeledLeadDays).Sum();
+                        if (leadTimeDays > modeledLeadDays)
+                            leadTimeDemand += averageDailyDemand * (leadTimeDays - modeledLeadDays);
+
+                        var safetyStock = averageDailyDemand * _options.SafetyStockDays;
+                        var rawReorderPoint = leadTimeDemand + safetyStock;
+                        var reorderPoint = decimal.Ceiling(rawReorderPoint);
+
+                        // Keep Product.ReorderLevel synchronized with the latest AI calculation.
+                        await _repository.UpdateProductReorderLevelAsync(
+                            product.ProductId, reorderPoint, cancellationToken);
+
+                        var inventoryPosition = product.CurrentStock + product.IncomingQuantity;
+                        var daysOfStockLeft = product.CurrentStock / averageDailyDemand;
+
+                        if (inventoryPosition <= reorderPoint)
+                        {
+                            // Replenish through the next review window as well as lead-time
+                            // demand, then subtract inventory already on hand or inbound.
+                            var suggestedQuantity = decimal.Ceiling(
+                                leadTimeDemand + nextSevenDaysDemand + safetyStock - inventoryPosition);
+
+                            if (suggestedQuantity > 0m)
+                            {
+                                var suggestion = new ReorderSuggestion
+                                {
+                                    ProductId = product.ProductId,
+                                    SupplierId = product.SupplierId,
+                                    SuggestedQty = suggestedQuantity,
+                                    ROP = reorderPoint,
+                                    DaysOfStockLeft = decimal.Round(daysOfStockLeft, 2),
+                                    Status = ReorderSuggestionStatus.Open,
+                                    GeneratedAt = DateTime.UtcNow,
+                                    IsAutoGenerated = true
+                                };
+
+                                if (await _repository.UpsertAutoSuggestionAsync(suggestion, cancellationToken))
+                                    result.SuggestionsUpserted++;
+                            }
+                        }
+                        else
+                        {
+                            if (await _repository.RemoveOpenAutoSuggestionAsync(product.ProductId, cancellationToken))
+                                result.SuggestionsRemoved++;
+                        }
+
+                        result.ProductsEvaluated++;
+                    }
+                    catch (HttpRequestException ex)
+                    {
+                        result.ProductsSkipped++;
+                        result.Warnings.Add($"ML API unavailable or rejected ProductId {product.ProductId}: {ex.Message}");
+                        break;
+                    }
+                    catch (Exception ex) when (ex is not OperationCanceledException)
+                    {
+                        result.ProductsSkipped++;
+                        result.Warnings.Add($"Product '{product.ProductName}' was skipped: {ex.Message}");
+                    }
                 }
-                catch (HttpRequestException ex)
-                {
-                    result.ProductsSkipped++;
-                    result.Warnings.Add($"ML API unavailable or rejected ProductId {product.ProductId}: {ex.Message}");
-                    break;
-                }
-                catch (Exception ex) when (ex is not OperationCanceledException)
-                {
-                    result.ProductsSkipped++;
-                    result.Warnings.Add($"Product '{product.ProductName}' was skipped: {ex.Message}");
-                }
-            }
 
                 return result;
             }

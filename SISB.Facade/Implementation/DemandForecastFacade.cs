@@ -74,18 +74,35 @@ namespace SISB.Facade.Implementation
             };
 
             var response = await _mlClient.ForecastAsync(request, cancellationToken);
-            if (response.ProductId != productId || response.Forecasts.Count != horizon)
-                throw new InvalidOperationException("ML response does not match the requested product/horizon.");
+            var orderedResponse = response.Forecasts.OrderBy(x => x.Horizon).ToList();
+            if (response.ProductId != productId ||
+                orderedResponse.Count != horizon ||
+                orderedResponse.Select(x => x.Horizon).Distinct().Count() != horizon ||
+                orderedResponse.Select(x => x.Horizon).Where((value, index) => value != index + 1).Any())
+            {
+                throw new InvalidOperationException(
+                    "ML response must match the requested product and contain exactly one row for every horizon.");
+            }
+
+            for (var index = 0; index < orderedResponse.Count; index++)
+            {
+                var expectedDate = todayBangladesh.AddDays(index);
+                if (orderedResponse[index].ForecastDate != expectedDate ||
+                    orderedResponse[index].PredictedQty < 0m)
+                {
+                    throw new InvalidOperationException("ML service returned an invalid forecast date or negative quantity.");
+                }
+            }
+
+            if (response.ForecastStartDate != todayBangladesh)
+                throw new InvalidOperationException("ML response forecast start date does not match the requested start date.");
 
             var confidence = data.ObservedSalesDays >= 60 ? ConfidenceLevel.High
                 : data.ObservedSalesDays >= 28 ? ConfidenceLevel.Medium : ConfidenceLevel.Low;
 
             var generatedAt = DateTime.UtcNow;
-            var entities = response.Forecasts.OrderBy(x => x.Horizon).Select(day =>
+            var entities = orderedResponse.Select(day =>
             {
-                if (day.Horizon < 1 || day.Horizon > horizon || day.PredictedQty < 0)
-                    throw new InvalidOperationException("ML service returned an invalid forecast row.");
-
                 var skuPrediction = day.PredictedQty * data.ProductSalesShareOfFamily;
 
                 return new ForecastResult
@@ -100,7 +117,7 @@ namespace SISB.Facade.Implementation
             }).ToList();
 
             await _forecastRepository.AddRangeAsync(entities);
-            var dates = response.Forecasts.ToDictionary(x => x.Horizon, x => x.ForecastDate);
+            var dates = orderedResponse.ToDictionary(x => x.Horizon, x => x.ForecastDate);
 
             return new DemandForecastRunResult
             {

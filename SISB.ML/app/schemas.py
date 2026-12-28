@@ -1,12 +1,14 @@
-from datetime import date, datetime, timedelta
+from datetime import date as Date, datetime, timedelta
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
 class HistoryPoint(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
 
-    # JSON clients send ISO date strings; keep strict validation for other fields.
-    date: date = Field(strict=False)
+    # Use Date as the type alias so the field named "date" does not shadow
+    # the imported type during Pydantic's model construction.
+    # Field-level strict=False accepts ISO-8601 date strings from JSON.
+    date: Date = Field(strict=False)
     sales: float = Field(ge=0, allow_inf_nan=False)
 
 
@@ -17,8 +19,8 @@ class ForecastRequest(BaseModel):
     # Kaggle feature; this is NOT a SISB warehouse ID.
     store_nbr: int = Field(ge=1, le=54)
     family_code: int = Field(ge=0, le=32)
-    # Accept the ISO-8601 date strings sent by ASP.NET Core JSON serialization.
-    forecast_start_date: date = Field(strict=False)
+    # Accept ISO-8601 date strings sent by ASP.NET Core JSON serialization.
+    forecast_start_date: Date = Field(strict=False)
     history: list[HistoryPoint] = Field(min_length=28)
     horizon: int = Field(default=7, ge=1, le=7)
     future_onpromotion: list[int] | None = None
@@ -54,7 +56,7 @@ class ForecastRequest(BaseModel):
 
 class ForecastDay(BaseModel):
     horizon: int = Field(ge=1, le=7)
-    forecast_date: date
+    forecast_date: Date
     predicted_qty: float = Field(ge=0, allow_inf_nan=False)
 
 
@@ -63,5 +65,5 @@ class ForecastResponse(BaseModel):
     model_name: str
     model_version: str
     generated_at_utc: datetime
-    forecast_start_date: date
+    forecast_start_date: Date
     forecasts: list[ForecastDay] = Field(min_length=1)

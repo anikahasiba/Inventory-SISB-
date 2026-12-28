@@ -5,7 +5,8 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 class HistoryPoint(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
 
-    date: date
+    # JSON clients send ISO date strings; keep strict validation for other fields.
+    date: date = Field(strict=False)
     sales: float = Field(ge=0, allow_inf_nan=False)
 
 
@@ -16,7 +17,8 @@ class ForecastRequest(BaseModel):
     # Kaggle feature; this is NOT a SISB warehouse ID.
     store_nbr: int = Field(ge=1, le=54)
     family_code: int = Field(ge=0, le=32)
-    forecast_start_date: date
+    # Accept the ISO-8601 date strings sent by ASP.NET Core JSON serialization.
+    forecast_start_date: date = Field(strict=False)
     history: list[HistoryPoint] = Field(min_length=28)
     horizon: int = Field(default=7, ge=1, le=7)
     future_onpromotion: list[int] | None = None

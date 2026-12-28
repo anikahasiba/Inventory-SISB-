@@ -31,11 +31,19 @@
             <p>Manage invoices, payments and customer transactions.</p>
         </div>
 
-        <a asp-controller="Sales"
-           asp-action="Create"
-           class="sa-btn text-decoration-none">
-            <i class="bi bi-plus-lg"></i> New Sale
-        </a>
+        <div class="d-flex flex-wrap gap-2">
+            <a id="exportSalesCsv"
+               asp-controller="Sales"
+               asp-action="ExportCsv"
+               class="sa-btn sa-btn-ghost text-decoration-none">
+                <i class="bi bi-filetype-csv"></i> Export CSV
+            </a>
+            <a asp-controller="Sales"
+               asp-action="Create"
+               class="sa-btn text-decoration-none">
+                <i class="bi bi-plus-lg"></i> New Sale
+            </a>
+        </div>
     </header>
 
     <!-- NOTIFICATIONS -->
@@ -99,7 +107,7 @@
                 Search
                 <input type="search"
                        id="saleSearch"
-                       placeholder="Invoice or customer name..." />
+                       placeholder="Invoice, customer, staff or product..." />
             </label>
 
             <label class="sa-field">
@@ -183,6 +191,7 @@
                             };
 
                             <tr class="sale-row"
+                                data-search="@string.Join(" ", sale.Items.Select(item => item.Product?.Name ?? string.Empty))"
                                 data-payment="@sale.PaymentMethod"
                                 data-status="@sale.Status"
                                 data-date="@BangladeshTime.ToBangladesh(sale.SaleDate).ToString("yyyy-MM-dd")">
@@ -346,6 +355,23 @@
         const paymentFilter = document.getElementById("paymentFilter");
         const statusFilter = document.getElementById("statusFilter");
         const dateFilter = document.getElementById("dateFilter");
+        const exportSalesCsv = document.getElementById("exportSalesCsv");
+
+        function updateSalesCsvLink() {
+            const url = new URL(exportSalesCsv.href, window.location.origin);
+            url.search = "";
+
+            if (searchInput.value.trim())
+                url.searchParams.set("search", searchInput.value.trim());
+            if (paymentFilter.value)
+                url.searchParams.set("paymentMethod", paymentFilter.value);
+            if (statusFilter.value)
+                url.searchParams.set("status", statusFilter.value);
+            if (dateFilter.value)
+                url.searchParams.set("date", dateFilter.value);
+
+            exportSalesCsv.href = url.pathname + url.search;
+        }
 
         function filterSales() {
 
@@ -358,7 +384,7 @@
 
             document.querySelectorAll(".sale-row").forEach(row => {
 
-                const invoiceAndCustomer = row.innerText.toLowerCase();
+                const invoiceAndCustomer = (row.innerText + " " + row.dataset.search).toLowerCase();
 
                 const matchesSearch =
                     invoiceAndCustomer.includes(search);
@@ -385,6 +411,8 @@
 
             document.getElementById("noFilterResults").style.display =
                 visibleCount === 0 ? "" : "none";
+
+            updateSalesCsvLink();
         }
 
         searchInput.addEventListener("input", filterSales);

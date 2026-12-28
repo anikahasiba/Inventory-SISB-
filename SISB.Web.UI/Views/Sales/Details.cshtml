@@ -6,7 +6,130 @@
     ViewData["Title"] = "Sale Details";
 }
 
-<div class="sa">
+<link rel="stylesheet" href="~/css/Admin/Sales.css" asp-append-version="true" />
+
+<style>
+    @@page {
+        size: A5 portrait;
+        margin: 8mm;
+    }
+
+    @@media print {
+        html, body {
+            width: 100% !important;
+            height: auto !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            background: #fff !important;
+        }
+
+        body * {
+            visibility: hidden !important;
+        }
+
+        .sa-invoice-print,
+        .sa-invoice-print * {
+            visibility: visible !important;
+        }
+
+        .sa-invoice-print {
+            position: absolute !important;
+            top: 0 !important;
+            left: 0 !important;
+            width: 100% !important;
+            max-width: none !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            color: #111 !important;
+            font-size: 9pt !important;
+        }
+
+        .sa-invoice-print .sa-top {
+            align-items: center !important;
+            margin: 0 0 5mm !important;
+            padding: 0 0 3mm !important;
+            border-bottom: 1px solid #bbb;
+        }
+
+        .sa-invoice-print .sa-top h2 {
+            font-size: 16pt !important;
+            margin: 0 !important;
+        }
+
+        .sa-invoice-print .sa-top p {
+            font-size: 9pt !important;
+            color: #333 !important;
+        }
+
+        .sa-invoice-print .sa-top > .d-flex {
+            display: none !important;
+        }
+
+        .sa-invoice-print .sa-card {
+            margin: 0 !important;
+            padding: 4mm !important;
+            border: 1px solid #ddd !important;
+            border-radius: 4px !important;
+            box-shadow: none !important;
+            break-inside: auto;
+        }
+
+        .sa-invoice-print .sa-card .row {
+            --bs-gutter-x: 8px;
+            --bs-gutter-y: 5px;
+            margin-bottom: 3mm !important;
+        }
+
+        .sa-invoice-print .sa-card small {
+            font-size: 7.5pt !important;
+        }
+
+        .sa-invoice-print .sa-card h5 {
+            font-size: 9pt !important;
+            margin: 1mm 0 0 !important;
+        }
+
+        .sa-invoice-print .table-responsive {
+            overflow: visible !important;
+        }
+
+        .sa-invoice-print table {
+            width: 100% !important;
+            margin: 0 !important;
+            font-size: 8pt !important;
+            border-collapse: collapse !important;
+        }
+
+        .sa-invoice-print table th,
+        .sa-invoice-print table td {
+            padding: 2mm 1mm !important;
+            border-bottom: 1px solid #ddd !important;
+            color: #111 !important;
+            vertical-align: top !important;
+        }
+
+        .sa-invoice-print .text-end {
+            text-align: right !important;
+        }
+
+        .sa-invoice-print .text-end p {
+            margin: 1mm 0 !important;
+            font-size: 8.5pt !important;
+        }
+
+        .sa-invoice-print .text-end h4 {
+            margin: 2mm 0 !important;
+            font-size: 13pt !important;
+        }
+
+        a {
+            text-decoration: none !important;
+            color: #111 !important;
+        }
+    }
+</style>
+
+<div class="sa sa-invoice-print">
     <header class="sa-top">
         <div>
             <h2>Invoice Details</h2>

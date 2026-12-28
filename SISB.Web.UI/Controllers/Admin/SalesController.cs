@@ -1,4 +1,5 @@
 ﻿
+using System.Globalization;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
@@ -238,6 +239,112 @@ namespace SISB.Web.UI.Controllers.Admin
                 return Forbid();
 
             return View(sale);
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> ExportCsv(
+            string? search = null,
+            string? paymentMethod = null,
+            string? status = null,
+            string? date = null)
+        {
+            var sales = await _saleFacade.GetSalesAsync();
+
+            // Sales Staff can export only invoices created by their own account.
+            if (User.IsInRole("Sales Staff"))
+            {
+                var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+                sales = sales.Where(s => s.CreatedBy == userId).ToList();
+            }
+
+            if (!string.IsNullOrWhiteSpace(search))
+            {
+                var term = search.Trim();
+                sales = sales.Where(s =>
+                    s.InvoiceNo.Contains(term, StringComparison.OrdinalIgnoreCase) ||
+                    (s.Customer?.Name?.Contains(term, StringComparison.OrdinalIgnoreCase) ?? false) ||
+                    (s.CreatedByUser?.FullName?.Contains(term, StringComparison.OrdinalIgnoreCase) ?? false) ||
+                    s.PaymentMethod.ToString().Contains(term, StringComparison.OrdinalIgnoreCase) ||
+                    s.Status.ToString().Contains(term, StringComparison.OrdinalIgnoreCase) ||
+                    s.Items.Any(i => (i.Product?.Name?.Contains(term, StringComparison.OrdinalIgnoreCase) ?? false) ||
+                                     i.Quantity.ToString(CultureInfo.InvariantCulture).Contains(term, StringComparison.OrdinalIgnoreCase)) ||
+                    s.Total.ToString("N2", CultureInfo.CurrentCulture).Contains(term, StringComparison.OrdinalIgnoreCase) ||
+                    s.PaidAmount.ToString("N2", CultureInfo.CurrentCulture).Contains(term, StringComparison.OrdinalIgnoreCase))
+                    .ToList();
+            }
+
+            if (Enum.TryParse<PaymentMethod>(paymentMethod, true, out var selectedPayment) &&
+                Enum.IsDefined(typeof(PaymentMethod), selectedPayment))
+            {
+                sales = sales.Where(s => s.PaymentMethod == selectedPayment).ToList();
+            }
+
+            if (Enum.TryParse<SaleStatus>(status, true, out var selectedStatus) &&
+                Enum.IsDefined(typeof(SaleStatus), selectedStatus))
+            {
+                sales = sales.Where(s => s.Status == selectedStatus).ToList();
+            }
+
+            if (DateTime.TryParseExact(
+                date,
+                "yyyy-MM-dd",
+                CultureInfo.InvariantCulture,
+                DateTimeStyles.None,
+                out var selectedDate))
+            {
+                sales = sales.Where(s =>
+                    BangladeshTime.ToBangladesh(s.SaleDate).Date == selectedDate.Date).ToList();
+            }
+
+            var csv = new System.Text.StringBuilder();
+            csv.AppendLine("Invoice No,Sale Date,Customer,Sales Staff,Products,Item Count,Subtotal,Discount,Total,Paid,Due,Payment Method,Status");
+
+            foreach (var sale in sales.OrderByDescending(s => s.SaleDate))
+            {
+                var products = string.Join(" | ", sale.Items.Select(item =>
+                    $"{item.Product?.Name ?? "Unknown product"} x {item.Quantity.ToString("0.###", CultureInfo.InvariantCulture)}"));
+
+                var values = new[]
+                {
+                    sale.InvoiceNo,
+                    BangladeshTime.Format(sale.SaleDate, "yyyy-MM-dd HH:mm"),
+                    sale.Customer?.Name ?? "Walk-in Customer",
+                    string.IsNullOrWhiteSpace(sale.CreatedByUser?.FullName)
+                        ? sale.CreatedByUser?.UserName ?? "Unknown"
+                        : sale.CreatedByUser.FullName,
+                    products,
+                    sale.Items.Count.ToString(CultureInfo.InvariantCulture),
+                    sale.Subtotal.ToString("0.00", CultureInfo.InvariantCulture),
+                    sale.Discount.ToString("0.00", CultureInfo.InvariantCulture),
+                    sale.Total.ToString("0.00", CultureInfo.InvariantCulture),
+                    sale.PaidAmount.ToString("0.00", CultureInfo.InvariantCulture),
+                    (sale.Total - sale.PaidAmount).ToString("0.00", CultureInfo.InvariantCulture),
+                    sale.PaymentMethod.ToString(),
+                    sale.Status.ToString()
+                };
+
+                csv.AppendLine(string.Join(",", values.Select(EscapeCsv)));
+            }
+
+            var bytes = System.Text.Encoding.UTF8.GetPreamble()
+                .Concat(System.Text.Encoding.UTF8.GetBytes(csv.ToString()))
+                .ToArray();
+
+            return File(
+                bytes,
+                "text/csv; charset=utf-8",
+                $"sales-export-{BangladeshTime.Now:yyyyMMddHHmmss}.csv");
+        }
+
+        private static string EscapeCsv(string? value)
+        {
+            value ??= string.Empty;
+
+            // Prevent spreadsheet formulas from being executed when a CSV is opened.
+            if (value.Length > 0 && value[0] is '=' or '+' or '-' or '@' or '\t' or '\r')
+                value = "'" + value;
+
+            return "\"" + value.Replace("\"", "\"\"") + "\"";
         }
 
         private async Task LoadDropdowns()

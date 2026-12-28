@@ -27,7 +27,8 @@ namespace SISB.Web.UI.Controllers.Admin
             DateTime? toDate = null,
             string? search = null,
             int page = 1,
-            bool exportAll = false)
+            bool exportAll = false,
+            bool printAll = false)
         {
             var today = BangladeshTime.Today;
             var from = (fromDate ?? today.AddDays(-29)).Date;
@@ -330,12 +331,13 @@ namespace SISB.Web.UI.Controllers.Admin
             var totalPages = Math.Max(1, (int)Math.Ceiling(totalRows / (double)pageSize));
             page = Math.Clamp(page, 1, totalPages);
 
+            ViewBag.PrintAll = printAll;
             ViewBag.PageNumber = page;
             ViewBag.PageSize = pageSize;
             ViewBag.TotalItems = totalRows;
             ViewBag.TotalPages = totalPages;
 
-            if (!exportAll)
+            if (!exportAll && !printAll)
             {
                 model.Rows = model.Rows
                     .Skip((page - 1) * pageSize)

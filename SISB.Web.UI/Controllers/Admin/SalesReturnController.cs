@@ -56,6 +56,8 @@ namespace SISB.Web.UI.Controllers.Admin
                 .ToList());
         }
 
+        // Return posting immediately updates stock and invoice balances, so only Managers may approve it.
+        [Authorize(Roles = "Manager")]
         [HttpGet]
         public async Task<IActionResult> Create(int saleId)
         {
@@ -75,6 +77,7 @@ namespace SISB.Web.UI.Controllers.Admin
             return View(model);
         }
 
+        [Authorize(Roles = "Manager")]
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(SaleReturnCreateViewModel model)

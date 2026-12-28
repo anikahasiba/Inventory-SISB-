@@ -234,9 +234,28 @@ public sealed class AssistantApiController : ControllerBase
         if (question.Length > 500)
             return BadRequest(new { error = "Question must be 500 characters or fewer." });
 
+        var history = request.History ?? new List<AssistantConversationTurn>();
+        if (history.Count > 8 ||
+            history.Any(turn =>
+                turn == null ||
+                (turn.Role != "user" && turn.Role != "assistant") ||
+                string.IsNullOrWhiteSpace(turn.Content) ||
+                turn.Content.Length > 8000) ||
+            history.Sum(turn => turn?.Content?.Length ?? 0) > 24000)
+        {
+            return BadRequest(new
+            {
+                error = "Conversation context is invalid or too long. Start a new chat and try again."
+            });
+        }
+
+        var providerName = "AI provider";
         try
         {
-            var answer = await _assistant.AskAsync(question, cancellationToken);
+            var runtimeSettings = await _settingsStore.GetAsync(cancellationToken);
+            providerName = runtimeSettings.Provider == "Gemini" ? "Google Gemini" : "Configured AI provider";
+
+            var answer = await _assistant.AskAsync(question, history, cancellationToken);
             return Ok(new AssistantApiResponse(answer, DateTime.UtcNow));
         }
         catch (InvalidOperationException ex)
@@ -247,12 +266,13 @@ public sealed class AssistantApiController : ControllerBase
         }
         catch (HttpRequestException ex)
         {
-            _logger.LogError(ex, "Configured AI provider request failed.");
+            _logger.LogError(ex, "{Provider} request failed with HTTP status {StatusCode}.",
+                providerName, ex.StatusCode.HasValue ? (int)ex.StatusCode.Value : 0);
 
             var statusCode = ex.StatusCode switch
             {
-                HttpStatusCode.TooManyRequests or HttpStatusCode.ServiceUnavailable =>
-                    StatusCodes.Status503ServiceUnavailable,
+                HttpStatusCode.TooManyRequests => StatusCodes.Status429TooManyRequests,
+                HttpStatusCode.ServiceUnavailable => StatusCodes.Status503ServiceUnavailable,
                 HttpStatusCode.RequestTimeout or HttpStatusCode.GatewayTimeout =>
                     StatusCodes.Status504GatewayTimeout,
                 _ => StatusCodes.Status502BadGateway
@@ -260,13 +280,17 @@ public sealed class AssistantApiController : ControllerBase
 
             var message = ex.StatusCode switch
             {
-                HttpStatusCode.TooManyRequests or HttpStatusCode.ServiceUnavailable =>
-                    "Google Gemini is temporarily busy. SISB retried the request, but the provider is still unavailable. Please try again shortly.",
+                HttpStatusCode.TooManyRequests =>
+                    $"{providerName} rate limit was reached. Wait briefly and try again.",
+                HttpStatusCode.ServiceUnavailable or HttpStatusCode.BadGateway or HttpStatusCode.InternalServerError =>
+                    $"{providerName} is temporarily unavailable. Please try again shortly.",
                 HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden =>
-                    "Google Gemini rejected the API key. Check the key configured in Settings.",
+                    $"{providerName} rejected the API key or denied access. Check the provider credentials and model permissions in Settings.",
                 HttpStatusCode.NotFound =>
-                    $"The configured Gemini model or endpoint was not found. Check the model ID in Settings. Provider detail: {ex.Message}",
-                _ => $"The AI provider request failed after automatic retry attempts. Provider detail: {ex.Message}"
+                    "The selected model or provider endpoint was not found. Check the exact model ID and API base URL in Settings.",
+                HttpStatusCode.RequestTimeout or HttpStatusCode.GatewayTimeout =>
+                    $"{providerName} did not respond before the request timed out. Please try again.",
+                _ => $"{providerName} could not complete the request. Check the provider configuration and service log."
             };
 
             return StatusCode(statusCode, new { error = message });
@@ -330,7 +354,7 @@ public sealed class AssistantApiController : ControllerBase
     }
 }
 
-public sealed record AssistantApiRequest(string Question);
+public sealed record AssistantApiRequest(string Question, List<AssistantConversationTurn>? History = null);
 public sealed record AssistantApiResponse(string Answer, DateTime CreatedAtUtc);
 public sealed record AssistantProviderSettingsRequest(
     string Provider,

@@ -12,8 +12,9 @@ The request flow is:
 2. The browser posts the question to the UI's `AssistantController`.
 3. The UI server calls `SISB.Web.Service/api/assistant/ask` with the private `X-SISB-Internal-Key` header.
 4. The Service reads the selected provider settings and, for SISB-related questions, builds a fresh read-only snapshot from the SISB database.
-5. The Service sends the prompt to the configured Gemini or OpenAI-compatible provider and returns the answer to the UI.
-6. The UI saves the question and answer in `AiChatLogs` for the signed-in user. A history-write failure does not discard an answer already returned by the provider.
+5. The Service sends the system instructions, recent conversation turns and current question to the configured Gemini or OpenAI-compatible provider. For Gemini, system instructions use the API's dedicated `systemInstruction` field. The current SISB read-only snapshot is refreshed for each business-data question.
+6. The browser sends up to the last four question/answer exchanges during the current chat session so follow-up questions can refer to earlier turns. This in-memory context resets when the Assistant page is reloaded; saved history remains user-scoped in `AiChatLogs`.
+7. The UI saves each question and answer in `AiChatLogs` for the signed-in user. A history-write failure does not discard an answer already returned by the provider.
 
 The internal shared key is used only for server-to-server communication. It is not sent to browser JavaScript.
 
@@ -133,6 +134,8 @@ Use:
 Do not assume a model name shown in an old screenshot or an old configuration is still available. Check the provider's model list and use the exact current model ID.
 
 The Gemini integration enables its Google Search tool for questions that need current information, changing facts, current software details, prices, regulations, news or explicit web research. Search grounding is only enabled for requests that the application identifies as requiring it.
+
+Gemini system instructions are sent separately from user content. Conversation history is limited to eight recent messages (four exchanges) per active browser session and is validated by the Service before forwarding.
 
 ### OpenAI-compatible provider
 

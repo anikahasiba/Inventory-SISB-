@@ -12,7 +12,7 @@
             <h2>AI Inventory Assistant</h2>
             <p>Ask about your SISB data, inventory advice, business planning, technology and general questions.</p>
         </div>
-        <span class="as-badge">Gemini powered · Read-only</span>
+        <span class="as-badge">AI powered · Read-only</span>
     </header>
 
     <div class="as-grid">
@@ -96,6 +96,8 @@
     const errorBox = document.getElementById("as-error");
     const token = form.querySelector('input[name="__RequestVerificationToken"]').value;
     let busy = false;
+    // Keep the last four exchanges in this browser session for follow-up questions.
+    let conversationHistory = [];
 
     function appendInline(parent, text) {
         const parts = String(text).split(/(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\(https:\/\/[^)\s]+\))/g);
@@ -266,14 +268,19 @@
                     "Content-Type": "application/json",
                     "RequestVerificationToken": token
                 },
-                body: JSON.stringify({ question: q })
+                body: JSON.stringify({ question: q, history: conversationHistory })
             });
 
             const data = await response.json();
             if (!response.ok)
                 throw new Error(data.error || "The request failed. Please try again.");
 
-            renderAssistantMarkdown(answerBubble, data.answer || "No answer was returned.");
+            const answer = data.answer || "No answer was returned.";
+            renderAssistantMarkdown(answerBubble, answer);
+            conversationHistory = conversationHistory.concat(
+                { role: "user", content: q },
+                { role: "assistant", content: answer }
+            ).slice(-8);
         } catch (error) {
             answerBubble.textContent = "I couldn't answer that request.";
             errorBox.textContent = error.message || "The assistant is temporarily unavailable.";

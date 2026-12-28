@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using System.Net;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SISB.Entities;
@@ -61,9 +62,24 @@ public sealed class AssistantController : Controller
         if (question.Length > 500)
             return BadRequest(new { error = "Your question must be 500 characters or fewer." });
 
+        var history = request.History ?? new List<AssistantConversationTurn>();
+        if (history.Count > 8 ||
+            history.Any(turn =>
+                turn == null ||
+                (turn.Role != "user" && turn.Role != "assistant") ||
+                string.IsNullOrWhiteSpace(turn.Content) ||
+                turn.Content.Length > 8000) ||
+            history.Sum(turn => turn?.Content?.Length ?? 0) > 24000)
+        {
+            return BadRequest(new
+            {
+                error = "Conversation context is invalid or too long. Start a new chat and try again."
+            });
+        }
+
         try
         {
-            var answer = await _assistant.AskAsync(question, cancellationToken);
+            var answer = await _assistant.AskAsync(question, history, cancellationToken);
 
             // Chat history is scoped to the signed-in user. A history write failure
             // must not discard an answer that Gemini has already returned.
@@ -74,7 +90,7 @@ public sealed class AssistantController : Controller
                     UserId = userId,
                     Question = question,
                     Answer = answer,
-                    ToolsCalled = "ConfiguredProviderInventorySnapshot",
+                    ToolsCalled = "ConfiguredProviderConversation",
                     Tokens = 0,
                     CreatedAt = DateTime.UtcNow
                 });
@@ -94,9 +110,21 @@ public sealed class AssistantController : Controller
         }
         catch (HttpRequestException ex)
         {
-            _logger.LogError(ex, "The configured SISB AI provider request failed.");
-            return StatusCode(StatusCodes.Status502BadGateway,
-                new { error = "The AI provider could not complete the request. Check the SISB.Web.Service terminal for details." });
+            _logger.LogError(ex, "The configured SISB AI provider request failed with HTTP status {StatusCode}.",
+                ex.StatusCode.HasValue ? (int)ex.StatusCode.Value : 0);
+
+            var statusCode = ex.StatusCode switch
+            {
+                HttpStatusCode.TooManyRequests => StatusCodes.Status429TooManyRequests,
+                HttpStatusCode.ServiceUnavailable => StatusCodes.Status503ServiceUnavailable,
+                HttpStatusCode.RequestTimeout or HttpStatusCode.GatewayTimeout => StatusCodes.Status504GatewayTimeout,
+                _ => StatusCodes.Status502BadGateway
+            };
+
+            return StatusCode(statusCode, new
+            {
+                error = ex.Message
+            });
         }
         catch (TaskCanceledException ex) when (!cancellationToken.IsCancellationRequested)
         {
@@ -107,4 +135,4 @@ public sealed class AssistantController : Controller
     }
 }
 
-public sealed record AssistantQuestionRequest(string Question);
+public sealed record AssistantQuestionRequest(string Question, List<AssistantConversationTurn>? History = null);

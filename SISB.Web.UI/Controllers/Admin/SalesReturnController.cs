@@ -69,6 +69,11 @@ namespace SISB.Web.UI.Controllers.Admin
         {
             var sale = await _saleFacade.GetSaleByIdAsync(saleId);
             if (sale == null) return NotFound();
+
+            var staffId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (string.IsNullOrWhiteSpace(staffId)) return Challenge();
+            if (sale.CreatedBy != staffId) return Forbid();
+
             if (sale.Status != SaleStatus.Confirmed && sale.Status != SaleStatus.PartiallyReturned)
                 return BadRequest("Only confirmed invoices with returnable items can be requested for return.");
 
@@ -96,6 +101,7 @@ namespace SISB.Web.UI.Controllers.Admin
 
             var sale = await _saleFacade.GetSaleByIdAsync(model.SaleId);
             if (sale == null) return NotFound();
+            if (sale.CreatedBy != userId) return Forbid();
             if (sale.Status != SaleStatus.Confirmed && sale.Status != SaleStatus.PartiallyReturned)
                 return BadRequest("This invoice is no longer eligible for a return request.");
 

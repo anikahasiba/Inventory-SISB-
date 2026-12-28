@@ -38,11 +38,14 @@
                class="sa-btn sa-btn-ghost text-decoration-none">
                 <i class="bi bi-filetype-csv"></i> Export CSV
             </a>
+            @if (User.IsInRole("Sales Staff"))
+            {
             <a asp-controller="Sales"
                asp-action="Create"
                class="sa-btn text-decoration-none">
                 <i class="bi bi-plus-lg"></i> New Sale
             </a>
+            }
         </div>
     </header>
 
@@ -265,7 +268,7 @@
                                             View
                                         </a>
 
-                                        @if ((User.IsInRole("Owner") || User.IsInRole("Manager")) &&
+                                        @if (User.IsInRole("Manager") &&
                                              (sale.Status == SaleStatus.Confirmed || sale.Status == SaleStatus.PartiallyReturned))
                                         {
                                             <a asp-controller="SalesReturn"
@@ -317,9 +320,12 @@
                                     Start by creating your first sale.
                                 </p>
 
-                                <a asp-action="Create" class="sa-btn text-decoration-none">
-                                    Create First Sale
-                                </a>
+                                @if (User.IsInRole("Sales Staff"))
+                                {
+                                    <a asp-action="Create" class="sa-btn text-decoration-none">
+                                        Create First Sale
+                                    </a>
+                                }
                             </td>
                         </tr>
                     }

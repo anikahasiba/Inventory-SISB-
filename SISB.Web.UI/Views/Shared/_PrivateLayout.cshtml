@@ -1,6 +1,27 @@
 ﻿@{
     ViewData["Title"] = "Dashboard";
 
+    var currentController = ViewContext.RouteData.Values["controller"]?.ToString() ?? string.Empty;
+    var currentAction = ViewContext.RouteData.Values["action"]?.ToString() ?? string.Empty;
+    var currentStockTab = Context.Request.Query["tab"].ToString();
+
+    bool IsController(params string[] names) =>
+        names.Any(name => string.Equals(name, currentController, StringComparison.OrdinalIgnoreCase));
+
+    var stockApprovalActions = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+    {
+        "CreateAdjustment", "EditAdjustment", "DeleteAdjustment",
+        "ApproveAdjustment", "RejectAdjustment",
+        "CreateCount", "EditCount", "SubmitCount", "ApproveCount",
+        "RejectCount", "DeleteCount"
+    };
+
+    var isStockController = IsController("Stock");
+    var isStockApprovalsActive = isStockController &&
+        (stockApprovalActions.Contains(currentAction) ||
+         currentStockTab.Equals("adjustments", StringComparison.OrdinalIgnoreCase) ||
+         currentStockTab.Equals("counts", StringComparison.OrdinalIgnoreCase));
+    var isStockAvailabilityActive = isStockController && !isStockApprovalsActive;
 }
 
 
@@ -61,6 +82,7 @@
             }
 
             .sidebar a {
+                position: relative;
                 display: flex;
                 align-items: center;
                 gap: 13px;
@@ -70,16 +92,74 @@
                 color: #bdc9d9;
                 text-decoration: none;
                 font-size: 14px;
+                overflow: hidden;
+                transition: background-color .24s ease, color .24s ease,
+                    transform .24s ease, box-shadow .24s ease;
             }
 
-                .sidebar a:hover, .sidebar a.active {
-                    background: #263b55;
+                .sidebar a::before {
+                    content: "";
+                    position: absolute;
+                    left: 0;
+                    top: 9px;
+                    bottom: 9px;
+                    width: 3px;
+                    border-radius: 0 4px 4px 0;
+                    background: #45d6a0;
+                    opacity: 0;
+                    transform: scaleY(.25);
+                    transition: opacity .24s ease, transform .24s ease;
+                }
+
+                .sidebar a:hover {
+                    background: rgba(69, 214, 160, .09);
                     color: #fff;
+                    transform: translateX(2px);
                 }
 
                 .sidebar a.active {
-                    border-left: 3px solid #45d6a0;
+                    background: linear-gradient(100deg, rgba(69, 214, 160, .18), #263b55 72%);
+                    color: #fff;
+                    box-shadow: inset 0 0 0 1px rgba(69, 214, 160, .14);
+                    animation: nav-selected-in .28s cubic-bezier(.2, .75, .25, 1) both;
                 }
+
+                .sidebar a.active::before {
+                    opacity: 1;
+                    transform: scaleY(1);
+                }
+
+                .sidebar a i {
+                    transition: color .24s ease, transform .24s ease;
+                }
+
+                .sidebar a.active i {
+                    color: #45d6a0;
+                    transform: translateX(2px) scale(1.06);
+                }
+
+                .sidebar a:active {
+                    transform: scale(.985);
+                }
+
+                .sidebar a:focus-visible {
+                    outline: 2px solid #45d6a0;
+                    outline-offset: 2px;
+                }
+
+            @@keyframes nav-selected-in {
+                from { opacity: .78; transform: translateX(-7px) scale(.985); }
+                to { opacity: 1; transform: translateX(0) scale(1); }
+            }
+
+            @@media (prefers-reduced-motion: reduce) {
+                .sidebar a,
+                .sidebar a::before,
+                .sidebar a i {
+                    transition: none !important;
+                    animation: none !important;
+                }
+            }
 
             .main {
                 margin-left: 250px;
@@ -303,47 +383,47 @@
         @if (User.IsInRole("Owner") || User.IsInRole("Manager"))
         {
             <div class="menu-title">MAIN MENU</div>
-            <a href="/Dashboard/Index"><i class="bi bi-grid"></i> Dashboard</a>
-            <a href="/Product/Index"><i class="bi bi-box-seam"></i> Products</a>
-            <a href="/Category/Index"><i class="bi bi-tags"></i> Categories</a>
-            <a href="/Supplier/Index"><i class="bi bi-truck"></i> Suppliers</a>
-            <a href="/Customer/Index"><i class="bi bi-people"></i> Customers</a>
+            <a href="/Dashboard/Index" class="@(IsController("Dashboard", "MDashboard") ? "active" : "")" aria-current="@(IsController("Dashboard", "MDashboard") ? "page" : null)"><i class="bi bi-grid"></i> Dashboard</a>
+            <a href="/Product/Index" class="@(IsController("Product", "MProduct") ? "active" : "")" aria-current="@(IsController("Product", "MProduct") ? "page" : null)"><i class="bi bi-box-seam"></i> Products</a>
+            <a href="/Category/Index" class="@(IsController("Category") ? "active" : "")" aria-current="@(IsController("Category") ? "page" : null)"><i class="bi bi-tags"></i> Categories</a>
+            <a href="/Supplier/Index" class="@(IsController("Supplier") ? "active" : "")" aria-current="@(IsController("Supplier") ? "page" : null)"><i class="bi bi-truck"></i> Suppliers</a>
+            <a href="/Customer/Index" class="@(IsController("Customer") ? "active" : "")" aria-current="@(IsController("Customer") ? "page" : null)"><i class="bi bi-people"></i> Customers</a>
         }
         @if (User.IsInRole("Sales Staff"))
         {
             <div class="menu-title">MAIN MENU</div>
-            <a href="/Mysales/Index"><i class="bi bi-person-lines-fill"></i> My Sales</a>
+            <a href="/Mysales/Index" class="@(IsController("Mysales") ? "active" : "")" aria-current="@(IsController("Mysales") ? "page" : null)"><i class="bi bi-person-lines-fill"></i> My Sales</a>
         }
 
         <div class="menu-title">TRANSACTIONS</div>
         @if (User.IsInRole("Owner") || User.IsInRole("Manager"))
         {
-            <a href="/Purchase/Index"><i class="bi bi-cart3"></i> Purchases</a>
-            <a href="/MReceive/Index"><i class="bi bi-box-arrow-in-down"></i> Receive Goods (GRN)</a>
+            <a href="/Purchase/Index" class="@(IsController("Purchase", "MPurchase") ? "active" : "")" aria-current="@(IsController("Purchase", "MPurchase") ? "page" : null)"><i class="bi bi-cart3"></i> Purchases</a>
+            <a href="/MReceive/Index" class="@(IsController("MReceive") || (IsController("Purchase") && currentAction.Equals("Receive", StringComparison.OrdinalIgnoreCase)) ? "active" : "")" aria-current="@(IsController("MReceive") || (IsController("Purchase") && currentAction.Equals("Receive", StringComparison.OrdinalIgnoreCase)) ? "page" : null)"><i class="bi bi-box-arrow-in-down"></i> Receive Goods (GRN)</a>
         }
         @if (User.IsInRole("Owner") || User.IsInRole("Manager") || User.IsInRole("Sales Staff"))
         {
-            <a href="/Sales/Index"><i class="bi bi-receipt"></i> Sales</a>
+            <a href="/Sales/Index" class="@(IsController("Sales") ? "active" : "")" aria-current="@(IsController("Sales") ? "page" : null)"><i class="bi bi-receipt"></i> Sales</a>
             <div class="menu-title">INVENTORY</div>
-            <a href="/Stock/Index"><i class="bi bi-boxes"></i> Stock Availability &amp; Control</a>
+            <a href="/Stock/Index?tab=current" class="@(isStockAvailabilityActive ? "active" : "")" aria-current="@(isStockAvailabilityActive ? "page" : null)"><i class="bi bi-boxes"></i> Stock Availability &amp; Control</a>
         }
 
         @if (User.IsInRole("Owner") || User.IsInRole("Manager"))
         {
             <div class="menu-title">APPROVALS, REPORTS &amp; AI</div>
-            <a href="/Stock/Index"><i class="bi bi-check2-circle"></i> Adjustment &amp; Count Approval</a>
-            <a href="/Report/Index"><i class="bi bi-bar-chart"></i> Reports</a>
-            <a href="/SalesReturn/Index"><i class="bi bi-arrow-return-left"></i> Sales Returns</a>
-            <a href="/Reorder/Index"><i class="bi bi-graph-up-arrow"></i> Smart Reorder</a>
-            <a href="/Assistant/Index"><i class="bi bi-robot"></i> AI Assistant</a>
+            <a href="/Stock/Index?tab=adjustments" class="@(isStockApprovalsActive ? "active" : "")" aria-current="@(isStockApprovalsActive ? "page" : null)"><i class="bi bi-check2-circle"></i> Adjustment &amp; Count Approval</a>
+            <a href="/Report/Index" class="@(IsController("Report", "MReport") ? "active" : "")" aria-current="@(IsController("Report", "MReport") ? "page" : null)"><i class="bi bi-bar-chart"></i> Reports</a>
+            <a href="/SalesReturn/Index" class="@(IsController("SalesReturn") ? "active" : "")" aria-current="@(IsController("SalesReturn") ? "page" : null)"><i class="bi bi-arrow-return-left"></i> Sales Returns</a>
+            <a href="/Reorder/Index" class="@(IsController("Reorder", "Forecast") ? "active" : "")" aria-current="@(IsController("Reorder", "Forecast") ? "page" : null)"><i class="bi bi-graph-up-arrow"></i> Smart Reorder</a>
+            <a href="/Assistant/Index" class="@(IsController("Assistant", "MAssistant") ? "active" : "")" aria-current="@(IsController("Assistant", "MAssistant") ? "page" : null)"><i class="bi bi-robot"></i> AI Assistant</a>
         }
 
         @if (User.IsInRole("Owner"))
         {
             <div class="menu-title">SYSTEM</div>
-            <a href="/User/Index"><i class="bi bi-person-gear"></i> User Management</a>
-            <a href="/AuditLog/Index"><i class="bi bi-clock-history"></i> Audit Log</a>
-            <a href="/Settings/Index"><i class="bi bi-gear"></i> Settings</a>
+            <a href="/User/Index" class="@(IsController("User") ? "active" : "")" aria-current="@(IsController("User") ? "page" : null)"><i class="bi bi-person-gear"></i> User Management</a>
+            <a href="/AuditLog/Index" class="@(IsController("AuditLog") ? "active" : "")" aria-current="@(IsController("AuditLog") ? "page" : null)"><i class="bi bi-clock-history"></i> Audit Log</a>
+            <a href="/Settings/Index" class="@(IsController("Settings") ? "active" : "")" aria-current="@(IsController("Settings") ? "page" : null)"><i class="bi bi-gear"></i> Settings</a>
         }
 
         <form asp-controller="Account"

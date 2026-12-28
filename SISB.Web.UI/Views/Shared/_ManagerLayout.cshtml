@@ -9,7 +9,8 @@
 @{
     var controller = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
     var action = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
-    bool Is(string name) => string.Equals(controller, name, StringComparison.OrdinalIgnoreCase);
+    bool Is(params string[] names) =>
+        names.Any(name => string.Equals(controller, name, StringComparison.OrdinalIgnoreCase));
     bool IsAction(string name) => string.Equals(action, name, StringComparison.OrdinalIgnoreCase);
 
     var fullName = User.Identity?.Name ?? "Manager";
@@ -86,6 +87,7 @@
         .menu-title { color: #8d9bb1; font-size: 11px; font-weight: 700; margin: 20px 12px 10px; letter-spacing: 1px; }
 
         .sidebar a.nav-item {
+            position: relative;
             display: flex;
             align-items: center;
             gap: 13px;
@@ -95,11 +97,61 @@
             color: #bdc9d9;
             text-decoration: none;
             font-size: 14px;
+            overflow: hidden;
+            transition: background-color .24s ease, color .24s ease,
+                transform .24s ease, box-shadow .24s ease;
         }
-        .sidebar a.nav-item:hover,
-        .sidebar a.nav-item.active { background: #263b55; color: #fff; }
-        .sidebar a.nav-item.active { border-left: 3px solid #45d6a0; }
+        .sidebar a.nav-item::before {
+            content: "";
+            position: absolute;
+            left: 0;
+            top: 9px;
+            bottom: 9px;
+            width: 3px;
+            border-radius: 0 4px 4px 0;
+            background: #45d6a0;
+            opacity: 0;
+            transform: scaleY(.25);
+            transition: opacity .24s ease, transform .24s ease;
+        }
+        .sidebar a.nav-item:hover {
+            background: rgba(69, 214, 160, .09);
+            color: #fff;
+            transform: translateX(2px);
+        }
+        .sidebar a.nav-item.active {
+            background: linear-gradient(100deg, rgba(69, 214, 160, .18), #263b55 72%);
+            color: #fff;
+            box-shadow: inset 0 0 0 1px rgba(69, 214, 160, .14);
+            animation: nav-selected-in .28s cubic-bezier(.2, .75, .25, 1) both;
+        }
+        .sidebar a.nav-item.active::before {
+            opacity: 1;
+            transform: scaleY(1);
+        }
+        .sidebar a.nav-item i {
+            transition: color .24s ease, transform .24s ease;
+        }
+        .sidebar a.nav-item.active i {
+            color: #45d6a0;
+            transform: translateX(2px) scale(1.06);
+        }
+        .sidebar a.nav-item:active { transform: scale(.985); }
         .sidebar a.nav-item:focus-visible { outline: 2px solid #45d6a0; outline-offset: 2px; }
+
+        @@keyframes nav-selected-in {
+            from { opacity: .78; transform: translateX(-7px) scale(.985); }
+            to { opacity: 1; transform: translateX(0) scale(1); }
+        }
+
+        @@media (prefers-reduced-motion: reduce) {
+            .sidebar a.nav-item,
+            .sidebar a.nav-item::before,
+            .sidebar a.nav-item i {
+                transition: none !important;
+                animation: none !important;
+            }
+        }
 
         .nav-badge {
             margin-left: auto;
@@ -208,17 +260,17 @@
 
         <nav aria-label="Main menu">
             <div class="menu-title">MAIN MENU</div>
-            <a href="/MDashboard/Index" class="nav-item @(Is("Dashboard") ? "active" : "")" title="Dashboard" aria-current="@(Is("Dashboard") ? "page" : null)"><i class="bi bi-grid"></i> Dashboard</a>
+            <a href="/MDashboard/Index" class="nav-item @(Is("Dashboard", "MDashboard") ? "active" : "")" title="Dashboard" aria-current="@(Is("Dashboard", "MDashboard") ? "page" : null)"><i class="bi bi-grid"></i> Dashboard</a>
 
             <div class="menu-title">PRODUCTS</div>
-            <a href="/MProduct/Index" class="nav-item @(Is("Product") ? "active" : "")" title="Products" aria-current="@(Is("Product") ? "page" : null)"><i class="bi bi-box-seam"></i> Products</a>
+            <a href="/MProduct/Index" class="nav-item @(Is("Product", "MProduct") ? "active" : "")" title="Products" aria-current="@(Is("Product", "MProduct") ? "page" : null)"><i class="bi bi-box-seam"></i> Products</a>
 
             <div class="menu-title">PURCHASING</div>
-            <a href="/MPurchase/Index" class="nav-item @(Is("Purchase") && !IsAction("Receive") ? "active" : "")" title="Purchase Orders" aria-current="@(Is("Purchase") && !IsAction("Receive") ? "page" : null)"><i class="bi bi-cart-plus"></i> Purchase Orders</a>
-            <a href="/MReceive/Index" class="nav-item @(Is("Purchase") && IsAction("Receive") ? "active" : "")" title="Receive Goods" aria-current="@(Is("Purchase") && IsAction("Receive") ? "page" : null)"><i class="bi bi-box-arrow-in-down"></i> Receive Goods</a>
+            <a href="/MPurchase/Index" class="nav-item @(Is("Purchase", "MPurchase") && !IsAction("Receive") ? "active" : "")" title="Purchase Orders" aria-current="@(Is("Purchase", "MPurchase") && !IsAction("Receive") ? "page" : null)"><i class="bi bi-cart-plus"></i> Purchase Orders</a>
+            <a href="/MReceive/Index" class="nav-item @(Is("MReceive") || (Is("Purchase") && IsAction("Receive")) ? "active" : "")" title="Receive Goods" aria-current="@(Is("MReceive") || (Is("Purchase") && IsAction("Receive")) ? "page" : null)"><i class="bi bi-box-arrow-in-down"></i> Receive Goods</a>
 
             <div class="menu-title">STOCK</div>
-            <a href="/Stock/Index" class="nav-item @(Is("Stock") ? "active" : "")" title="Adjustments and Counts" aria-current="@(Is("Stock") ? "page" : null)">
+            <a href="/Stock/Index" class="nav-item @(Is("Stock", "MAdjustment") ? "active" : "")" title="Adjustments and Counts" aria-current="@(Is("Stock", "MAdjustment") ? "page" : null)">
                 <i class="bi bi-clipboard-check"></i> Adjustments &amp; Counts
                 @if (pendingStock > 0)
                 {
@@ -227,9 +279,9 @@
             </a>
 
             <div class="menu-title">REPORTS &amp; AI</div>
-            <a href="/MReport/Index" class="nav-item @(Is("Report") ? "active" : "")" title="Reports" aria-current="@(Is("Report") ? "page" : null)"><i class="bi bi-bar-chart"></i> Reports</a>
-            <a href="/Reorder/Index" class="nav-item @(Is("Reorder") || Is("Forecast") ? "active" : "")" title="Smart Reorder" aria-current="@(Is("Reorder") || Is("Forecast") ? "page" : null)"><i class="bi bi-graph-up-arrow"></i> Smart Reorder</a>
-            <a href="/MAssistant/Index" class="nav-item @(Is("Assistant") ? "active" : "")" title="AI Assistant" aria-current="@(Is("Assistant") ? "page" : null)"><i class="bi bi-robot"></i> AI Assistant</a>
+            <a href="/MReport/Index" class="nav-item @(Is("Report", "MReport") ? "active" : "")" title="Reports" aria-current="@(Is("Report", "MReport") ? "page" : null)"><i class="bi bi-bar-chart"></i> Reports</a>
+            <a href="/Reorder/Index" class="nav-item @(Is("Reorder", "Forecast") ? "active" : "")" title="Smart Reorder" aria-current="@(Is("Reorder", "Forecast") ? "page" : null)"><i class="bi bi-graph-up-arrow"></i> Smart Reorder</a>
+            <a href="/MAssistant/Index" class="nav-item @(Is("Assistant", "MAssistant") ? "active" : "")" title="AI Assistant" aria-current="@(Is("Assistant", "MAssistant") ? "page" : null)"><i class="bi bi-robot"></i> AI Assistant</a>
 
             @*
                 Not in the Manager row of SRS 2.3, so they are left out. Un-comment a line only if you decide to allow it:

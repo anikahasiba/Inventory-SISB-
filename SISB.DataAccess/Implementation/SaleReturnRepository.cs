@@ -106,6 +106,27 @@ namespace SISB.DataAccess.Implementation
                     if (refundAmount < 0m)
                         throw new InvalidOperationException("Calculated refund amount is invalid.");
 
+                    // Put returned units back into inventory at their original sale-time
+                    // cost. For historical sale lines without a cost snapshot, use the
+                    // current WAC, then PurchasePrice as the legacy fallback.
+                    var currentWac = InventoryCosting.GetEffectiveWac(
+                        product.StockCount,
+                        product.WAC,
+                        product.PurchasePrice);
+
+                    var returnUnitCost = saleItem.UnitCost > 0m
+                        ? saleItem.UnitCost
+                        : currentWac > 0m
+                            ? currentWac
+                            : product.PurchasePrice;
+
+                    product.WAC = InventoryCosting.CalculateWeightedAverageCost(
+                        product.StockCount,
+                        currentWac,
+                        requested.Quantity,
+                        returnUnitCost,
+                        product.PurchasePrice);
+
                     product.StockCount = checked(product.StockCount + (int)requested.Quantity);
                     returnedThisRequest[saleItem.SaleItemId] = requestedSoFar + requested.Quantity;
                     refundTotal += refundAmount;

@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using System.Net;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SISB.Entities;
@@ -109,9 +110,21 @@ public sealed class AssistantController : Controller
         }
         catch (HttpRequestException ex)
         {
-            _logger.LogError(ex, "The configured SISB AI provider request failed.");
-            return StatusCode(StatusCodes.Status502BadGateway,
-                new { error = "The AI provider could not complete the request. Check the SISB.Web.Service terminal for details." });
+            _logger.LogError(ex, "The configured SISB AI provider request failed with HTTP status {StatusCode}.",
+                ex.StatusCode.HasValue ? (int)ex.StatusCode.Value : 0);
+
+            var statusCode = ex.StatusCode switch
+            {
+                HttpStatusCode.TooManyRequests => StatusCodes.Status429TooManyRequests,
+                HttpStatusCode.ServiceUnavailable => StatusCodes.Status503ServiceUnavailable,
+                HttpStatusCode.RequestTimeout or HttpStatusCode.GatewayTimeout => StatusCodes.Status504GatewayTimeout,
+                _ => StatusCodes.Status502BadGateway
+            };
+
+            return StatusCode(statusCode, new
+            {
+                error = ex.Message
+            });
         }
         catch (TaskCanceledException ex) when (!cancellationToken.IsCancellationRequested)
         {

@@ -68,6 +68,38 @@ def test_predictor_rejects_gaps_in_history():
         )
 
 
+def test_request_accepts_iso_date_strings_from_dotnet_json():
+    start = date(2026, 12, 15)
+    history = [
+        {"date": day.isoformat(), "sales": sales}
+        for day, sales in build_history(start, 28)
+    ]
+    request = ForecastRequest(
+        product_id=1,
+        store_nbr=1,
+        family_code=8,
+        forecast_start_date=start.isoformat(),
+        history=history,
+        horizon=7,
+    )
+    assert request.forecast_start_date == start
+    assert request.history[0].date == start - timedelta(days=28)
+    assert request.history[-1].date == start - timedelta(days=1)
+
+
+def test_request_rejects_invalid_date_strings():
+    history = [{"date": "not-a-date", "sales": 1.0}]
+    with pytest.raises(ValidationError):
+        ForecastRequest(
+            product_id=1,
+            store_nbr=1,
+            family_code=8,
+            forecast_start_date="2026-12-15",
+            history=history * 28,
+            horizon=7,
+        )
+
+
 def test_request_rejects_duplicate_dates_and_non_consecutive_history():
     start = date(2026, 12, 15)
     history = [
@@ -76,13 +108,13 @@ def test_request_rejects_duplicate_dates_and_non_consecutive_history():
     ]
     with pytest.raises(ValidationError, match="duplicate"):
         ForecastRequest(
-            product_id=1, store_nbr=1, family_code=8, forecast_start_date=start,
+            product_id=1, store_nbr=1, family_code=8, forecast_start_date=start.isoformat(),
             history=history + [history[-1]], horizon=7,
         )
 
     with pytest.raises(ValidationError, match="consecutive"):
         ForecastRequest(
-            product_id=1, store_nbr=1, family_code=8, forecast_start_date=start,
+            product_id=1, store_nbr=1, family_code=8, forecast_start_date=start.isoformat(),
             history=history[:-2] + history[-1:], horizon=7,
         )
 
@@ -96,10 +128,10 @@ def test_request_rejects_invalid_store_family_and_promotion_count():
     with pytest.raises(ValidationError):
         ForecastRequest(
             product_id=1, store_nbr=0, family_code=8,
-            forecast_start_date=start, history=history,
+            forecast_start_date=start.isoformat(), history=history,
         )
     with pytest.raises(ValidationError):
         ForecastRequest(
             product_id=1, store_nbr=1, family_code=8,
-            forecast_start_date=start, history=history, future_onpromotion=[0],
+            forecast_start_date=start.isoformat(), history=history, future_onpromotion=[0],
         )

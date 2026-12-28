@@ -10,9 +10,14 @@ using SISB.Framework.Time;
 
 namespace SISB.Web.Service.Services;
 
+public sealed record AssistantConversationTurn(string Role, string Content);
+
 public interface IInventoryAssistantEngine
 {
-    Task<string> AskAsync(string question, CancellationToken cancellationToken = default);
+    Task<string> AskAsync(
+        string question,
+        IReadOnlyList<AssistantConversationTurn>? conversationHistory = null,
+        CancellationToken cancellationToken = default);
 }
 
 public sealed class GeminiInventoryAssistant : IInventoryAssistantEngine
@@ -39,6 +44,7 @@ public sealed class GeminiInventoryAssistant : IInventoryAssistantEngine
 
     public async Task<string> AskAsync(
         string question,
+        IReadOnlyList<AssistantConversationTurn>? conversationHistory = null,
         CancellationToken cancellationToken = default)
     {
         var settings = await _settingsStore.GetAsync(cancellationToken);
@@ -120,37 +126,73 @@ public sealed class GeminiInventoryAssistant : IInventoryAssistantEngine
             requestUri = new Uri(
                 requestUriBase,
                 $"v1beta/models/{Uri.EscapeDataString(NormalizeGeminiModelId(model))}:generateContent");
-            var useGoogleSearch = ShouldUseGoogleSearch(question);
-            requestBody = JsonSerializer.Serialize(new
+
+            // Gemini expects instructions in the dedicated systemInstruction field.
+            // Keep conversation turns separate from the current live SISB snapshot.
+            var contents = new List<object>();
+            foreach (var turn in conversationHistory ?? Array.Empty<AssistantConversationTurn>())
             {
-                contents = new[]
+                contents.Add(new
                 {
-                    new { role = "user", parts = new[] { new { text = systemPrompt + "\n\n" + userPrompt } } }
+                    role = turn.Role == "assistant" ? "model" : "user",
+                    parts = new[] { new { text = turn.Content } }
+                });
+            }
+
+            contents.Add(new
+            {
+                role = "user",
+                parts = new[] { new { text = userPrompt } }
+            });
+
+            var payload = new Dictionary<string, object>
+            {
+                ["systemInstruction"] = new
+                {
+                    parts = new[] { new { text = systemPrompt } }
                 },
-                tools = useGoogleSearch
-                    ? new object[]
+                ["contents"] = contents,
+                ["generationConfig"] = new { temperature = 0.2, maxOutputTokens = 1200 }
+            };
+
+            if (ShouldUseGoogleSearch(question))
+            {
+                payload["tools"] = new object[]
+                {
+                    new Dictionary<string, object>
                     {
-                        new Dictionary<string, object>
-                        {
-                            ["google_search"] = new Dictionary<string, object>()
-                        }
+                        ["google_search"] = new Dictionary<string, object>()
                     }
-                    : null,
-                generationConfig = new { temperature = 0.2, maxOutputTokens = 1200 }
-            }, new JsonSerializerOptions { DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull });
+                };
+            }
+
+            requestBody = JsonSerializer.Serialize(payload);
         }
         else if (provider == "OpenAICompatible")
         {
             requestMethod = HttpMethod.Post;
             requestUri = new Uri(requestUriBase, "chat/completions");
+
+            var messages = new List<object>
+            {
+                new { role = "system", content = systemPrompt }
+            };
+
+            foreach (var turn in conversationHistory ?? Array.Empty<AssistantConversationTurn>())
+            {
+                messages.Add(new
+                {
+                    role = turn.Role,
+                    content = turn.Content
+                });
+            }
+
+            messages.Add(new { role = "user", content = userPrompt });
+
             requestBody = JsonSerializer.Serialize(new
             {
                 model,
-                messages = new[]
-                {
-                    new { role = "system", content = systemPrompt },
-                    new { role = "user", content = userPrompt }
-                },
+                messages,
                 max_completion_tokens = 900
             });
         }

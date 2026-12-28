@@ -112,10 +112,15 @@ def test_request_rejects_duplicate_dates_and_non_consecutive_history():
             history=history + [history[-1]], horizon=7,
         )
 
+    # Keep the required 28 records, but introduce a unique date gap.
+    # This ensures the consecutive-date validator runs instead of min_length.
+    non_consecutive_history = [point.copy() for point in history]
+    non_consecutive_history[0]["date"] = (start - timedelta(days=29)).isoformat()
+
     with pytest.raises(ValidationError, match="consecutive"):
         ForecastRequest(
             product_id=1, store_nbr=1, family_code=8, forecast_start_date=start.isoformat(),
-            history=history[:-2] + history[-1:], horizon=7,
+            history=non_consecutive_history, horizon=7,
         )
 
 

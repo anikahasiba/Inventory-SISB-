@@ -178,7 +178,7 @@
                                 </span>
                             </td>
                             <td class="sr-number">@item.ForecastNext7Days.ToString("N1")</td>
-                            <td class="sr-number">@item.ReorderPoint.ToString("N1")</td>
+                            <td class="sr-number">@item.ReorderPoint.ToString("N0")</td>
                             <td class="sr-number"><strong>@item.SuggestedQty.ToString("N0")</strong></td>
                             <td>
                                 @if (item.Status == ReorderSuggestionStatus.Open)

@@ -80,6 +80,15 @@ namespace SISB.DataAccess.Implementation
                     throw new InvalidOperationException(
                         $"Received quantity exceeds the remaining quantity for {orderItem.Product.Name}.");
 
+                // Use the trusted PO line cost, not the posted GRN value.
+                // WAC is recalculated before increasing the on-hand quantity.
+                orderItem.Product.WAC = InventoryCosting.CalculateWeightedAverageCost(
+                    orderItem.Product.StockCount,
+                    orderItem.Product.WAC,
+                    receivedItem.QuantityReceived,
+                    orderItem.UnitCost,
+                    orderItem.Product.PurchasePrice);
+
                 orderItem.QtyReceived += receivedItem.QuantityReceived;
                 orderItem.Product.StockCount += checked((int)receivedItem.QuantityReceived);
 

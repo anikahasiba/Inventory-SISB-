@@ -112,6 +112,11 @@ namespace SISB.Facade.Implementation
                         var safetyStock = averageDailyDemand * _options.SafetyStockDays;
                         var rawReorderPoint = leadTimeDemand + safetyStock;
                         var reorderPoint = decimal.Ceiling(rawReorderPoint);
+
+                        // Keep Product.ReorderLevel synchronized with the latest AI calculation.
+                        await _repository.UpdateProductReorderLevelAsync(
+                            product.ProductId, reorderPoint, cancellationToken);
+
                         var inventoryPosition = product.CurrentStock + product.IncomingQuantity;
                         var daysOfStockLeft = product.CurrentStock / averageDailyDemand;
 

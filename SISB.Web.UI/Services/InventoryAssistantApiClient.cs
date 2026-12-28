@@ -5,7 +5,7 @@ namespace SISB.Web.UI.Services;
 
 public interface IInventoryAssistantService
 {
-    Task<string> AskAsync(string question, CancellationToken cancellationToken = default);
+    Task<string> AskAsync(string question, IReadOnlyList<AssistantConversationTurn>? conversationHistory = null, CancellationToken cancellationToken = default);
     Task<AssistantProviderSettingsDto> GetProviderSettingsAsync(CancellationToken cancellationToken = default);
     Task UpdateProviderSettingsAsync(AssistantProviderSettingsUpdate request, CancellationToken cancellationToken = default);
     Task TestProviderConnectionAsync(AssistantProviderSettingsUpdate request, CancellationToken cancellationToken = default);
@@ -24,6 +24,7 @@ public sealed class InventoryAssistantApiClient : IInventoryAssistantService
 
     public async Task<string> AskAsync(
         string question,
+        IReadOnlyList<AssistantConversationTurn>? conversationHistory = null,
         CancellationToken cancellationToken = default)
     {
         var internalKey = _configuration["AssistantApi:InternalApiKey"];
@@ -40,7 +41,7 @@ public sealed class InventoryAssistantApiClient : IInventoryAssistantService
 
         using var request = new HttpRequestMessage(HttpMethod.Post, requestUri);
         request.Headers.Add("X-SISB-Internal-Key", internalKey);
-        request.Content = JsonContent.Create(new { question });
+        request.Content = JsonContent.Create(new { question, history = conversationHistory ?? Array.Empty<AssistantConversationTurn>() });
 
         using var response = await _http.SendAsync(request, cancellationToken);
         var body = await response.Content.ReadAsStringAsync(cancellationToken);
@@ -179,3 +180,5 @@ public sealed record AssistantProviderSettingsUpdate(
     string Model,
     bool IsEnabled,
     string? ApiKey);
+
+public sealed record AssistantConversationTurn(string Role, string Content);

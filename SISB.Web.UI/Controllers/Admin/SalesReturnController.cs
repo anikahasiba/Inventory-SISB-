@@ -220,7 +220,9 @@ namespace SISB.Web.UI.Controllers.Admin
 
             var reserved = await _returnFacade.GetReservedReturnQuantitiesAsync(model.SaleId);
             var rebuilt = BuildCreateModel(sale, reserved);
-            var submitted = model.Items.ToDictionary(i => i.SaleItemId, i => i.Quantity);
+            var submitted = model.Items
+                .GroupBy(i => i.SaleItemId)
+                .ToDictionary(group => group.Key, group => group.Sum(i => i.Quantity));
             foreach (var line in rebuilt.Items)
                 if (submitted.TryGetValue(line.SaleItemId, out var quantity))
                     line.Quantity = Math.Min(Math.Max(0m, quantity), line.RemainingQuantity);

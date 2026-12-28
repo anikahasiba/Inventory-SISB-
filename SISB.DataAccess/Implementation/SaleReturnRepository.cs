@@ -322,23 +322,35 @@ namespace SISB.DataAccess.Implementation
             if (string.IsNullOrWhiteSpace(reason) || reason.Length < 5 || reason.Length > 500)
                 throw new InvalidOperationException("Enter a rejection reason (5 to 500 characters).");
 
-            var request = await _dbContext.SaleReturns
-                .FirstOrDefaultAsync(r => r.SaleReturnId == id);
+            await using var transaction =
+                await _dbContext.Database.BeginTransactionAsync(IsolationLevel.Serializable);
 
-            if (request == null)
-                throw new InvalidOperationException("Sales return request was not found.");
+            try
+            {
+                var request = await _dbContext.SaleReturns
+                    .FirstOrDefaultAsync(r => r.SaleReturnId == id);
 
-            if (request.Status != SaleReturnStatus.Pending)
-                throw new InvalidOperationException("Only pending return requests can be rejected.");
+                if (request == null)
+                    throw new InvalidOperationException("Sales return request was not found.");
 
-            var now = DateTime.UtcNow;
-            request.Status = SaleReturnStatus.Rejected;
-            request.ProcessedBy = managerId;
-            request.ProcessedAt = now;
-            request.ReturnDate = now;
-            request.RejectionReason = reason;
+                if (request.Status != SaleReturnStatus.Pending)
+                    throw new InvalidOperationException("Only pending return requests can be rejected.");
 
-            await _dbContext.SaveChangesAsync();
+                var now = DateTime.UtcNow;
+                request.Status = SaleReturnStatus.Rejected;
+                request.ProcessedBy = managerId;
+                request.ProcessedAt = now;
+                request.ReturnDate = now;
+                request.RejectionReason = reason;
+
+                await _dbContext.SaveChangesAsync();
+                await transaction.CommitAsync();
+            }
+            catch
+            {
+                await transaction.RollbackAsync();
+                throw;
+            }
         }
 
         public Task UpdateAsync(SaleReturn saleReturn) =>

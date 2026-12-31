@@ -24,16 +24,19 @@
             <h1>Adjustments &amp; stock count approvals</h1>
             <p>Review stock changes, reconcile physical counts and keep an accountable inventory ledger.</p>
         </div>
-        <div class="sa-header-actions">
-            <a asp-action="CreateCount" class="sa-button sa-button-secondary">
-                <i class="bi bi-clipboard2-check"></i>
-                <span>Start stock count</span>
-            </a>
-            <a asp-action="CreateAdjustment" class="sa-button sa-button-primary">
-                <i class="bi bi-plus-lg"></i>
-                <span>Record adjustment</span>
-            </a>
-        </div>
+        @if (User.IsInRole("Sales Staff"))
+        {
+            <div class="sa-header-actions">
+                        <a asp-action="CreateCount" class="sa-button sa-button-secondary">
+                            <i class="bi bi-clipboard2-check"></i>
+                            <span>Start stock count</span>
+                        </a>
+                        <a asp-action="CreateAdjustment" class="sa-button sa-button-primary">
+                            <i class="bi bi-plus-lg"></i>
+                            <span>Record adjustment</span>
+                        </a>
+                    </div>
+        }
     </header>
 
     @if (TempData["Success"] is string success)

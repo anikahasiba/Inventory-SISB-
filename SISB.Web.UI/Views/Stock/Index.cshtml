@@ -417,6 +417,28 @@
                                         </div>
                                     </td>
                                 </tr>
+                                <tr class="sa-count-items-row">
+                                    <td colspan="7" style="padding:0 16px 14px 28px; background:#fafbfc;">
+                                        <div style="font-size:12px; font-weight:700; color:#64748b; margin:10px 0 6px;">PRODUCT DETAILS</div>
+                                        <table class="sa-table" style="width:100%; background:transparent;">
+                                            <thead>
+                                                <tr>
+                                                    <th>Product name</th>
+                                                    <th class="sa-right">System quantity</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                @foreach (var item in count.Items.OrderBy(item => item.Product?.Name))
+                                                {
+                                                    <tr>
+                                                        <td>@(item.Product?.Name ?? $"Product #{item.ProductId}")</td>
+                                                        <td class="sa-right sa-tabular">@item.SystemQuantity.ToString("0.###")</td>
+                                                    </tr>
+                                                }
+                                            </tbody>
+                                        </table>
+                                    </td>
+                                </tr>
                             }
                             </tbody>
                         </table>

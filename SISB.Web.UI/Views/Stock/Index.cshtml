@@ -387,8 +387,7 @@
                                     <td><span class="sa-chip @countStatusClass">@count.Status</span></td>
                                     <td class="sa-right">
                                         <div class="sa-row-actions">
-                                            @if (count.Status == StockCountStatus.Draft &&
-                                                (Model.CanApprove || count.StartedBy == currentUserId))
+                                            @if (count.Status == StockCountStatus.Draft && count.StartedBy == currentUserId)
                                             {
                                                 <a asp-action="EditCount" asp-route-id="@count.StockCountId" class="sa-icon-action sa-action-edit" title="Edit stock count" aria-label="Edit stock count"><i class="bi bi-pencil"></i></a>
                                                 <form asp-action="SubmitCount" method="post" onsubmit="return confirm('Submit this stock count for approval?');">
@@ -428,8 +427,12 @@
                     <div class="sa-empty-state">
                         <div class="sa-empty-icon"><i class="bi bi-clipboard2-check"></i></div>
                         <h3>No physical stock counts found</h3>
-                        <p>Start a count to compare what the system recorded with what is on the shelf.</p>
+                        <p>Sales Staff can start a physical count and submit it for Manager or Owner approval.</p>
+                        @if (User.IsInRole("Sales Staff"))
+                        {
+                            <p>Start a count to compare what the system recorded with what is on the shelf.</p>
                         <a asp-action="CreateCount" class="sa-button sa-button-primary"><i class="bi bi-plus-lg"></i> Start stock count</a>
+                        }
                     </div>
                 }
                 <div class="sa-card-footer">

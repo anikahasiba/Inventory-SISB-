@@ -627,15 +627,6 @@ namespace SISB.Web.UI.Controllers.Admin
             if (!CanManageCounts)
                 return Forbid();
 
-            if (model.Items == null || model.Items.Count == 0)
-                ModelState.AddModelError(nameof(model.Items), "A stock count must contain at least one product.");
-
-            if (model.Items?.Any(item => item.CountedQuantity != decimal.Truncate(item.CountedQuantity)) == true)
-                ModelState.AddModelError(nameof(model.Items), "Counted stock quantities must be whole numbers.");
-
-            if (!ModelState.IsValid)
-                return View(model);
-
             var count = await _context.StockCounts
                 .Include(c => c.Items)
                 .FirstOrDefaultAsync(c => c.StockCountId == model.StockCountId);
@@ -643,20 +634,37 @@ namespace SISB.Web.UI.Controllers.Admin
             if (count == null)
                 return NotFound();
 
-            if (count.StartedBy != CurrentUserId && !CanApprove)
+            if (count.StartedBy != CurrentUserId)
                 return Forbid();
 
             if (count.Status != StockCountStatus.Draft)
                 return BadRequest("Only draft counts can be edited.");
 
-            foreach (var item in model.Items)
+            if (model.Items == null || model.Items.Count == 0)
+                ModelState.AddModelError(nameof(model.Items), "A stock count must contain at least one product.");
+
+            if (model.Items?.Any(item => item.CountedQuantity < 0 || item.CountedQuantity != decimal.Truncate(item.CountedQuantity)) == true)
+                ModelState.AddModelError(nameof(model.Items), "Counted stock quantities must be non-negative whole numbers.");
+
+            if (model.Items != null)
             {
-                var existing = count.Items.FirstOrDefault(i =>
-                    i.ProductId == item.ProductId);
+                var submittedProductIds = model.Items.Select(item => item.ProductId).ToList();
+                var existingProductIds = count.Items.Select(item => item.ProductId).ToHashSet();
 
-                if (existing == null)
-                    continue;
+                if (submittedProductIds.Count != submittedProductIds.Distinct().Count() ||
+                    submittedProductIds.Any(productId => !existingProductIds.Contains(productId)) ||
+                    submittedProductIds.Count != existingProductIds.Count)
+                {
+                    ModelState.AddModelError(nameof(model.Items), "The submitted products do not match this stock count. Reload the page and try again.");
+                }
+            }
 
+            if (!ModelState.IsValid)
+                return View(model);
+
+            foreach (var item in model.Items!)
+            {
+                var existing = count.Items.First(i => i.ProductId == item.ProductId);
                 existing.CountedQuantity = item.CountedQuantity;
             }
 

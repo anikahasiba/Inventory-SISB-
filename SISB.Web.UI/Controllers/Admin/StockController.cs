@@ -29,7 +29,7 @@ namespace SISB.Web.UI.Controllers.Admin
             User.IsInRole("Owner") || User.IsInRole("Manager");
 
         // The SRS allows Sales Staff to enter counts; only Owner/Manager can approve.
-        private bool CanManageCounts => true;
+        private bool CanManageCounts => User.IsInRole("Sales Staff");
 
         // ----------------------------------------------------
         // STOCK DASHBOARD

@@ -3,15 +3,16 @@
 @{
     Layout = "_PrivateLayout";
     ViewData["Title"] = "Create Stock Count";
+    var products = ViewBag.Products;
 }
 
-<link rel="stylesheet" href="~/css/Admin/Stock.css" />
+<link rel="stylesheet" href="~/css/Admin/Stock.css" asp-append-version="true" />
 
 <div class="st">
     <header class="st-top">
         <div>
-            <h2>New stock count</h2>
-            <p>Enter the physical quantity found for each product.</p>
+            <h2>New physical stock count</h2>
+            <p>Select one product and enter only that product's physically counted quantity.</p>
         </div>
         <a asp-action="Index" class="st-btn st-btn-ghost">Back</a>
     </header>
@@ -25,34 +26,33 @@
                 <table class="st-table">
                     <thead>
                         <tr>
-                            <th>Product</th>
-                            <th class="st-num">System quantity</th>
-                            <th class="st-num">Counted quantity</th>
+                            <th>Product to count</th>
+                            <th class="st-num">Physical counted quantity</th>
                         </tr>
                     </thead>
                     <tbody>
-                        @for (int i = 0; i < Model.Items.Count; i++)
-                        {
-                            <tr>
-                                <td>
-                                    @Model.Items[i].ProductName
-                                    <input asp-for="Items[i].ProductId" type="hidden" />
-                                    <input asp-for="Items[i].ProductName" type="hidden" />
-                                    <input asp-for="Items[i].SystemQuantity" type="hidden" />
-                                </td>
-                                <td class="st-num">
-                                    @Model.Items[i].SystemQuantity
-                                </td>
-                                <td class="st-num">
-                                    <input asp-for="Items[i].CountedQuantity"
-                                           type="number" min="0" max="2147483647" step="1"
-                                           class="form-control"
-                                           style="max-width:120px;" />
-                                    <span asp-validation-for="Items[i].CountedQuantity"
-                                          class="text-danger"></span>
-                                </td>
-                            </tr>
-                        }
+                        <tr>
+                            <td>
+                                <select asp-for="Items[0].ProductId" class="form-select" required>
+                                    <option value="">Select a product</option>
+                                    @if (products != null)
+                                    {
+                                        foreach (var product in products)
+                                        {
+                                            <option value="@product.ProductId">@product.Name</option>
+                                        }
+                                    }
+                                </select>
+                                <span asp-validation-for="Items[0].ProductId" class="text-danger"></span>
+                            </td>
+                            <td class="st-num">
+                                <input asp-for="Items[0].CountedQuantity"
+                                       type="number" min="0" max="2147483647" step="0.001"
+                                       class="form-control" style="max-width:160px;" />
+                                <span asp-validation-for="Items[0].CountedQuantity" class="text-danger"></span>
+                                <small class="text-muted">Up to 3 decimal places (e.g. 12.500)</small>
+                            </td>
+                        </tr>
                     </tbody>
                 </table>
             </div>

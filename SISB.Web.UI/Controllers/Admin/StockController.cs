@@ -593,7 +593,7 @@ namespace SISB.Web.UI.Controllers.Admin
         // ----------------------------------------------------
 
         [HttpGet]
-        public async Task<IActionResult> EditCount(int id)
+        public async Task<IActionResult> EditCount(int id, int? productId)
         {
             if (!CanManageCounts)
                 return Forbid();
@@ -606,23 +606,38 @@ namespace SISB.Web.UI.Controllers.Admin
             if (count == null)
                 return NotFound();
 
-            if (count.StartedBy != CurrentUserId && !CanApprove)
+            if (count.StartedBy != CurrentUserId)
                 return Forbid();
 
             if (count.Status != StockCountStatus.Draft)
                 return BadRequest("Only draft counts can be edited.");
 
+            var selectedItem = productId.HasValue
+                ? count.Items.FirstOrDefault(i => i.ProductId == productId.Value)
+                : count.Items.OrderBy(i => i.ProductId).FirstOrDefault();
+
+            if (selectedItem == null)
+                return NotFound("The selected product is not part of this stock count.");
+
+            ViewBag.CountItems = count.Items
+                .OrderBy(i => i.Product.Name)
+                .Select(i => new { i.ProductId, ProductName = i.Product.Name })
+                .ToList();
+
             return View(new StockCountViewModel
             {
                 StockCountId = count.StockCountId,
                 CountNumber = count.CountNumber,
-                Items = count.Items.Select(i => new StockCountLineViewModel
+                Items = new List<StockCountLineViewModel>
                 {
-                    ProductId = i.ProductId,
-                    ProductName = i.Product.Name,
-                    SystemQuantity = i.SystemQuantity,
-                    CountedQuantity = i.CountedQuantity
-                }).ToList()
+                    new StockCountLineViewModel
+                    {
+                        ProductId = selectedItem.ProductId,
+                        ProductName = selectedItem.Product.Name,
+                        SystemQuantity = selectedItem.SystemQuantity,
+                        CountedQuantity = selectedItem.CountedQuantity
+                    }
+                }
             });
         }
 

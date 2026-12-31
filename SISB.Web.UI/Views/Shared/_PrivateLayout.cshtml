@@ -410,8 +410,7 @@
 
         @if (User.IsInRole("Owner") || User.IsInRole("Manager"))
         {
-            <div class="menu-title">APPROVALS, REPORTS &amp; AI</div>
-            <a href="/Stock/Index?tab=adjustments" class="@(isStockApprovalsActive ? "active" : "")" aria-current="@(isStockApprovalsActive ? "page" : null)"><i class="bi bi-check2-circle"></i> Adjustment &amp; Count Approval</a>
+            <div class="menu-title">REPORTS &amp; AI</div>
             <a href="/Report/Index" class="@(IsController("Report", "MReport") ? "active" : "")" aria-current="@(IsController("Report", "MReport") ? "page" : null)"><i class="bi bi-bar-chart"></i> Reports</a>
             <a href="/SalesReturn/Index" class="@(IsController("SalesReturn") ? "active" : "")" aria-current="@(IsController("SalesReturn") ? "page" : null)"><i class="bi bi-arrow-return-left"></i> Sales Returns</a>
             <a href="/Reorder/Index" class="@(IsController("Reorder", "Forecast") ? "active" : "")" aria-current="@(IsController("Reorder", "Forecast") ? "page" : null)"><i class="bi bi-graph-up-arrow"></i> Smart Reorder</a>

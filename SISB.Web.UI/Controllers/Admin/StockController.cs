@@ -513,20 +513,17 @@ namespace SISB.Web.UI.Controllers.Admin
             var products = await _context.Products
                 .Where(p => p.IsActive)
                 .OrderBy(p => p.Name)
+                .Select(p => new { p.ProductId, p.Name })
                 .ToListAsync();
 
-            var model = new StockCountViewModel
+            ViewBag.Products = products;
+            return View(new StockCountViewModel
             {
-                Items = products.Select(p => new StockCountLineViewModel
+                Items = new List<StockCountLineViewModel>
                 {
-                    ProductId = p.ProductId,
-                    ProductName = p.Name,
-                    SystemQuantity = p.StockCount,
-                    CountedQuantity = p.StockCount
-                }).ToList()
-            };
-
-            return View(model);
+                    new StockCountLineViewModel()
+                }
+            });
         }
 
         [HttpPost]
@@ -536,23 +533,36 @@ namespace SISB.Web.UI.Controllers.Admin
             if (!CanManageCounts)
                 return Forbid();
 
-            if (model.Items == null || model.Items.Count == 0)
-                ModelState.AddModelError(nameof(model.Items), "Add at least one product to the stock count.");
+            if (model.Items == null || model.Items.Count != 1)
+                ModelState.AddModelError(nameof(model.Items), "Select exactly one product for this physical stock count.");
 
-            if (model.Items?.Any(item => item.CountedQuantity != decimal.Truncate(item.CountedQuantity)) == true)
-                ModelState.AddModelError(nameof(model.Items), "Counted stock quantities must be whole numbers.");
+            var selectedItem = model.Items?.SingleOrDefault();
+            if (selectedItem == null || selectedItem.ProductId <= 0)
+                ModelState.AddModelError(nameof(model.Items), "Select a product to count.");
+
+            if (selectedItem != null &&
+                (selectedItem.CountedQuantity < 0 ||
+                 selectedItem.CountedQuantity > 2147483647 ||
+                 decimal.Round(selectedItem.CountedQuantity, 3) != selectedItem.CountedQuantity))
+            {
+                ModelState.AddModelError(nameof(model.Items), "Counted quantity must be between 0 and 2,147,483,647 with up to 3 decimal places.");
+            }
 
             if (!ModelState.IsValid)
+            {
+                ViewBag.Products = await _context.Products
+                    .Where(p => p.IsActive)
+                    .OrderBy(p => p.Name)
+                    .Select(p => new { p.ProductId, p.Name })
+                    .ToListAsync();
                 return View(model);
+            }
 
-            var productIds = model.Items.Select(i => i.ProductId).ToList();
+            var product = await _context.Products
+                .FirstOrDefaultAsync(p => p.ProductId == selectedItem!.ProductId && p.IsActive);
 
-            var products = await _context.Products
-                .Where(p => productIds.Contains(p.ProductId) && p.IsActive)
-                .ToListAsync();
-
-            if (products.Count != productIds.Distinct().Count())
-                return BadRequest("One or more products are invalid.");
+            if (product == null)
+                return BadRequest("The selected product is invalid or inactive.");
 
             var count = new StockCount
             {
@@ -560,25 +570,21 @@ namespace SISB.Web.UI.Controllers.Admin
                 StartedBy = CurrentUserId,
                 StartedAt = DateTime.UtcNow,
                 Status = StockCountStatus.Draft,
-                Items = model.Items.Select(item =>
+                Items = new List<StockCountItem>
                 {
-                    var product = products.First(p =>
-                        p.ProductId == item.ProductId);
-
-                    return new StockCountItem
+                    new StockCountItem
                     {
                         ProductId = product.ProductId,
                         SystemQuantity = product.StockCount,
-                        CountedQuantity = item.CountedQuantity
-                    };
-                }).ToList()
+                        CountedQuantity = selectedItem!.CountedQuantity
+                    }
+                }
             };
 
             _context.StockCounts.Add(count);
             await _context.SaveChangesAsync();
 
-            TempData["Success"] = "Stock count created.";
-
+            TempData["Success"] = "Physical stock count created for the selected product.";
             return RedirectToAction(nameof(Index));
         }
 
@@ -640,38 +646,53 @@ namespace SISB.Web.UI.Controllers.Admin
             if (count.Status != StockCountStatus.Draft)
                 return BadRequest("Only draft counts can be edited.");
 
-            if (model.Items == null || model.Items.Count == 0)
-                ModelState.AddModelError(nameof(model.Items), "A stock count must contain at least one product.");
+            if (model.Items == null || model.Items.Count != 1)
+                ModelState.AddModelError(nameof(model.Items), "A stock count can update exactly one product.");
 
-            if (model.Items?.Any(item => item.CountedQuantity < 0 || item.CountedQuantity != decimal.Truncate(item.CountedQuantity)) == true)
-                ModelState.AddModelError(nameof(model.Items), "Counted stock quantities must be non-negative whole numbers.");
+            var submittedItem = model.Items?.SingleOrDefault();
+            var existingItem = count.Items.SingleOrDefault();
 
-            if (model.Items != null)
+            if (existingItem == null || submittedItem == null ||
+                submittedItem.ProductId != existingItem.ProductId)
             {
-                var submittedProductIds = model.Items.Select(item => item.ProductId).ToList();
-                var existingProductIds = count.Items.Select(item => item.ProductId).ToHashSet();
+                ModelState.AddModelError(nameof(model.Items), "The selected product does not match this stock count.");
+            }
 
-                if (submittedProductIds.Count != submittedProductIds.Distinct().Count() ||
-                    submittedProductIds.Any(productId => !existingProductIds.Contains(productId)) ||
-                    submittedProductIds.Count != existingProductIds.Count)
-                {
-                    ModelState.AddModelError(nameof(model.Items), "The submitted products do not match this stock count. Reload the page and try again.");
-                }
+            if (submittedItem != null &&
+                (submittedItem.CountedQuantity < 0 ||
+                 submittedItem.CountedQuantity > 2147483647 ||
+                 decimal.Round(submittedItem.CountedQuantity, 3) != submittedItem.CountedQuantity))
+            {
+                ModelState.AddModelError(nameof(model.Items), "Counted quantity must be between 0 and 2,147,483,647 with up to 3 decimal places.");
             }
 
             if (!ModelState.IsValid)
-                return View(model);
-
-            foreach (var item in model.Items!)
             {
-                var existing = count.Items.First(i => i.ProductId == item.ProductId);
-                existing.CountedQuantity = item.CountedQuantity;
+                var product = existingItem?.ProductId;
+                var productName = existingItem == null
+                    ? string.Empty
+                    : await _context.Products.Where(p => p.ProductId == existingItem.ProductId)
+                        .Select(p => p.Name).FirstOrDefaultAsync() ?? string.Empty;
+
+                model.Items = existingItem == null
+                    ? new List<StockCountLineViewModel>()
+                    : new List<StockCountLineViewModel>
+                    {
+                        new StockCountLineViewModel
+                        {
+                            ProductId = existingItem.ProductId,
+                            ProductName = productName,
+                            SystemQuantity = existingItem.SystemQuantity,
+                            CountedQuantity = submittedItem?.CountedQuantity ?? existingItem.CountedQuantity
+                        }
+                    };
+                return View(model);
             }
 
+            existingItem!.CountedQuantity = submittedItem!.CountedQuantity;
             await _context.SaveChangesAsync();
 
-            TempData["Success"] = "Stock count updated.";
-
+            TempData["Success"] = "Physical count updated for the selected product.";
             return RedirectToAction(nameof(Index));
         }
 

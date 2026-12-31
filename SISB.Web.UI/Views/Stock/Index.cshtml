@@ -430,8 +430,7 @@
                         <p>Sales Staff can start a physical count and submit it for Manager or Owner approval.</p>
                         @if (User.IsInRole("Sales Staff"))
                         {
-                            <p>Start a count to compare what the system recorded with what is on the shelf.</p>
-                        <a asp-action="CreateCount" class="sa-button sa-button-primary"><i class="bi bi-plus-lg"></i> Start stock count</a>
+                            <a asp-action="CreateCount" class="sa-button sa-button-primary"><i class="bi bi-plus-lg"></i> Start stock count</a>
                         }
                     </div>
                 }

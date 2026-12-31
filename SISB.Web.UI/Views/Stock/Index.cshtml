@@ -358,12 +358,14 @@
                         <table class="sa-table sa-count-table">
                             <thead>
                                 <tr>
-                                    <th style="width:22%">Count reference</th>
-                                    <th style="width:18%">Started</th>
-                                    <th style="width:18%">Started by</th>
-                                    <th class="sa-right" style="width:10%">Items</th>
-                                    <th class="sa-right" style="width:12%">Net variance</th>
-                                    <th style="width:10%">Status</th>
+                                    <th style="width:15%">Count reference</th>
+                                    <th style="width:13%">Started</th>
+                                    <th style="width:13%">Started by</th>
+                                    <th style="width:20%">Product name</th>
+                                    <th class="sa-right" style="width:10%">System quantity</th>
+                                    <th class="sa-right" style="width:7%">Items</th>
+                                    <th class="sa-right" style="width:9%">Net variance</th>
+                                    <th style="width:7%">Status</th>
                                     <th class="sa-right" style="width:10%">Actions</th>
                                 </tr>
                             </thead>
@@ -382,6 +384,18 @@
                                     </td>
                                     <td class="sa-tabular">@BangladeshTime.ToBangladesh(count.StartedAt).ToString("dd MMM yyyy, HH:mm")</td>
                                     <td>@(count.StartedByUser?.FullName ?? "Unknown")</td>
+                                    <td>
+                                        @foreach (var item in count.Items.OrderBy(item => item.Product?.Name))
+                                        {
+                                            <div>@(item.Product?.Name ?? $"Product #{item.ProductId}")</div>
+                                        }
+                                    </td>
+                                    <td class="sa-right sa-tabular">
+                                        @foreach (var item in count.Items.OrderBy(item => item.Product?.Name))
+                                        {
+                                            <div>@item.SystemQuantity.ToString("0.###")</div>
+                                        }
+                                    </td>
                                     <td class="sa-right sa-tabular">@count.Items.Count</td>
                                     <td class="sa-right sa-tabular @varianceClass"><strong>@variance.ToString("+0.###;-0.###;0")</strong></td>
                                     <td><span class="sa-chip @countStatusClass">@count.Status</span></td>
@@ -415,28 +429,6 @@
                                                 </form>
                                             }
                                         </div>
-                                    </td>
-                                </tr>
-                                <tr class="sa-count-items-row">
-                                    <td colspan="7" style="padding:0 16px 14px 28px; background:#fafbfc;">
-                                        <div style="font-size:12px; font-weight:700; color:#64748b; margin:10px 0 6px;">PRODUCT DETAILS</div>
-                                        <table class="sa-table" style="width:100%; background:transparent;">
-                                            <thead>
-                                                <tr>
-                                                    <th>Product name</th>
-                                                    <th class="sa-right">System quantity</th>
-                                                </tr>
-                                            </thead>
-                                            <tbody>
-                                                @foreach (var item in count.Items.OrderBy(item => item.Product?.Name))
-                                                {
-                                                    <tr>
-                                                        <td>@(item.Product?.Name ?? $"Product #{item.ProductId}")</td>
-                                                        <td class="sa-right sa-tabular">@item.SystemQuantity.ToString("0.###")</td>
-                                                    </tr>
-                                                }
-                                            </tbody>
-                                        </table>
                                     </td>
                                 </tr>
                             }

@@ -269,9 +269,9 @@
             <a href="/MPurchase/Index" class="nav-item @(Is("Purchase", "MPurchase") && !IsAction("Receive") ? "active" : "")" title="Purchase Orders" aria-current="@(Is("Purchase", "MPurchase") && !IsAction("Receive") ? "page" : null)"><i class="bi bi-cart-plus"></i> Purchase Orders</a>
             <a href="/MReceive/Index" class="nav-item @(Is("MReceive") || (Is("Purchase") && IsAction("Receive")) ? "active" : "")" title="Receive Goods" aria-current="@(Is("MReceive") || (Is("Purchase") && IsAction("Receive")) ? "page" : null)"><i class="bi bi-box-arrow-in-down"></i> Receive Goods</a>
 
-            <div class="menu-title">STOCK</div>
-            <a href="/Stock/Index" class="nav-item @(Is("Stock", "MAdjustment") ? "active" : "")" title="Adjustments and Counts" aria-current="@(Is("Stock", "MAdjustment") ? "page" : null)">
-                <i class="bi bi-clipboard-check"></i> Adjustments &amp; Counts
+            <div class="menu-title">INVENTORY</div>
+            <a href="/Stock/Index?tab=current" class="nav-item @(Is("Stock", "MAdjustment") ? "active" : "")" title="Stock Availability & Control" aria-current="@(Is("Stock", "MAdjustment") ? "page" : null)">
+                <i class="bi bi-boxes"></i> Stock Availability &amp; Control
                 @if (pendingStock > 0)
                 {
                     <span class="nav-badge" aria-label="@pendingStock waiting for approval">@pendingStock</span>

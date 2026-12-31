@@ -384,17 +384,13 @@
                                     </td>
                                     <td class="sa-tabular">@BangladeshTime.ToBangladesh(count.StartedAt).ToString("dd MMM yyyy, HH:mm")</td>
                                     <td>@(count.StartedByUser?.FullName ?? "Unknown")</td>
-                                    <td>
-                                        @foreach (var item in count.Items.OrderBy(item => item.Product?.Name))
-                                        {
-                                            <div>@(item.Product?.Name ?? $"Product #{item.ProductId}")</div>
-                                        }
+                                    <td class="sa-product-list">
+                                        @string.Join(", ", count.Items.OrderBy(item => item.Product?.Name)
+                                            .Select(item => item.Product?.Name ?? $"Product #{item.ProductId}"))
                                     </td>
-                                    <td class="sa-right sa-tabular">
-                                        @foreach (var item in count.Items.OrderBy(item => item.Product?.Name))
-                                        {
-                                            <div>@item.SystemQuantity.ToString("0.###")</div>
-                                        }
+                                    <td class="sa-right sa-tabular sa-quantity-list">
+                                        @string.Join(", ", count.Items.OrderBy(item => item.Product?.Name)
+                                            .Select(item => item.SystemQuantity.ToString("0.###")))
                                     </td>
                                     <td class="sa-right sa-tabular">@count.Items.Count</td>
                                     <td class="sa-right sa-tabular @varianceClass"><strong>@variance.ToString("+0.###;-0.###;0")</strong></td>

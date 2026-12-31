@@ -10,12 +10,35 @@
 <div class="st">
     <header class="st-top">
         <div>
-            <h2>Edit stock count</h2>
-            <p>Update the physical quantity for this product only. Other products are not changed.</p>
+            <h2>Edit physical stock count</h2>
+            <p>Choose one product from this count and update only its physical quantity.</p>
             <div class="text-muted">Reference: @Model.CountNumber</div>
         </div>
         <a asp-action="Index" class="st-btn st-btn-ghost">Back</a>
     </header>
+
+    @if (ViewBag.CountItems != null)
+    {
+        <section class="st-card" style="padding:18px; margin-bottom:16px;">
+            <label for="productId" class="form-label">Product to edit</label>
+            <form asp-action="EditCount" asp-route-id="@Model.StockCountId" method="get">
+                <select id="productId" name="productId" class="form-select" style="max-width:420px;" onchange="this.form.submit()">
+                    @foreach (var item in ViewBag.CountItems)
+                    {
+                        if (item.ProductId == Model.Items[0].ProductId)
+                        {
+                            <option value="@item.ProductId" selected>@item.ProductName</option>
+                        }
+                        else
+                        {
+                            <option value="@item.ProductId">@item.ProductName</option>
+                        }
+                    }
+                </select>
+                <noscript><button type="submit" class="st-btn mt-2">Load product</button></noscript>
+            </form>
+        </section>
+    }
 
     <section class="st-card">
         <form asp-action="EditCount" method="post">
@@ -29,7 +52,7 @@
                         <tr>
                             <th>Product</th>
                             <th class="st-num">System quantity</th>
-                            <th class="st-num">Counted quantity</th>
+                            <th class="st-num">Physical counted quantity</th>
                         </tr>
                     </thead>
                     <tbody>

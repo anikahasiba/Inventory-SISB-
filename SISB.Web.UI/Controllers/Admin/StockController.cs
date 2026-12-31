@@ -501,7 +501,7 @@ namespace SISB.Web.UI.Controllers.Admin
 
         // ----------------------------------------------------
         // CREATE STOCK COUNT
-        // Manager / Owner / Admin only.
+        // Sales Staff only: enter physical stock counts.
         // ----------------------------------------------------
 
         [HttpGet]

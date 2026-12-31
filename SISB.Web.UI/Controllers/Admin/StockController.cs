@@ -650,6 +650,7 @@ namespace SISB.Web.UI.Controllers.Admin
 
             var count = await _context.StockCounts
                 .Include(c => c.Items)
+                    .ThenInclude(i => i.Product)
                 .FirstOrDefaultAsync(c => c.StockCountId == model.StockCountId);
 
             if (count == null)
@@ -662,16 +663,15 @@ namespace SISB.Web.UI.Controllers.Admin
                 return BadRequest("Only draft counts can be edited.");
 
             if (model.Items == null || model.Items.Count != 1)
-                ModelState.AddModelError(nameof(model.Items), "A stock count can update exactly one product.");
+                ModelState.AddModelError(nameof(model.Items), "Select exactly one product to update.");
 
             var submittedItem = model.Items?.SingleOrDefault();
-            var existingItem = count.Items.SingleOrDefault();
+            var existingItem = submittedItem == null
+                ? null
+                : count.Items.FirstOrDefault(i => i.ProductId == submittedItem.ProductId);
 
-            if (existingItem == null || submittedItem == null ||
-                submittedItem.ProductId != existingItem.ProductId)
-            {
-                ModelState.AddModelError(nameof(model.Items), "The selected product does not match this stock count.");
-            }
+            if (existingItem == null)
+                ModelState.AddModelError(nameof(model.Items), "The selected product does not belong to this stock count.");
 
             if (submittedItem != null &&
                 (submittedItem.CountedQuantity < 0 ||
@@ -683,31 +683,31 @@ namespace SISB.Web.UI.Controllers.Admin
 
             if (!ModelState.IsValid)
             {
-                var product = existingItem?.ProductId;
-                var productName = existingItem == null
-                    ? string.Empty
-                    : await _context.Products.Where(p => p.ProductId == existingItem.ProductId)
-                        .Select(p => p.Name).FirstOrDefaultAsync() ?? string.Empty;
+                ViewBag.CountItems = count.Items
+                    .OrderBy(i => i.Product.Name)
+                    .Select(i => new { i.ProductId, ProductName = i.Product.Name })
+                    .ToList();
 
-                model.Items = existingItem == null
-                    ? new List<StockCountLineViewModel>()
-                    : new List<StockCountLineViewModel>
+                if (submittedItem != null && existingItem != null)
+                {
+                    model.Items = new List<StockCountLineViewModel>
                     {
                         new StockCountLineViewModel
                         {
                             ProductId = existingItem.ProductId,
-                            ProductName = productName,
+                            ProductName = existingItem.Product.Name,
                             SystemQuantity = existingItem.SystemQuantity,
-                            CountedQuantity = submittedItem?.CountedQuantity ?? existingItem.CountedQuantity
+                            CountedQuantity = submittedItem.CountedQuantity
                         }
                     };
+                }
                 return View(model);
             }
 
             existingItem!.CountedQuantity = submittedItem!.CountedQuantity;
             await _context.SaveChangesAsync();
 
-            TempData["Success"] = "Physical count updated for the selected product.";
+            TempData["Success"] = $"Physical count updated for {existingItem.Product.Name} only.";
             return RedirectToAction(nameof(Index));
         }
 

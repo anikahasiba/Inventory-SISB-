@@ -3,6 +3,7 @@
 @{
     Layout = "_PrivateLayout";
     ViewData["Title"] = "Edit Stock Count";
+    var selectedProductId = Model.Items?.FirstOrDefault()?.ProductId ?? 0;
 }
 
 <link rel="stylesheet" href="~/css/Admin/Stock.css" asp-append-version="true" />
@@ -25,7 +26,7 @@
                 <select id="productId" name="productId" class="form-select" style="max-width:420px;" onchange="this.form.submit()">
                     @foreach (var item in ViewBag.CountItems)
                     {
-                        if (item.ProductId == Model.Items[0].ProductId)
+                        if (item.ProductId == selectedProductId)
                         {
                             <option value="@item.ProductId" selected>@item.ProductName</option>
                         }

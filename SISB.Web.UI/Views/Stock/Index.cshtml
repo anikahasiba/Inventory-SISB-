@@ -24,19 +24,19 @@
             <h1>Stock Availability &amp; Control</h1>
             <p>Monitor current stock, review inventory movements and track stock count approval requests.</p>
         </div>
-        @if (User.IsInRole("Sales Staff"))
-        {
-            <div class="sa-header-actions">
-                        <a asp-action="CreateCount" class="sa-button sa-button-secondary">
-                            <i class="bi bi-clipboard2-check"></i>
-                            <span>Start stock count</span>
-                        </a>
-                        <a asp-action="CreateAdjustment" class="sa-button sa-button-primary">
-                            <i class="bi bi-plus-lg"></i>
-                            <span>Record adjustment</span>
-                        </a>
-                    </div>
-        }
+        <div class="sa-header-actions">
+            @if (User.IsInRole("Sales Staff"))
+            {
+                <a asp-action="CreateCount" class="sa-button sa-button-secondary">
+                    <i class="bi bi-clipboard2-check"></i>
+                    <span>Start stock count</span>
+                </a>
+            }
+            <a asp-action="CreateAdjustment" class="sa-button sa-button-primary">
+                <i class="bi bi-plus-lg"></i>
+                <span>Record adjustment</span>
+            </a>
+        </div>
     </header>
 
     @if (TempData["Success"] is string success)

@@ -46,6 +46,10 @@ namespace SISB.DataAccess.Implementation
             if (customerPayment.PaymentMethod is not (PaymentMethod.Cash or PaymentMethod.Card or PaymentMethod.MobileBanking))
                 throw new InvalidOperationException("Customer collections must use Cash, Card or Mobile Banking.");
 
+            if (customerPayment.PaymentMethod is PaymentMethod.Card or PaymentMethod.MobileBanking &&
+                string.IsNullOrWhiteSpace(customerPayment.ReferenceNumber))
+                throw new InvalidOperationException("A transaction/reference number is required for Card or Mobile Banking.");
+
             if (!customerPayment.SaleId.HasValue)
                 throw new InvalidOperationException("Select the outstanding invoice this payment belongs to.");
 

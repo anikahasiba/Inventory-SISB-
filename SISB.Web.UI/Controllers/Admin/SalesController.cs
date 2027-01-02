@@ -84,6 +84,10 @@ namespace SISB.Web.UI.Controllers.Admin
             if (model.Items == null || !model.Items.Any())
                 ModelState.AddModelError("", "Please add at least one product.");
 
+            if (!Enum.IsDefined(typeof(PaymentMethod), model.PaymentMethod) ||
+                model.PaymentMethod == PaymentMethod.SslCommerz)
+                ModelState.AddModelError(nameof(model.PaymentMethod), "Select a supported payment method.");
+
             var products = await _productFacade.GetProductsAsync();
 
             decimal subtotal = 0;
@@ -187,6 +191,13 @@ namespace SISB.Web.UI.Controllers.Admin
                     ModelState.AddModelError(nameof(model.CustomerId), "A customer is required for credit sales.");
                 else if (selectedCustomer.DueBalance + (total - model.PaidAmount) > selectedCustomer.CreditLimit)
                     ModelState.AddModelError(nameof(model.PaidAmount), "This sale would exceed the customer's credit limit.");
+
+                if (total > 0m && model.PaidAmount >= total)
+                    ModelState.AddModelError(nameof(model.PaidAmount), "A fully paid sale must use Cash, Card or Mobile Banking instead of Credit.");
+
+                if (model.PaidAmount > 0m &&
+                    model.InitialPaymentMethod is not (PaymentMethod.Cash or PaymentMethod.Card or PaymentMethod.MobileBanking))
+                    ModelState.AddModelError(nameof(model.InitialPaymentMethod), "Choose Cash, Card or Mobile Banking for the deposit received now.");
             }
             else if (model.PaidAmount != total)
             {
@@ -208,6 +219,7 @@ namespace SISB.Web.UI.Controllers.Admin
                 Discount = discountAmount,
                 Total = total,
                 PaymentMethod = model.PaymentMethod,
+                InitialPaymentMethod = model.InitialPaymentMethod,
                 PaidAmount = model.PaidAmount,
                 Status = SaleStatus.Confirmed,
                 CreatedBy = userId,
@@ -288,13 +300,19 @@ namespace SISB.Web.UI.Controllers.Admin
                 sales = sales.Where(s => s.Status == selectedStatus).ToList();
             }
 
-            if (DateTime.TryParseExact(
-                date,
-                "yyyy-MM-dd",
-                CultureInfo.InvariantCulture,
-                DateTimeStyles.None,
-                out var selectedDate))
+            if (!string.IsNullOrWhiteSpace(date))
             {
+                if (!DateTime.TryParseExact(
+                    date,
+                    "yyyy-MM-dd",
+                    CultureInfo.InvariantCulture,
+                    DateTimeStyles.None,
+                    out var selectedDate))
+                    return BadRequest("Enter a valid date in yyyy-MM-dd format.");
+
+                if (selectedDate.Date > BangladeshTime.Today)
+                    return BadRequest("A sales export date cannot be in the future.");
+
                 sales = sales.Where(s =>
                     BangladeshTime.ToBangladesh(s.SaleDate).Date == selectedDate.Date).ToList();
             }

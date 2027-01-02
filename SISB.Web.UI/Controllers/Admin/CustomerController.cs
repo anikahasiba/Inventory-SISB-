@@ -1,6 +1,9 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using SISB.Entities;
 using SISB.Facade.Interface;
+using SISB.Framework.Time;
+using SISB.Web.UI.ViewModels.Payments;
+using System.Security.Claims;
 
 namespace SISB.Web.UI.Controllers.Admin
 {
@@ -8,10 +11,17 @@ namespace SISB.Web.UI.Controllers.Admin
     public class CustomerController : Controller
     {
         private readonly ICustomerFacade _customerFacade;
+        private readonly ISaleFacade _saleFacade;
+        private readonly ICustomerPaymentFacade _customerPaymentFacade;
 
-        public CustomerController(ICustomerFacade customerFacade)
+        public CustomerController(
+            ICustomerFacade customerFacade,
+            ISaleFacade saleFacade,
+            ICustomerPaymentFacade customerPaymentFacade)
         {
             _customerFacade = customerFacade;
+            _saleFacade = saleFacade;
+            _customerPaymentFacade = customerPaymentFacade;
         }
 
         // =========================
@@ -53,6 +63,8 @@ namespace SISB.Web.UI.Controllers.Admin
             ViewBag.NearCreditLimit = customers.Count(c =>
                 c.CreditLimit > 0 &&
                 c.DueBalance >= c.CreditLimit * 0.8m);
+
+            ViewBag.CustomersWithDue = customers.Count(c => c.DueBalance > 0m);
 
             customers = customers.OrderBy(c => c.Name).ToList();
             const int pageSize = 10;
@@ -163,6 +175,107 @@ namespace SISB.Web.UI.Controllers.Admin
                 "Customer updated successfully!";
 
             return RedirectToAction(nameof(Index));
+        }
+
+        // Collect a customer payment against one outstanding invoice.
+        [HttpGet]
+        public async Task<IActionResult> CollectPayment(int? customerId = null)
+        {
+            await LoadOutstandingSales(customerId);
+            return View(new CustomerPaymentCreateViewModel
+            {
+                PaymentDate = DateOnly.FromDateTime(BangladeshTime.Today)
+            });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> CollectPayment(CustomerPaymentCreateViewModel model)
+        {
+            var sale = model.SaleId > 0
+                ? await _saleFacade.GetSaleByIdAsync(model.SaleId)
+                : null;
+
+            if (sale == null || !sale.CustomerId.HasValue)
+                ModelState.AddModelError(nameof(model.SaleId), "Select a valid outstanding customer invoice.");
+
+            if (model.PaymentMethod is null ||
+                !Enum.IsDefined(typeof(PaymentMethod), model.PaymentMethod.Value) ||
+                model.PaymentMethod.Value is PaymentMethod.Credit or PaymentMethod.SslCommerz)
+                ModelState.AddModelError(nameof(model.PaymentMethod), "Choose Cash, Card or Mobile Banking.");
+
+            if (model.PaymentMethod is PaymentMethod.Card or PaymentMethod.MobileBanking &&
+                string.IsNullOrWhiteSpace(model.ReferenceNumber))
+                ModelState.AddModelError(nameof(model.ReferenceNumber), "Enter the transaction/reference number for Card or Mobile Banking.");
+
+            if (!ModelState.IsValid || sale == null || !sale.CustomerId.HasValue)
+            {
+                await LoadOutstandingSales();
+                return View(model);
+            }
+
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (string.IsNullOrWhiteSpace(userId))
+                return Challenge();
+
+            var paymentDate = BangladeshTime.ToUtc(
+                DateTime.SpecifyKind(model.PaymentDate.ToDateTime(TimeOnly.MinValue), DateTimeKind.Unspecified));
+
+            var payment = new CustomerPayment
+            {
+                CustomerId = sale.CustomerId.Value,
+                SaleId = sale.SaleId,
+                ReceivedBy = userId,
+                Amount = model.Amount,
+                PaymentMethod = model.PaymentMethod!.Value,
+                PaymentDate = paymentDate,
+                ReferenceNumber = string.IsNullOrWhiteSpace(model.ReferenceNumber)
+                    ? null
+                    : model.ReferenceNumber.Trim()
+            };
+
+            try
+            {
+                await _customerPaymentFacade.AddCustomerPaymentAsync(payment);
+                TempData["Success"] = $"Payment of ৳{payment.Amount:N2} recorded against invoice {sale.InvoiceNo}.";
+                return RedirectToAction(nameof(PaymentHistory), new { id = sale.CustomerId.Value });
+            }
+            catch (InvalidOperationException ex)
+            {
+                ModelState.AddModelError(string.Empty, ex.Message);
+                await LoadOutstandingSales();
+                return View(model);
+            }
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> PaymentHistory(int id)
+        {
+            var customer = await _customerFacade.GetCustomerByIdAsync(id);
+            if (customer == null)
+                return NotFound();
+
+            ViewBag.Customer = customer;
+            var payments = (await _customerPaymentFacade.GetCustomerPaymentsAsync())
+                .Where(payment => payment.CustomerId == id)
+                .OrderByDescending(payment => payment.PaymentDate)
+                .ToList();
+
+            return View(payments);
+        }
+
+        private async Task LoadOutstandingSales(int? customerId = null)
+        {
+            var sales = (await _saleFacade.GetSalesAsync())
+                .Where(sale =>
+                    sale.CustomerId.HasValue &&
+                    (sale.Status == SaleStatus.Confirmed || sale.Status == SaleStatus.PartiallyReturned) &&
+                    sale.Total > sale.PaidAmount &&
+                    (!customerId.HasValue || sale.CustomerId == customerId.Value))
+                .OrderByDescending(sale => sale.SaleDate)
+                .ToList();
+
+            ViewBag.OutstandingSales = sales;
         }
 
         private void RequireContactFields(Customer customer)

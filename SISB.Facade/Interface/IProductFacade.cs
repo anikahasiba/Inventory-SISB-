@@ -16,6 +16,8 @@ namespace SISB.Facade.Interface
         Task<bool> SetProductActiveAsync(int id, bool isActive);
 
         Task<bool> DeleteProductAsync(int id);
+        Task<bool> IsProductNameExistsAsync(string name, int? excludeProductId = null);
+
         Task<bool> IsSkuExistsAsync(string sku);
     }
 }

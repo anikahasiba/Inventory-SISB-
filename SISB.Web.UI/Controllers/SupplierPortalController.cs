@@ -116,10 +116,15 @@ public sealed class SupplierPortalController : Controller
         if (order == null)
             return NotFound();
 
-        if (order.Status != PurchaseOrderStatus.Approved &&
-            order.Status != PurchaseOrderStatus.PartiallyReceived)
+        if (order.Status != PurchaseOrderStatus.Approved)
         {
-            TempData["Error"] = "This purchase order is not available for a supplier response.";
+            TempData["Error"] = "Only an approved order with no goods received is open for supplier confirmation.";
+            return RedirectToAction(nameof(Details), new { id });
+        }
+
+        if (await _db.GoodsReceipts.AnyAsync(r => r.PurchaseOrderId == id))
+        {
+            TempData["Error"] = "A supplier response cannot be changed after goods receipt has started.";
             return RedirectToAction(nameof(Details), new { id });
         }
 

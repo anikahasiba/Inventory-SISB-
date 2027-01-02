@@ -52,7 +52,7 @@
         <div class="pu-review-note-icon"><i class="bi bi-clipboard2-check"></i></div>
         <div>
             <strong>Review before approving</strong>
-            <p>Smart Reorder creates supplier-grouped drafts. Open a draft to check its supplier, quantities, unit costs and delivery date. Approval does not email the supplier or change on-hand stock; record the delivery through Goods Receipt.</p>
+            <p>Smart Reorder creates supplier-grouped drafts. Open a draft to review it. Approval makes the PO available in the linked Supplier Portal; the supplier must confirm it before Owner/Manager can record a Goods Receipt and increase stock.</p>
         </div>
     </section>
 
@@ -61,7 +61,7 @@
         <div class="pu-card pu-stat">
             <span>Awaiting delivery</span>
             <strong>৳@(((decimal)ViewBag.AwaitingAmount).ToString("N2"))</strong>
-            <em>Approved and partly received orders</em>
+            <em>Supplier-confirmed orders awaiting or completing delivery</em>
         </div>
 
         <div class="pu-card pu-stat pu-late">
@@ -206,6 +206,10 @@
                                     {
                                         <small class="pu-review-hint">Needs review</small>
                                     }
+                                    else if (order.Status == PurchaseOrderStatus.Approved || order.Status == PurchaseOrderStatus.PartiallyReceived)
+                                    {
+                                        <small class="pu-review-hint">Supplier: @order.SupplierResponseStatus</small>
+                                    }
                                 </td>
 
                                 <td>
@@ -217,13 +221,24 @@
                                             @(order.Status == PurchaseOrderStatus.Draft ? "Review" : "View")
                                         </a>
 
-                                        @if (order.Status == PurchaseOrderStatus.Approved || order.Status == PurchaseOrderStatus.PartiallyReceived)
+                                        @if ((order.Status == PurchaseOrderStatus.Approved || order.Status == PurchaseOrderStatus.PartiallyReceived) &&
+                                             order.SupplierResponseStatus == "Confirmed")
                                         {
                                             <a asp-controller="MReceive"
                                                asp-action="Create"
                                                asp-route-purchaseOrderId="@order.PurchaseOrderId"
                                                class="pu-link pu-review-link">
                                                 Receive stock
+                                            </a>
+                                        }
+                                        @if (order.Status == PurchaseOrderStatus.Approved &&
+                                             order.SupplierResponseStatus == "ChangeRequested" &&
+                                             !order.Items.Any(item => item.QtyReceived > 0m))
+                                        {
+                                            <a asp-action="Edit"
+                                               asp-route-id="@order.PurchaseOrderId"
+                                               class="pu-link pu-review-link">
+                                                Review changes
                                             </a>
                                         }
 
@@ -264,7 +279,7 @@
         @await Html.PartialAsync("_Pagination")
 
         <p class="pu-foot">
-            Draft orders can be reviewed, edited or deleted. Approve only after checking every line. Approval is an internal status change; stock is updated through Goods Receipt.
+            Draft orders can be reviewed, edited or deleted. Supplier change requests can be reviewed and resent for confirmation. Stock is updated only through Goods Receipt after the supplier confirms.
         </p>
 
     </section>

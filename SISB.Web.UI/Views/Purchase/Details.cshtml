@@ -65,12 +65,12 @@
                 <div>
                     <span class="pu-review-eyebrow">Manager review required</span>
                     <h3>This purchase order is still a draft</h3>
-                    <p>Check supplier, product quantities, unit costs and expected delivery before approving.</p>
+                    <p>Check supplier, product quantities, unit costs and expected delivery before approving. Once approved, it becomes available in the linked supplier's portal for confirmation.</p>
                 </div>
             </div>
             <div class="pu-review-stage-note">
                 <i class="bi bi-info-circle"></i>
-                <span>Approval changes the order status only. It does not email the supplier or increase on-hand stock. Record delivered items through Goods Receipt.</span>
+                <span>Approval makes this order available in the linked Supplier Portal. It does not send an email or increase stock. Goods can be received only after the supplier confirms the order.</span>
             </div>
             <div class="pu-review-stage-actions">
                 <a asp-action="Edit" asp-route-id="@Model.PurchaseOrderId" class="pu-btn pu-btn-ghost">
@@ -106,11 +106,30 @@
                 <strong>@(Model.Status == PurchaseOrderStatus.Received ? "Purchase order fully received" : Model.Status == PurchaseOrderStatus.PartiallyReceived ? "Purchase order partially received" : "Purchase order approved — awaiting delivery")</strong>
                 <p class="mb-0">@(Model.Status == PurchaseOrderStatus.Received ? "All ordered quantities have been received and posted to stock." : "Stock increases only when the delivered quantity is recorded and confirmed in Goods Receipt (GRN). Approval alone does not increase stock.")</p>
             </div>
-            @if (Model.Status == PurchaseOrderStatus.Approved || Model.Status == PurchaseOrderStatus.PartiallyReceived)
+            @if (Model.SupplierResponseStatus == "Confirmed" &&
+                 (Model.Status == PurchaseOrderStatus.Approved || Model.Status == PurchaseOrderStatus.PartiallyReceived))
             {
                 <a asp-controller="MReceive" asp-action="Create" asp-route-purchaseOrderId="@Model.PurchaseOrderId" class="pu-btn pu-approve-btn">
                     <i class="bi bi-box-arrow-in-down"></i> Receive goods &amp; update stock
                 </a>
+            }
+            else if (Model.SupplierResponseStatus == "ChangeRequested" &&
+                     Model.Status == PurchaseOrderStatus.Approved &&
+                     !Model.Items.Any(item => item.QtyReceived > 0m))
+            {
+                <a asp-action="Edit" asp-route-id="@Model.PurchaseOrderId" class="pu-btn pu-approve-btn">
+                    <i class="bi bi-pencil"></i> Review supplier change request
+                </a>
+            }
+            else
+            {
+                <span class="pu-approval-blocked">
+                    @(Model.SupplierResponseStatus == "Rejected"
+                        ? "Supplier rejected this order. Cancel it or create a revised purchase order."
+                        : Model.SupplierResponseStatus == "ChangeRequested"
+                            ? "Review the supplier's requested changes before resubmitting."
+                            : "Waiting for supplier confirmation. Goods cannot be received yet.")
+                </span>
             }
         </section>
     }

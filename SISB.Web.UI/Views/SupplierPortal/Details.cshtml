@@ -41,7 +41,8 @@
     </section>
     <aside class="supplier-side-panel">
         <h2>Respond to order</h2>
-        @if ((Model.Status == PurchaseOrderStatus.Approved || Model.Status == PurchaseOrderStatus.PartiallyReceived) &&
+        @if (Model.Status == PurchaseOrderStatus.Approved &&
+            !Model.Items.Any(item => item.QtyReceived > 0m) &&
             (Model.SupplierResponseStatus == "Pending" || Model.SupplierResponseStatus == "ChangeRequested"))
         {
             <form asp-action="Respond" method="post">

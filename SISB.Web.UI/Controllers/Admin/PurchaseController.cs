@@ -74,21 +74,23 @@ namespace SISB.Web.UI.Controllers.Admin
             ViewBag.DraftOrders = allOrders.Count(x => x.Status == PurchaseOrderStatus.Draft);
 
             ViewBag.AwaitingAmount = orders
-                .Where(x => x.Status == PurchaseOrderStatus.Approved ||
-                            x.Status == PurchaseOrderStatus.PartiallyReceived)
-                .Sum(x => x.TotalAmount);
+                .Where(x =>
+                    (x.Status == PurchaseOrderStatus.Approved ||
+                     x.Status == PurchaseOrderStatus.PartiallyReceived) &&
+                    x.SupplierResponseStatus == "Confirmed")
+                .Sum(x => x.Items.Sum(item =>
+                    Math.Max(0m, item.QtyOrdered - item.QtyReceived) * item.UnitCost));
 
             ViewBag.LateOrders = orders.Count(x =>
                 (x.Status == PurchaseOrderStatus.Approved ||
                  x.Status == PurchaseOrderStatus.PartiallyReceived) &&
+                x.SupplierResponseStatus == "Confirmed" &&
                 x.ExpectedDate.HasValue &&
                 x.ExpectedDate.Value < today);
 
             // This is the value of received goods, not the actual unpaid balance.
             ViewBag.ReceivedOrderValue = orders
-                .Where(x => x.Status == PurchaseOrderStatus.Received ||
-                            x.Status == PurchaseOrderStatus.PartiallyReceived)
-                .Sum(x => x.TotalAmount);
+                .Sum(x => x.Items.Sum(item => item.QtyReceived * item.UnitCost));
 
             ViewBag.Search = search;
             ViewBag.Status = status;
@@ -213,10 +215,15 @@ namespace SISB.Web.UI.Controllers.Admin
             if (order == null)
                 return NotFound();
 
-            if (order.Status != PurchaseOrderStatus.Draft)
+            var isSupplierChangeRequest =
+                order.Status == PurchaseOrderStatus.Approved &&
+                order.SupplierResponseStatus == "ChangeRequested" &&
+                !order.Items.Any(item => item.QtyReceived > 0m);
+
+            if (order.Status != PurchaseOrderStatus.Draft && !isSupplierChangeRequest)
             {
                 TempData["Error"] =
-                    "Only draft orders can be edited.";
+                    "Only draft orders or supplier change requests with no goods received can be edited.";
 
                 return RedirectToAction(nameof(Index));
             }
@@ -265,10 +272,15 @@ namespace SISB.Web.UI.Controllers.Admin
             if (order == null)
                 return NotFound();
 
-            if (order.Status != PurchaseOrderStatus.Draft)
+            var isSupplierChangeRequest =
+                order.Status == PurchaseOrderStatus.Approved &&
+                order.SupplierResponseStatus == "ChangeRequested" &&
+                !order.Items.Any(item => item.QtyReceived > 0m);
+
+            if (order.Status != PurchaseOrderStatus.Draft && !isSupplierChangeRequest)
             {
                 TempData["Error"] =
-                    "Only draft orders can be updated.";
+                    "Only draft orders or supplier change requests with no goods received can be updated.";
 
                 return RedirectToAction(nameof(Index));
             }
@@ -308,14 +320,28 @@ namespace SISB.Web.UI.Controllers.Admin
 
             order.SupplierId = model.SupplierId;
             order.ExpectedDate = model.ExpectedDate;
-            order.TotalAmount = items.Sum(x =>
-                x.QtyOrdered * x.UnitCost);
+            order.TotalAmount = decimal.Round(items.Sum(x =>
+                x.QtyOrdered * x.UnitCost), 2, MidpointRounding.AwayFromZero);
             order.Items = items;
+
+            if (isSupplierChangeRequest)
+            {
+                // A revised PO must be confirmed again by the supplier before receiving.
+                order.SupplierResponseStatus = "Pending";
+                order.SupplierResponseReason = null;
+                order.SupplierRespondedAt = null;
+                order.SupplierDeliveryStatus = null;
+                order.SupplierDispatchDate = null;
+                order.SupplierExpectedArrivalDate = null;
+                order.SupplierDeliveryReference = null;
+                order.SupplierDeliveryNotes = null;
+            }
 
             await _purchaseFacade.UpdatePurchaseOrderAsync(order);
 
-            TempData["Success"] =
-                "Purchase order updated successfully.";
+            TempData["Success"] = isSupplierChangeRequest
+                ? "Purchase order updated and sent back to the supplier for confirmation."
+                : "Purchase order updated successfully.";
 
             return RedirectToAction(nameof(Index));
         }

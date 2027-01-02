@@ -39,7 +39,8 @@ namespace SISB.DataAccess.Implementation
 
         public async Task AddAsync(GoodsReceipt goodsReceipt)
         {
-            await using var transaction = await _dbContext.Database.BeginTransactionAsync();
+            await using var transaction = await _dbContext.Database.BeginTransactionAsync(
+                System.Data.IsolationLevel.Serializable);
 
             var purchaseOrder = await _dbContext.PurchaseOrders
                 .Include(po => po.Items)
@@ -52,6 +53,10 @@ namespace SISB.DataAccess.Implementation
             if (purchaseOrder.Status != PurchaseOrderStatus.Approved &&
                 purchaseOrder.Status != PurchaseOrderStatus.PartiallyReceived)
                 throw new InvalidOperationException("Only approved or partially received orders can be received.");
+
+            if (purchaseOrder.SupplierResponseStatus != "Confirmed")
+                throw new InvalidOperationException(
+                    "The supplier must confirm this purchase order before goods can be received.");
 
             if (goodsReceipt.Items == null || !goodsReceipt.Items.Any(i => i.QuantityReceived > 0))
                 throw new InvalidOperationException("Enter at least one received quantity.");

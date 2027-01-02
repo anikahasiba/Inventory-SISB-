@@ -27,7 +27,10 @@ namespace SISB.Web.UI.Controllers.Admin
             var orders = await _purchaseOrderFacade.GetPurchaseOrdersAsync();
 
             var receivableOrders = orders
-                .Where(po => po.Status == PurchaseOrderStatus.Approved || po.Status == PurchaseOrderStatus.PartiallyReceived)
+                .Where(po =>
+                    (po.Status == PurchaseOrderStatus.Approved ||
+                     po.Status == PurchaseOrderStatus.PartiallyReceived) &&
+                    po.SupplierResponseStatus == "Confirmed")
                 .OrderByDescending(po => po.OrderDate).ToList();
             const int pageSize = 10;
             var orderTotalPages = Math.Max(1, (int)Math.Ceiling(receivableOrders.Count / (double)pageSize));
@@ -56,6 +59,9 @@ namespace SISB.Web.UI.Controllers.Admin
             if (order.Status != PurchaseOrderStatus.Approved &&
                 order.Status != PurchaseOrderStatus.PartiallyReceived)
                 return BadRequest("This purchase order cannot be received.");
+
+            if (order.SupplierResponseStatus != "Confirmed")
+                return BadRequest("The supplier must confirm this purchase order before goods can be received.");
 
             var model = new GoodsReceiptViewModel
             {
@@ -98,6 +104,14 @@ namespace SISB.Web.UI.Controllers.Admin
 
             if (order == null)
                 return NotFound();
+
+            if ((order.Status != PurchaseOrderStatus.Approved &&
+                 order.Status != PurchaseOrderStatus.PartiallyReceived) ||
+                order.SupplierResponseStatus != "Confirmed")
+            {
+                TempData["Error"] = "Only supplier-confirmed purchase orders can be received.";
+                return RedirectToAction(nameof(Index));
+            }
 
             if (!ModelState.IsValid)
             {

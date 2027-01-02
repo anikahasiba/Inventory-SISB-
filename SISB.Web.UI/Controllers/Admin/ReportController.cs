@@ -34,10 +34,19 @@ namespace SISB.Web.UI.Controllers.Admin
             var from = (fromDate ?? today.AddDays(-29)).Date;
             var to = (toDate ?? today).Date;
 
-            if (from > to)
+            string? dateValidationError = null;
+            if (from > today.Date)
+                dateValidationError = "From date cannot be in the future.";
+            else if (to > today.Date)
+                dateValidationError = "To date cannot be in the future.";
+            else if (from > to)
+                dateValidationError = "From date cannot be after To date.";
+
+            ViewBag.DateValidationError = dateValidationError;
+            if (dateValidationError != null)
             {
-                ModelState.AddModelError("", "From date cannot be after To date.");
-                (from, to) = (to, from);
+                from = today.Date.AddDays(-29);
+                to = today.Date;
             }
 
             var model = new ReportViewModel

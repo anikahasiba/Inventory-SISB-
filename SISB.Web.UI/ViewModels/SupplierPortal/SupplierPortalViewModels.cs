@@ -1,6 +1,8 @@
 using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Http;
 using SISB.Entities;
+using SISB.Framework.Time;
+using SISB.Web.UI.Validation;
 
 namespace SISB.Web.UI.ViewModels.SupplierPortal
 {
@@ -57,9 +59,10 @@ namespace SISB.Web.UI.ViewModels.SupplierPortal
         [Display(Name = "Invoice number")]
         public string InvoiceNumber { get; set; } = string.Empty;
 
-        [Required]
+        [DateOnlyNotDefault(ErrorMessage = "Invoice date is required.")]
+        [NotAfterBangladeshToday(ErrorMessage = "Invoice date cannot be in the future.")]
         [Display(Name = "Invoice date")]
-        public DateOnly InvoiceDate { get; set; } = DateOnly.FromDateTime(DateTime.UtcNow);
+        public DateOnly InvoiceDate { get; set; } = DateOnly.FromDateTime(BangladeshTime.Today);
 
         [Range(typeof(decimal), "0.01", "999999999", ErrorMessage = "Invoice amount must be greater than zero.")]
         [Display(Name = "Invoice amount")]

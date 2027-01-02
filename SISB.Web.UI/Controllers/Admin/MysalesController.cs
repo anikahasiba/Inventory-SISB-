@@ -29,9 +29,24 @@ namespace SISB.Web.UI.Controllers.Admin
             var today = BangladeshTime.Today;
             ViewBag.TodayTotal = sales.Where(s => BangladeshTime.ToBangladesh(s.SaleDate).Date == today && s.Status != SISB.Entities.SaleStatus.Voided)
                 .Sum(s => s.Total);
-            ViewBag.TodayInvoices = sales.Count(s => s.SaleDate.Date == today && s.Status != SISB.Entities.SaleStatus.Voided);
-            ViewBag.TodayDue = sales.Where(s => s.SaleDate.Date == today && s.Status != SISB.Entities.SaleStatus.Voided)
+            ViewBag.TodayInvoices = sales.Count(s => BangladeshTime.ToBangladesh(s.SaleDate).Date == today && s.Status != SISB.Entities.SaleStatus.Voided);
+            ViewBag.TodayDue = sales.Where(s => BangladeshTime.ToBangladesh(s.SaleDate).Date == today && s.Status != SISB.Entities.SaleStatus.Voided)
                 .Sum(s => Math.Max(0m, s.Total - s.PaidAmount));
+
+            string? dateError = null;
+            if (fromDate.HasValue && fromDate.Value.Date > today)
+                dateError = "The From date cannot be in the future.";
+            else if (toDate.HasValue && toDate.Value.Date > today)
+                dateError = "The To date cannot be in the future.";
+            else if (fromDate.HasValue && toDate.HasValue && fromDate.Value.Date > toDate.Value.Date)
+                dateError = "The From date cannot be after the To date.";
+
+            ViewBag.DateError = dateError;
+            if (dateError != null)
+            {
+                fromDate = null;
+                toDate = null;
+            }
 
             if (fromDate.HasValue)
                 sales = sales.Where(s => BangladeshTime.ToBangladesh(s.SaleDate).Date >= fromDate.Value.Date).ToList();

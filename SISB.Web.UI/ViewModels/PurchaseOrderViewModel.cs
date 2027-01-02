@@ -1,4 +1,5 @@
 ﻿using System.ComponentModel.DataAnnotations;
+using SISB.Web.UI.Validation;
 
 namespace SISB.Web.UI.ViewModels
 {
@@ -13,6 +14,7 @@ namespace SISB.Web.UI.ViewModels
         public int SupplierId { get; set; }
 
         [Required(ErrorMessage = "Expected delivery date is required.")]
+        [NotBeforeBangladeshToday(ErrorMessage = "Expected delivery date cannot be in the past.")]
         public DateOnly? ExpectedDate { get; set; }
 
         public string? ActionType { get; set; }

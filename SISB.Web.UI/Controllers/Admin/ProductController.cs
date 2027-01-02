@@ -39,8 +39,10 @@ namespace SISB.Web.UI.Controllers
             ViewBag.StockStatus = stockStatus;
             ViewBag.CategoryId = categoryId;
 
-            if (!includeInactive)
-                products = products.Where(p => p.IsActive).ToList();
+            // The checkbox is an inactive-only view, not "include inactive".
+            products = includeInactive
+                ? products.Where(p => !p.IsActive).ToList()
+                : products.Where(p => p.IsActive).ToList();
 
             if (!string.IsNullOrWhiteSpace(search))
             {
@@ -266,7 +268,8 @@ namespace SISB.Web.UI.Controllers
             if (!updated) return NotFound();
             TempData["SuccessMessage"] = isActive ? "Product reactivated." : "Product deactivated.";
 
-            return RedirectToAction(nameof(Index), new { includeInactive = true });
+            // Return to the default active-products view after either action.
+            return RedirectToAction(nameof(Index));
         }
 
         private static bool IsDuplicateKeyException(Exception exception)

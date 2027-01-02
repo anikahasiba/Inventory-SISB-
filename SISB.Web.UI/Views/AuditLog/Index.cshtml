@@ -1,4 +1,5 @@
 @using SISB.Entities
+@using SISB.Framework.Time
 @model List<AuditLog>
 @{
     Layout = "_PrivateLayout";
@@ -17,6 +18,11 @@
         <span class="badge text-bg-secondary">Owner only</span>
     </header>
 
+    @if (ViewBag.DateError is string dateError)
+    {
+        <div class="alert alert-danger" role="alert">@dateError Date filters were cleared.</div>
+    }
+
     <div class="alert alert-info">
         Audit records cannot be edited or deleted. The list includes only actions that have been written by the application to the audit log.
     </div>
@@ -24,7 +30,7 @@
     <div class="row g-3 mb-3">
         <div class="col-md-3"><div class="card card-body"><span class="text-muted">Total records</span><strong class="fs-3">@ViewBag.TotalEntries</strong></div></div>
         <div class="col-md-3"><div class="card card-body"><span class="text-muted">Matching records</span><strong class="fs-3">@ViewBag.FilteredEntries</strong></div></div>
-        <div class="col-md-3"><div class="card card-body"><span class="text-muted">Created today (UTC)</span><strong class="fs-3">@ViewBag.TodayCount</strong></div></div>
+        <div class="col-md-3"><div class="card card-body"><span class="text-muted">Created today (Bangladesh time)</span><strong class="fs-3">@ViewBag.TodayCount</strong></div></div>
         <div class="col-md-3"><div class="card card-body"><span class="text-muted">Deletions in filter</span><strong class="fs-3">@ViewBag.DeleteCount</strong></div></div>
     </div>
 
@@ -56,11 +62,11 @@
             </div>
             <div class="col-lg-2">
                 <label class="form-label">From</label>
-                <input type="date" name="fromDate" class="form-control" value="@ViewBag.FromDate" />
+                <input type="date" name="fromDate" class="form-control" max="@BangladeshTime.Today.ToString("yyyy-MM-dd")" value="@ViewBag.FromDate" />
             </div>
             <div class="col-lg-2">
                 <label class="form-label">To</label>
-                <input type="date" name="toDate" class="form-control" value="@ViewBag.ToDate" />
+                <input type="date" name="toDate" class="form-control" max="@BangladeshTime.Today.ToString("yyyy-MM-dd")" value="@ViewBag.ToDate" />
             </div>
             <div class="col-lg-1"><button class="btn btn-primary w-100">Filter</button></div>
         </div>

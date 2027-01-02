@@ -62,7 +62,7 @@ public sealed class SupplierPortalController : Controller
 
         var paidValue = await _db.SupplierPayments.AsNoTracking()
             .Where(p => p.SupplierId == supplierId.Value &&
-                p.PaymentStatus == "Completed")
+                p.PaymentStatus.ToUpper() == "COMPLETED")
             .SumAsync(p => (decimal?)p.Amount) ?? 0m;
 
         var model = new SupplierDashboardViewModel

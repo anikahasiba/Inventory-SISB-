@@ -90,6 +90,52 @@
         </section>
     }
 
+    @{
+        var supplierPhone = new string((Model.Supplier?.Phone ?? string.Empty).Where(char.IsDigit).ToArray());
+        if (supplierPhone.StartsWith("0")) supplierPhone = "88" + supplierPhone;
+        var orderText = $@"Purchase Order: {Model.PoNumber}
+Supplier: {Model.Supplier?.Name}
+Order date: {BangladeshTime.ToBangladesh(Model.OrderDate):dd MMM yyyy}
+Expected delivery: {Model.ExpectedDate?.ToString("dd MMM yyyy") ?? "Not specified"}
+
+" + string.Join("\n", Model.Items.Select(item => $"{item.Product?.Name}: {item.QtyOrdered:N3} x ৳{item.UnitCost:N2} = ৳{(item.QtyOrdered * item.UnitCost):N2}")) + $@"
+
+Total: ৳{Model.TotalAmount:N2}";
+        var encodedOrderText = Uri.EscapeDataString(orderText);
+        var emailSubject = Uri.EscapeDataString($"Purchase Order {Model.PoNumber}");
+        var emailBody = Uri.EscapeDataString(orderText);
+    }
+
+    <section class="pu-card pu-supplier-share" aria-label="Share purchase order with supplier">
+        <div>
+            <h3>Share purchase order with supplier</h3>
+            <p>Send the order details to the supplier outside SmartStock. Sharing does not mean the supplier has confirmed the order.</p>
+        </div>
+        <div class="pu-review-stage-actions">
+            <button type="button" class="pu-btn pu-btn-ghost" onclick="window.print()">
+                <i class="bi bi-printer"></i> Print / Save as PDF
+            </button>
+            @if (!string.IsNullOrWhiteSpace(supplierPhone))
+            {
+                <a class="pu-btn" target="_blank" rel="noopener noreferrer"
+                   href="https://wa.me/@supplierPhone?text=@encodedOrderText">
+                    <i class="bi bi-whatsapp"></i> Share on WhatsApp
+                </a>
+            }
+            @if (!string.IsNullOrWhiteSpace(Model.Supplier?.Email))
+            {
+                <a class="pu-btn pu-btn-ghost"
+                   href="mailto:@Model.Supplier.Email?subject=@emailSubject&amp;body=@emailBody">
+                    <i class="bi bi-envelope"></i> Prepare email
+                </a>
+            }
+            @if (string.IsNullOrWhiteSpace(supplierPhone) && string.IsNullOrWhiteSpace(Model.Supplier?.Email))
+            {
+                <span class="pu-approval-blocked">Add a supplier phone number or email to enable sharing.</span>
+            }
+        </div>
+    </section>
+
     <section class="pu-card">
 
         <div class="pu-fgrid">

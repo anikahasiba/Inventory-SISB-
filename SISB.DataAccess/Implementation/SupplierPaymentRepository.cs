@@ -88,7 +88,7 @@ namespace SISB.DataAccess.Implementation
 
                 var orderPaidValue = await _dbContext.SupplierPayments
                     .Where(p => p.PurchaseOrderId == order.PurchaseOrderId &&
-                                p.PaymentStatus == "Completed")
+                                p.PaymentStatus.ToUpper() == "COMPLETED")
                     .SumAsync(p => (decimal?)p.Amount) ?? 0m;
 
                 var orderDue = Math.Max(0m, orderReceivedValue - orderPaidValue);
@@ -99,7 +99,7 @@ namespace SISB.DataAccess.Implementation
 
                 var supplierPaidValue = await _dbContext.SupplierPayments
                     .Where(p => p.SupplierId == supplier.SupplierId &&
-                                p.PaymentStatus == "Completed")
+                                p.PaymentStatus.ToUpper() == "COMPLETED")
                     .SumAsync(p => (decimal?)p.Amount) ?? 0m;
 
                 var supplierDue = Math.Max(0m, supplierReceivedValue - supplierPaidValue);

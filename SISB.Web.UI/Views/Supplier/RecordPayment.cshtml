@@ -1,0 +1,87 @@
+@using SISB.Entities
+@using SISB.Framework.Time
+@using SISB.Web.UI.ViewModels.Payments
+@model SupplierPaymentCreateViewModel
+@{
+    Layout = "_PrivateLayout";
+    ViewData["Title"] = "Record Supplier Payment";
+    var orders = ViewBag.ReceivableOrders as List<PurchaseOrder> ?? new List<PurchaseOrder>();
+}
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+        <div><h2 class="mb-1">Record supplier payment</h2><p class="text-muted mb-0">Payments can only settle goods already received through GRN.</p></div>
+        <a asp-action="Index" class="btn btn-outline-secondary">Back to suppliers</a>
+    </div>
+    <div class="card shadow-sm" style="max-width:850px">
+        <div class="card-body p-4">
+            <form asp-action="RecordPayment" method="post" id="supplierPaymentForm">
+                @Html.AntiForgeryToken()
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+                @if (!orders.Any()) { <div class="alert alert-info">There are no outstanding received-goods payables available to pay.</div> }
+                <div class="row g-3">
+                    <div class="col-md-8">
+                        <label asp-for="PurchaseOrderId" class="form-label">Purchase order</label>
+                        <select asp-for="PurchaseOrderId" class="form-select" id="purchaseOrderId" required>
+                            <option value="">Select received purchase order</option>
+                            @foreach (var order in orders)
+                            {
+                                var receivedValue = order.Items.Sum(item => item.QtyReceived * item.UnitCost);
+                                <option value="@order.PurchaseOrderId" data-due="@receivedValue.ToString(System.Globalization.CultureInfo.InvariantCulture)">
+                                    @order.PoNumber — @order.Supplier?.Name — Received ৳@receivedValue.ToString("N2")
+                                </option>
+                            }
+                        </select>
+                        <span asp-validation-for="PurchaseOrderId" class="text-danger"></span>
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="PaymentDate" class="form-label">Payment date</label>
+                        <input asp-for="PaymentDate" type="date" max="@BangladeshTime.Today.ToString("yyyy-MM-dd")" class="form-control" required />
+                        <span asp-validation-for="PaymentDate" class="text-danger"></span>
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="Amount" class="form-label">Payment amount (৳)</label>
+                        <input asp-for="Amount" type="number" min="0.01" step="0.01" class="form-control" id="paymentAmount" required />
+                        <small class="text-muted" id="orderDueHint">Select a PO to see its received value. The server checks the remaining balance.</small>
+                        <span asp-validation-for="Amount" class="text-danger"></span>
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="PaymentMethod" class="form-label">Payment method</label>
+                        <select asp-for="PaymentMethod" class="form-select" required>
+                            <option value="0">Cash</option><option value="1">Card</option><option value="2">Mobile Banking</option>
+                        </select>
+                        <span asp-validation-for="PaymentMethod" class="text-danger"></span>
+                    </div>
+                    <div class="col-12">
+                        <label asp-for="ReferenceNumber" class="form-label">Transaction/reference number</label>
+                        <input asp-for="ReferenceNumber" class="form-control" maxlength="100" placeholder="Required for Card or Mobile Banking" />
+                        <span asp-validation-for="ReferenceNumber" class="text-danger"></span>
+                    </div>
+                </div>
+                <div class="d-flex justify-content-end gap-2 mt-4">
+                    <a asp-action="Index" class="btn btn-light border">Cancel</a>
+                    <button type="submit" class="btn btn-primary" disabled="@(!orders.Any())">Record supplier payment</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        (function () {
+            const order = document.getElementById("purchaseOrderId");
+            const amount = document.getElementById("paymentAmount");
+            const hint = document.getElementById("orderDueHint");
+            function updateDue() {
+                const option = order.selectedOptions[0];
+                const due = Number(option?.dataset.due || 0);
+                amount.max = due > 0 ? due.toFixed(2) : "";
+                hint.textContent = due > 0
+                    ? "Received-goods value for this PO: ৳" + due.toLocaleString("en-BD", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ". The server enforces the unpaid balance."
+                    : "Select a PO to see its received value.";
+            }
+            order.addEventListener("change", updateDue);
+            updateDue();
+        })();
+    </script>
+}

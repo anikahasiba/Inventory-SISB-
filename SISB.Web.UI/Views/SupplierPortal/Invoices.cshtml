@@ -1,0 +1,21 @@
+@using SISB.Entities
+@model List<SupplierInvoice>
+@{
+    Layout = "_SupplierLayout";
+    ViewData["Title"] = "Supplier Invoices";
+}
+<div class="supplier-page-heading"><div><span class="supplier-eyebrow">FINANCE</span><h1>Invoices</h1><p>Submit invoices against confirmed purchase orders and track their review status.</p></div><a asp-action="CreateInvoice" class="btn btn-success"><i class="bi bi-upload"></i> Submit invoice</a></div>
+<section class="supplier-panel">
+    <div class="table-responsive"><table class="table align-middle mb-0">
+        <thead><tr><th>Invoice</th><th>Purchase order</th><th>Invoice date</th><th class="text-end">Amount</th><th>Status</th><th>Submitted</th><th></th></tr></thead>
+        <tbody>
+        @if (Model.Count == 0) { <tr><td colspan="7" class="text-center py-5 text-muted">No invoices submitted yet.</td></tr> }
+        else { foreach (var invoice in Model) {
+            <tr><td><strong>@invoice.InvoiceNumber</strong>@if (!string.IsNullOrWhiteSpace(invoice.RejectionReason)) { <div class="small text-danger">@invoice.RejectionReason</div> }</td>
+            <td>@invoice.PurchaseOrder?.PoNumber</td><td>@invoice.InvoiceDate.ToString("dd MMM yyyy")</td><td class="text-end">৳@invoice.Amount.ToString("N2")</td>
+            <td><span class="supplier-status">@invoice.Status</span></td><td>@BangladeshTime.ToBangladesh(invoice.SubmittedAt).ToString("dd MMM yyyy")</td>
+            <td>@if (!string.IsNullOrWhiteSpace(invoice.DocumentPath)) { <a asp-action="DownloadInvoice" asp-route-id="@invoice.SupplierInvoiceId" class="btn btn-sm btn-outline-success">Download</a> }</td></tr>
+        } }
+        </tbody>
+    </table></div>
+</section>

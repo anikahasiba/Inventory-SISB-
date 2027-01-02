@@ -11,7 +11,6 @@ using SISB.DataAccess;
 
 namespace SISB.DataAccess.Migrations
 {
-    [DbContext(typeof(ApplicationDbContext))]
     partial class AddSupplierPortal
     {
         protected override void BuildTargetModel(ModelBuilder modelBuilder)

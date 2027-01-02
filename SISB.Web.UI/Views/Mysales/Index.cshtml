@@ -1,4 +1,5 @@
 @using SISB.Entities
+@using SISB.Framework.Time
 @model List<Sale>
 @{
     Layout = "_PrivateLayout";
@@ -18,6 +19,11 @@
         <div class="col-md-4"><div class="card card-body"><span>Invoices today</span><strong class="fs-3">@ViewBag.TodayInvoices</strong></div></div>
         <div class="col-md-4"><div class="card card-body"><span>Today's outstanding due</span><strong class="fs-3">৳@(((decimal)ViewBag.TodayDue).ToString("N2"))</strong></div></div>
     </div>
+
+    @if (ViewBag.DateError is string dateError)
+    {
+        <div class="alert alert-danger" role="alert">@dateError Date filters were cleared.</div>
+    }
 
     <form method="get" class="card card-body mb-3">
         <div class="row g-2 align-items-end">
@@ -47,11 +53,11 @@
             </div>
             <div class="col-lg-2">
                 <label class="form-label">From</label>
-                <input class="form-control" type="date" name="fromDate" value="@ViewBag.FromDate" />
+                <input class="form-control" type="date" name="fromDate" max="@BangladeshTime.Today.ToString("yyyy-MM-dd")" value="@ViewBag.FromDate" />
             </div>
             <div class="col-lg-2">
                 <label class="form-label">To</label>
-                <input class="form-control" type="date" name="toDate" value="@ViewBag.ToDate" />
+                <input class="form-control" type="date" name="toDate" max="@BangladeshTime.Today.ToString("yyyy-MM-dd")" value="@ViewBag.ToDate" />
             </div>
             <div class="col-lg-1"><button class="btn btn-outline-primary w-100">Filter</button></div>
         </div>

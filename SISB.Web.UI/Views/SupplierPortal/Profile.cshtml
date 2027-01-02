@@ -1,0 +1,19 @@
+@using SISB.Entities
+@model Supplier
+@{
+    Layout = "_SupplierLayout";
+    ViewData["Title"] = "My Supplier Profile";
+}
+<div class="supplier-page-heading"><div><span class="supplier-eyebrow">ACCOUNT</span><h1>My profile</h1><p>Registered supplier information used by SmartStock.</p></div></div>
+<section class="supplier-panel" style="max-width:800px">
+    <div class="row g-4">
+        <div class="col-md-6"><span class="text-muted small">Business name</span><h5>@Model.Name</h5></div>
+        <div class="col-md-6"><span class="text-muted small">Account status</span><h5>@(Model.IsActive ? "Active" : "Inactive")</h5></div>
+        <div class="col-md-6"><span class="text-muted small">Email</span><h5>@Model.Email</h5></div>
+        <div class="col-md-6"><span class="text-muted small">Phone</span><h5>@Model.Phone</h5></div>
+        <div class="col-12"><span class="text-muted small">Address</span><h5>@(Model.Address ?? "Not provided")</h5></div>
+        <div class="col-md-6"><span class="text-muted small">Payment terms</span><h5>@(Model.PaymentTerms ?? "Not specified")</h5></div>
+        <div class="col-md-6"><span class="text-muted small">Lead time</span><h5>@Model.LeadTimeDays days</h5></div>
+    </div>
+    <div class="alert alert-info mt-4 mb-0">To change registered business details, contact the SmartStock Owner or Manager. Profile changes are not self-approved.</div>
+</section>

@@ -135,11 +135,20 @@ namespace SISB.DataAccess.Implementation
                         throw new InvalidOperationException(
                             "The sale exceeds the customer's available credit limit.");
 
+                    if (sale.Total > 0m && sale.PaidAmount >= sale.Total)
+                        throw new InvalidOperationException(
+                            "A fully paid sale must use Cash, Card or Mobile Banking instead of Credit.");
+
                     if (sale.PaidAmount > 0m)
                     {
                         if (sale.InitialPaymentMethod is not (PaymentMethod.Cash or PaymentMethod.Card or PaymentMethod.MobileBanking))
                             throw new InvalidOperationException(
                                 "The initial credit-sale deposit must use Cash, Card or Mobile Banking.");
+
+                        if (sale.InitialPaymentMethod is (PaymentMethod.Card or PaymentMethod.MobileBanking) &&
+                            string.IsNullOrWhiteSpace(sale.InitialPaymentReferenceNumber))
+                            throw new InvalidOperationException(
+                                "Enter the card or mobile banking reference for the initial deposit.");
 
                         sale.Payments.Add(new CustomerPayment
                         {
@@ -148,7 +157,8 @@ namespace SISB.DataAccess.Implementation
                             ReceivedBy = sale.CreatedBy,
                             Amount = sale.PaidAmount,
                             PaymentMethod = sale.InitialPaymentMethod,
-                            PaymentDate = DateTime.UtcNow
+                            PaymentDate = DateTime.UtcNow,
+                            ReferenceNumber = sale.InitialPaymentReferenceNumber
                         });
                     }
 

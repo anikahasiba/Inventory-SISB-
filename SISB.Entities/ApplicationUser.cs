@@ -16,6 +16,10 @@ namespace SISB.Entities
         public bool IsActive { get; set; } = true;
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
+        // Supplier accounts are linked to exactly one existing Supplier master record.
+        public int? SupplierId { get; set; }
+        public virtual Supplier? Supplier { get; set; }
+
         public virtual ICollection<PurchaseOrder> CreatedPurchaseOrders { get; set; } = new List<PurchaseOrder>();
         public virtual ICollection<Sale> CreatedSales { get; set; } = new List<Sale>();
         public virtual ICollection<StockMovement> StockMovements { get; set; } = new List<StockMovement>();

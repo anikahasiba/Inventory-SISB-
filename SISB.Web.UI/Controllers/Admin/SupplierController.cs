@@ -9,15 +9,45 @@ namespace SISB.Web.UI.Controllers.Admin
     public class SupplierController : Controller
     {
         private readonly ISupplierFacade _supplierFacade;
+        private readonly IPurchaseOrderFacade _purchaseOrderFacade;
+        private readonly ISupplierPaymentFacade _supplierPaymentFacade;
 
-        public SupplierController(ISupplierFacade supplierFacade)
+        public SupplierController(
+            ISupplierFacade supplierFacade,
+            IPurchaseOrderFacade purchaseOrderFacade,
+            ISupplierPaymentFacade supplierPaymentFacade)
         {
             _supplierFacade = supplierFacade;
+            _purchaseOrderFacade = purchaseOrderFacade;
+            _supplierPaymentFacade = supplierPaymentFacade;
         }
         [HttpGet]
         public async Task<IActionResult> Index(string? search,string? paymentTerms,bool showInactive = false, int page = 1)
         {
             var suppliers = await _supplierFacade.GetSuppliersAsync();
+            var purchaseOrders = await _purchaseOrderFacade.GetPurchaseOrdersAsync();
+            var supplierPayments = await _supplierPaymentFacade.GetSupplierPaymentsAsync();
+
+            // Payables are based on goods actually received, not merely ordered.
+            // Only completed supplier payments reduce the outstanding balance.
+            foreach (var supplier in suppliers)
+            {
+                var receivedValue = purchaseOrders
+                    .Where(po => po.SupplierId == supplier.SupplierId)
+                    .SelectMany(po => po.Items ?? new List<PurchaseOrderItem>())
+                    .Sum(item => item.QtyReceived * item.UnitCost);
+
+                var paidValue = supplierPayments
+                    .Where(payment =>
+                        payment.SupplierId == supplier.SupplierId &&
+                        string.Equals(payment.PaymentStatus, "Completed", StringComparison.OrdinalIgnoreCase))
+                    .Sum(payment => payment.Amount);
+
+                supplier.Balance = decimal.Round(
+                    receivedValue - paidValue,
+                    2,
+                    MidpointRounding.AwayFromZero);
+            }
 
             // Summary calculations - before filtering
             ViewBag.TotalSuppliers = suppliers.Count;

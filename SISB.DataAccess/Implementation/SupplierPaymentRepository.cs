@@ -46,7 +46,8 @@ namespace SISB.DataAccess.Implementation
             if (supplierPayment.PaymentMethod is not (PaymentMethod.Cash or PaymentMethod.Card or PaymentMethod.MobileBanking))
                 throw new InvalidOperationException("Supplier payments must use Cash, Card or Mobile Banking.");
 
-            if (supplierPayment.PaymentMethod is PaymentMethod.Card or PaymentMethod.MobileBanking &&
+            if ((supplierPayment.PaymentMethod == PaymentMethod.Card ||
+                 supplierPayment.PaymentMethod == PaymentMethod.MobileBanking) &&
                 string.IsNullOrWhiteSpace(supplierPayment.ReferenceNumber))
                 throw new InvalidOperationException("A transaction/reference number is required for Card or Mobile Banking.");
 

@@ -133,6 +133,30 @@ app.UseStaticFiles();
 app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
+
+// Supplier identities are restricted to their portal even if an older internal
+// controller has only a generic [Authorize] attribute.
+app.Use(async (context, next) =>
+{
+    if (context.User.Identity?.IsAuthenticated == true &&
+        context.User.IsInRole(SisbRoles.Supplier))
+    {
+        var requestPath = context.Request.Path;
+        var isSupplierRoute =
+            requestPath.StartsWithSegments("/SupplierPortal") ||
+            requestPath.Equals("/Account/Logout", StringComparison.OrdinalIgnoreCase) ||
+            requestPath.Equals("/Account/AccessDenied", StringComparison.OrdinalIgnoreCase);
+
+        if (!isSupplierRoute)
+        {
+            context.Response.StatusCode = StatusCodes.Status403Forbidden;
+            return;
+        }
+    }
+
+    await next();
+});
+
 app.UseAntiforgery();
 
 app.MapStaticAssets();

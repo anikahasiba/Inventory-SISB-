@@ -14,7 +14,7 @@ public sealed class CustomerPaymentCreateViewModel
     public decimal Amount { get; set; }
 
     [Required(ErrorMessage = "Select a payment method.")]
-    public PaymentMethod? PaymentMethod { get; set; } = PaymentMethod.Cash;
+    public PaymentMethod? PaymentMethod { get; set; } = SISB.Entities.PaymentMethod.Cash;
 
     [DateOnlyNotDefault(ErrorMessage = "Payment date is required.")]
     [NotAfterBangladeshToday(ErrorMessage = "Payment date cannot be in the future.")]
@@ -33,7 +33,7 @@ public sealed class SupplierPaymentCreateViewModel
     public decimal Amount { get; set; }
 
     [Required(ErrorMessage = "Select a payment method.")]
-    public PaymentMethod? PaymentMethod { get; set; } = PaymentMethod.Cash;
+    public PaymentMethod? PaymentMethod { get; set; } = SISB.Entities.PaymentMethod.Cash;
 
     [DateOnlyNotDefault(ErrorMessage = "Payment date is required.")]
     [NotAfterBangladeshToday(ErrorMessage = "Payment date cannot be in the future.")]

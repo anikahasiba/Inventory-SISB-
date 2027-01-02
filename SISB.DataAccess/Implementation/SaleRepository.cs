@@ -48,6 +48,10 @@ namespace SISB.DataAccess.Implementation
                     throw new InvalidOperationException(
                         "Add at least one product to the sale.");
 
+                if (!Enum.IsDefined(typeof(PaymentMethod), sale.PaymentMethod) ||
+                    sale.PaymentMethod == PaymentMethod.SslCommerz)
+                    throw new InvalidOperationException("Select a supported payment method.");
+
                 foreach (var item in sale.Items)
                 {
                     if (item.Quantity <= 0 ||
@@ -130,6 +134,23 @@ namespace SISB.DataAccess.Implementation
                     if (customer.DueBalance + newDue > customer.CreditLimit)
                         throw new InvalidOperationException(
                             "The sale exceeds the customer's available credit limit.");
+
+                    if (sale.PaidAmount > 0m)
+                    {
+                        if (sale.InitialPaymentMethod is not (PaymentMethod.Cash or PaymentMethod.Card or PaymentMethod.MobileBanking))
+                            throw new InvalidOperationException(
+                                "The initial credit-sale deposit must use Cash, Card or Mobile Banking.");
+
+                        sale.Payments.Add(new CustomerPayment
+                        {
+                            CustomerId = customer.CustomerId,
+                            Sale = sale,
+                            ReceivedBy = sale.CreatedBy,
+                            Amount = sale.PaidAmount,
+                            PaymentMethod = sale.InitialPaymentMethod,
+                            PaymentDate = DateTime.UtcNow
+                        });
+                    }
 
                     customer.DueBalance += newDue;
                 }

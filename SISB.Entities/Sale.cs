@@ -25,6 +25,10 @@ namespace SISB.Entities
 
         public PaymentMethod PaymentMethod { get; set; } = PaymentMethod.Cash;
 
+        // Tender used for an upfront deposit on a Credit sale; not stored on the Sale row.
+        [NotMapped]
+        public PaymentMethod InitialPaymentMethod { get; set; } = PaymentMethod.Cash;
+
         [Column(TypeName = "decimal(18, 2)")]
         public decimal PaidAmount { get; set; }
 

@@ -1,0 +1,23 @@
+@using SISB.Web.UI.ViewModels.SupplierPortal
+@model SupplierInvoiceCreateViewModel
+@{
+    Layout = "_SupplierLayout";
+    ViewData["Title"] = "Submit Supplier Invoice";
+}
+<div class="supplier-page-heading"><div><span class="supplier-eyebrow">FINANCE</span><h1>Submit invoice</h1><p>Upload an invoice document for an order you have confirmed.</p></div><a asp-action="Invoices" class="btn btn-light">Back to invoices</a></div>
+<section class="supplier-panel" style="max-width:850px">
+    <form asp-action="CreateInvoice" method="post" enctype="multipart/form-data">
+        @Html.AntiForgeryToken()
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+        <div class="row g-3">
+            <div class="col-md-6"><label asp-for="PurchaseOrderId" class="form-label"></label><select asp-for="PurchaseOrderId" asp-items="ViewBag.PurchaseOrders" class="form-select"><option value="0">Select confirmed purchase order</option></select><span asp-validation-for="PurchaseOrderId" class="text-danger"></span></div>
+            <div class="col-md-6"><label asp-for="InvoiceNumber" class="form-label"></label><input asp-for="InvoiceNumber" class="form-control" /><span asp-validation-for="InvoiceNumber" class="text-danger"></span></div>
+            <div class="col-md-6"><label asp-for="InvoiceDate" class="form-label"></label><input asp-for="InvoiceDate" type="date" class="form-control" /><span asp-validation-for="InvoiceDate" class="text-danger"></span></div>
+            <div class="col-md-6"><label asp-for="Amount" class="form-label"></label><input asp-for="Amount" type="number" min="0.01" step="0.01" class="form-control" /><span asp-validation-for="Amount" class="text-danger"></span></div>
+            <div class="col-12"><label asp-for="InvoiceFile" class="form-label"></label><input asp-for="InvoiceFile" type="file" accept=".pdf,.jpg,.jpeg,.png" class="form-control" /><span asp-validation-for="InvoiceFile" class="text-danger"></span></div>
+            <div class="col-12"><label asp-for="Notes" class="form-label"></label><textarea asp-for="Notes" rows="3" class="form-control"></textarea><span asp-validation-for="Notes" class="text-danger"></span></div>
+        </div>
+        <div class="d-flex justify-content-end mt-4"><button type="submit" class="btn btn-success">Submit for review</button></div>
+    </form>
+</section>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

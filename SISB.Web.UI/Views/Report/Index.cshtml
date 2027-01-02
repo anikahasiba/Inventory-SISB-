@@ -1,4 +1,5 @@
 ﻿@model SISB.Web.UI.ViewModels.Report.ReportViewModel
+@using SISB.Framework.Time
 
 @using System.Globalization
 
@@ -544,7 +545,12 @@
         </div>
     </div>
 
-    <div class="report-layout">
+    @if (ViewBag.DateValidationError is string dateValidationError)
+{
+    <div class="alert alert-danger" role="alert">@dateValidationError The report was reset to the latest 30 days.</div>
+}
+
+<div class="report-layout">
 
         <!-- Sidebar -->
         <aside class="report-sidebar">
@@ -641,6 +647,7 @@
                     <input type="date"
                            id="fromDate"
                            name="fromDate"
+                           max="@BangladeshTime.Today.ToString("yyyy-MM-dd")"
                            class="form-control"
                            value="@Model.FromDate.ToString("yyyy-MM-dd")"
                     @(Model.ReportType == "payables" || Model.ReportType == "dues" || Model.ReportType == "stock" ? "disabled" : "") />
@@ -651,6 +658,7 @@
                     <input type="date"
                            id="toDate"
                            name="toDate"
+                           max="@BangladeshTime.Today.ToString("yyyy-MM-dd")"
                            class="form-control"
                            value="@Model.ToDate.ToString("yyyy-MM-dd")"
                     @(Model.ReportType == "payables" || Model.ReportType == "dues" || Model.ReportType == "stock" ? "disabled" : "") />

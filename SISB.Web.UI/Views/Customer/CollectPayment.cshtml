@@ -64,7 +64,14 @@
                 </div>
                 <div class="d-flex justify-content-end gap-2 mt-4">
                     <a asp-action="Index" class="btn btn-light border">Cancel</a>
-                    <button type="submit" class="btn btn-primary" disabled="@(!invoices.Any())">Record payment</button>
+                    @if (invoices.Any())
+                    {
+                        <button type="submit" class="btn btn-primary">Record payment</button>
+                    }
+                    else
+                    {
+                        <button type="button" class="btn btn-primary" disabled>No outstanding invoices</button>
+                    }
                 </div>
             </form>
         </div>

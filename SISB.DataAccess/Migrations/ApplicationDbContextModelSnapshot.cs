@@ -307,6 +307,9 @@ namespace SISB.DataAccess.Migrations
                     b.Property<string>("SecurityStamp")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<int?>("SupplierId")
+                        .HasColumnType("int");
+
                     b.Property<bool>("TwoFactorEnabled")
                         .HasColumnType("bit");
 
@@ -323,6 +326,10 @@ namespace SISB.DataAccess.Migrations
                         .IsUnique()
                         .HasDatabaseName("UserNameIndex")
                         .HasFilter("[NormalizedUserName] IS NOT NULL");
+
+                    b.HasIndex("SupplierId")
+                        .IsUnique()
+                        .HasFilter("[SupplierId] IS NOT NULL");
 
                     b.ToTable("AspNetUsers", (string)null);
                 });
@@ -797,6 +804,36 @@ namespace SISB.DataAccess.Migrations
                         .HasColumnType("nvarchar(50)");
 
                     b.Property<DateTime?>("ReceivedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("SupplierDispatchDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("SupplierDeliveryNotes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("SupplierDeliveryReference")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("SupplierDeliveryStatus")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<DateOnly?>("SupplierExpectedArrivalDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("SupplierResponseReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("SupplierResponseStatus")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<DateTime?>("SupplierRespondedAt")
                         .HasColumnType("datetime2");
 
                     b.Property<string>("Status")
@@ -1316,6 +1353,69 @@ namespace SISB.DataAccess.Migrations
                     b.HasKey("SupplierId");
 
                     b.ToTable("Suppliers");
+                });
+
+            modelBuilder.Entity("SISB.Entities.SupplierInvoice", b =>
+                {
+                    b.Property<int>("SupplierInvoiceId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("SupplierInvoiceId"));
+
+                    b.Property<decimal>("Amount")
+                        .HasColumnType("decimal(18, 2)");
+
+                    b.Property<string>("DocumentPath")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateOnly>("InvoiceDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("InvoiceNumber")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<int>("PurchaseOrderId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("RejectionReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("ReviewedBy")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("ReviewedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<DateTime>("SubmittedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("SupplierId")
+                        .HasColumnType("int");
+
+                    b.HasKey("SupplierInvoiceId");
+
+                    b.HasIndex("PurchaseOrderId");
+
+                    b.HasIndex("ReviewedBy");
+
+                    b.HasIndex("SupplierId", "InvoiceNumber")
+                        .IsUnique();
+
+                    b.ToTable("SupplierInvoices");
                 });
 
             modelBuilder.Entity("SISB.Entities.SupplierPayment", b =>
@@ -1896,6 +1996,32 @@ namespace SISB.DataAccess.Migrations
                     b.Navigation("ProductBatch");
                 });
 
+            modelBuilder.Entity("SISB.Entities.SupplierInvoice", b =>
+                {
+                    b.HasOne("SISB.Entities.PurchaseOrder", "PurchaseOrder")
+                        .WithMany("SupplierInvoices")
+                        .HasForeignKey("PurchaseOrderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SISB.Entities.Supplier", "Supplier")
+                        .WithMany()
+                        .HasForeignKey("SupplierId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SISB.Entities.ApplicationUser", "ReviewedByUser")
+                        .WithMany()
+                        .HasForeignKey("ReviewedBy")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.Navigation("PurchaseOrder");
+
+                    b.Navigation("ReviewedByUser");
+
+                    b.Navigation("Supplier");
+                });
+
             modelBuilder.Entity("SISB.Entities.SupplierPayment", b =>
                 {
                     b.HasOne("SISB.Entities.ApplicationUser", "CreatedByUser")
@@ -1924,6 +2050,13 @@ namespace SISB.DataAccess.Migrations
 
             modelBuilder.Entity("SISB.Entities.ApplicationUser", b =>
                 {
+                    b.HasOne("SISB.Entities.Supplier", "Supplier")
+                        .WithOne()
+                        .HasForeignKey("SISB.Entities.ApplicationUser", "SupplierId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Supplier");
+
                     b.Navigation("AiChatLogs");
 
                     b.Navigation("ApprovedStockAdjustments");
@@ -2013,6 +2146,8 @@ namespace SISB.DataAccess.Migrations
                     b.Navigation("Items");
 
                     b.Navigation("Payments");
+
+                    b.Navigation("SupplierInvoices");
                 });
 
             modelBuilder.Entity("SISB.Entities.PurchaseOrderItem", b =>

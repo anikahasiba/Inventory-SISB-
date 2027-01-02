@@ -74,17 +74,37 @@
             <input type="hidden" name="id" value="@Model.PurchaseOrderId" />
             <div class="col-md-3">
                 <label class="form-label">Delivery status</label>
-                <select class="form-select" name="deliveryStatus" required>
+                <select class="form-select" name="deliveryStatus" id="deliveryStatus" required>
                     <option value="Preparing" selected="@(Model.SupplierDeliveryStatus == "Preparing")">Preparing</option>
                     <option value="Dispatched" selected="@(Model.SupplierDeliveryStatus == "Dispatched")">Dispatched</option>
                     <option value="Arrived" selected="@(Model.SupplierDeliveryStatus == "Arrived")">Arrived at destination</option>
                 </select>
             </div>
             <div class="col-md-3"><label class="form-label">Dispatch date</label><input class="form-control" type="date" name="dispatchDate" max="@BangladeshTime.Today.ToString("yyyy-MM-dd")" value="@Model.SupplierDispatchDate?.ToString("yyyy-MM-dd")" /></div>
-            <div class="col-md-3"><label class="form-label">Expected arrival</label><input class="form-control" type="date" name="expectedArrivalDate" min="@BangladeshTime.Today.ToString("yyyy-MM-dd")" value="@Model.SupplierExpectedArrivalDate?.ToString("yyyy-MM-dd")" /></div>
+            <div class="col-md-3"><label class="form-label">Expected arrival</label><input class="form-control" type="date" name="expectedArrivalDate" id="expectedArrivalDate" value="@Model.SupplierExpectedArrivalDate?.ToString("yyyy-MM-dd")" /></div>
             <div class="col-md-3"><label class="form-label">Delivery reference</label><input class="form-control" name="deliveryReference" maxlength="100" value="@Model.SupplierDeliveryReference" /></div>
             <div class="col-12"><label class="form-label">Delivery notes</label><textarea class="form-control" name="notes" rows="2" maxlength="1000">@Model.SupplierDeliveryNotes</textarea></div>
             <div class="col-12 text-end"><button type="submit" class="btn btn-success">Save delivery update</button></div>
         </form>
+        <script>
+            (function () {
+                const status = document.getElementById("deliveryStatus");
+                const arrival = document.getElementById("expectedArrivalDate");
+                const today = "@BangladeshTime.Today.ToString("yyyy-MM-dd")";
+
+                function updateArrivalMinimum() {
+                    if (status.value === "Arrived") {
+                        arrival.removeAttribute("min");
+                        arrival.max = today;
+                    } else {
+                        arrival.min = today;
+                        arrival.removeAttribute("max");
+                    }
+                }
+
+                status.addEventListener("change", updateArrivalMinimum);
+                updateArrivalMinimum();
+            })();
+        </script>
     </section>
 }

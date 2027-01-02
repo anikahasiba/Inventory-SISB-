@@ -7,7 +7,7 @@ namespace SISB.Web.UI.Controllers.Manager
     {
         public IActionResult Index()
         {
-            return View();
+            return RedirectToAction("Index", "Purchase");
         }
     }
 }

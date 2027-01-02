@@ -1,0 +1,92 @@
+@using SISB.Entities
+@using SISB.Framework.Time
+@using SISB.Web.UI.ViewModels.Payments
+@model CustomerPaymentCreateViewModel
+@{
+    Layout = "_PrivateLayout";
+    ViewData["Title"] = "Collect Customer Payment";
+    var invoices = ViewBag.OutstandingSales as List<Sale> ?? new List<Sale>();
+}
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+        <div><h2 class="mb-1">Collect customer payment</h2><p class="text-muted mb-0">Allocate the payment to one outstanding invoice. The invoice due and customer balance update together.</p></div>
+        <a asp-action="Index" class="btn btn-outline-secondary">Back to customers</a>
+    </div>
+    <div class="card shadow-sm" style="max-width:850px">
+        <div class="card-body p-4">
+            <form asp-action="CollectPayment" method="post" id="customerPaymentForm">
+                @Html.AntiForgeryToken()
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+                @if (!invoices.Any())
+                {
+                    <div class="alert alert-info">There are no outstanding customer invoices available to collect.</div>
+                }
+                <div class="row g-3">
+                    <div class="col-md-8">
+                        <label asp-for="SaleId" class="form-label">Outstanding invoice</label>
+                        <select asp-for="SaleId" class="form-select" id="saleId" required>
+                            <option value="">Select invoice</option>
+                            @foreach (var invoice in invoices)
+                            {
+                                var due = Math.Max(0m, invoice.Total - invoice.PaidAmount);
+                                <option value="@invoice.SaleId" data-due="@due.ToString(System.Globalization.CultureInfo.InvariantCulture)" selected="@(Model.SaleId == invoice.SaleId)">
+                                    @invoice.InvoiceNo — @(invoice.Customer?.Name ?? "Customer") — Due ৳@due.ToString("N2")
+                                </option>
+                            }
+                        </select>
+                        <span asp-validation-for="SaleId" class="text-danger"></span>
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="PaymentDate" class="form-label">Payment date</label>
+                        <input asp-for="PaymentDate" type="date" max="@BangladeshTime.Today.ToString("yyyy-MM-dd")" class="form-control" required />
+                        <span asp-validation-for="PaymentDate" class="text-danger"></span>
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="Amount" class="form-label">Amount received (৳)</label>
+                        <input asp-for="Amount" type="number" min="0.01" step="0.01" class="form-control" id="paymentAmount" required />
+                        <small class="text-muted" id="invoiceDueHint">Select an invoice to see its outstanding amount.</small>
+                        <span asp-validation-for="Amount" class="text-danger"></span>
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="PaymentMethod" class="form-label">Payment method</label>
+                        <select asp-for="PaymentMethod" class="form-select" required>
+                            <option value="0">Cash</option>
+                            <option value="1">Card</option>
+                            <option value="2">Mobile Banking</option>
+                        </select>
+                        <span asp-validation-for="PaymentMethod" class="text-danger"></span>
+                    </div>
+                    <div class="col-12">
+                        <label asp-for="ReferenceNumber" class="form-label">Transaction/reference number</label>
+                        <input asp-for="ReferenceNumber" class="form-control" maxlength="100" placeholder="Required for Card or Mobile Banking" />
+                        <span asp-validation-for="ReferenceNumber" class="text-danger"></span>
+                    </div>
+                </div>
+                <div class="d-flex justify-content-end gap-2 mt-4">
+                    <a asp-action="Index" class="btn btn-light border">Cancel</a>
+                    <button type="submit" class="btn btn-primary" disabled="@(!invoices.Any())">Record payment</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        (function () {
+            const invoice = document.getElementById("saleId");
+            const amount = document.getElementById("paymentAmount");
+            const hint = document.getElementById("invoiceDueHint");
+            function updateDue() {
+                const option = invoice.selectedOptions[0];
+                const due = Number(option?.dataset.due || 0);
+                amount.max = due > 0 ? due.toFixed(2) : "";
+                hint.textContent = due > 0
+                    ? "Maximum collection for this invoice: ৳" + due.toLocaleString("en-BD", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+                    : "Select an invoice to see its outstanding amount.";
+            }
+            invoice.addEventListener("change", updateDue);
+            updateDue();
+        })();
+    </script>
+}

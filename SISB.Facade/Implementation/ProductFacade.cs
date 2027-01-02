@@ -15,6 +15,14 @@ namespace SISB.Facade.Implementation
             _productRepository = productRepository;
         }
 
+        public Task<bool> IsProductNameExistsAsync(string name, int? excludeProductId = null)
+        {
+            if (string.IsNullOrWhiteSpace(name))
+                return Task.FromResult(false);
+
+            return _productRepository.IsNameExistsAsync(name.Trim(), excludeProductId);
+        }
+
         public Task<List<Product>> GetProductsAsync()
         {
             return _productRepository.GetAllAsync();

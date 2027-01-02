@@ -207,10 +207,19 @@ public sealed class SupplierPortalController : Controller
             return RedirectToAction(nameof(Details), new { id });
         }
 
-        if (deliveryStatus != "Arrived" &&
-            expectedArrivalDate.HasValue && expectedArrivalDate.Value < today)
+        if (expectedArrivalDate.HasValue &&
+            deliveryStatus != "Arrived" &&
+            expectedArrivalDate.Value < today)
         {
             TempData["Error"] = "Expected arrival date cannot be in the past until the goods have arrived.";
+            return RedirectToAction(nameof(Details), new { id });
+        }
+
+        if (expectedArrivalDate.HasValue &&
+            deliveryStatus == "Arrived" &&
+            expectedArrivalDate.Value > today)
+        {
+            TempData["Error"] = "Arrival date cannot be in the future.";
             return RedirectToAction(nameof(Details), new { id });
         }
 

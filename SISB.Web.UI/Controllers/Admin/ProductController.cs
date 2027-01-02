@@ -27,7 +27,7 @@ namespace SISB.Web.UI.Controllers
         }
 
         [HttpGet]
-        public async Task<IActionResult> Index(string? search, string? stockStatus, bool includeInactive = false, int page = 1)
+        public async Task<IActionResult> Index(string? search, string? stockStatus, int? categoryId, bool includeInactive = false, int page = 1)
         {
             var products = await _productFacade.GetProductsAsync();
             var all = products.ToList();
@@ -37,6 +37,7 @@ namespace SISB.Web.UI.Controllers
             ViewBag.IncludeInactive = includeInactive;
             ViewBag.Search = search;
             ViewBag.StockStatus = stockStatus;
+            ViewBag.CategoryId = categoryId;
 
             if (!includeInactive)
                 products = products.Where(p => p.IsActive).ToList();
@@ -50,6 +51,9 @@ namespace SISB.Web.UI.Controllers
                     (p.Barcode != null && p.Barcode.Contains(term, StringComparison.OrdinalIgnoreCase)))
                     .ToList();
             }
+
+            if (categoryId.HasValue)
+                products = products.Where(p => p.CategoryId == categoryId.Value).ToList();
 
             if (stockStatus == "Out")
                 products = products.Where(p => p.StockCount <= 0).ToList();

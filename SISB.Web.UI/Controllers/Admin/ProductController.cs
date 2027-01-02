@@ -126,6 +126,13 @@ namespace SISB.Web.UI.Controllers
             product.SKU = string.Empty;
             product.Barcode = null;
 
+            if (!string.IsNullOrWhiteSpace(product.Name) &&
+                await _productFacade.IsProductNameExistsAsync(product.Name))
+            {
+                ModelState.AddModelError(nameof(product.Name),
+                    $"A product named '{product.Name.Trim()}' already exists. Choose a different product name.");
+            }
+
             var categories = await _categoryFacade.GetAllAsync();
             if (!categories.Any(c => c.CategoryId == product.CategoryId))
                 ModelState.AddModelError(nameof(product.CategoryId), "Select a valid category.");
@@ -197,6 +204,13 @@ namespace SISB.Web.UI.Controllers
             ModelState.Remove(nameof(product.Category)); // CategoryId is validated below; navigation is not posted.
             product.SKU = existing.SKU;
             product.Barcode = existing.Barcode;
+
+            if (!string.IsNullOrWhiteSpace(product.Name) &&
+                await _productFacade.IsProductNameExistsAsync(product.Name, id))
+            {
+                ModelState.AddModelError(nameof(product.Name),
+                    $"A product named '{product.Name.Trim()}' already exists. Choose a different product name.");
+            }
 
             var categories = await _categoryFacade.GetAllAsync();
             if (!categories.Any(c => c.CategoryId == product.CategoryId))

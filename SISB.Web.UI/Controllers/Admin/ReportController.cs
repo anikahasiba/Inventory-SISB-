@@ -368,6 +368,13 @@ namespace SISB.Web.UI.Controllers.Admin
             DateTime? toDate = null,
             string? search = null)
         {
+            var today = BangladeshTime.Today.Date;
+            var exportFrom = (fromDate ?? today.AddDays(-29)).Date;
+            var exportTo = (toDate ?? today).Date;
+
+            if (exportFrom > today || exportTo > today || exportFrom > exportTo)
+                return BadRequest("Choose a valid report date range. Dates cannot be in the future and From must be on or before To.");
+
             var result = await Index(
                 reportType,
                 fromDate,

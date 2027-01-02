@@ -27,6 +27,23 @@ namespace SISB.Web.UI.Controllers.Admin
             page = Math.Max(1, page);
 
             var all = await _auditLogFacade.GetAuditLogsAsync();
+            var today = BangladeshTime.Today.Date;
+            string? dateError = null;
+
+            if (fromDate.HasValue && fromDate.Value.Date > today)
+                dateError = "From date cannot be in the future.";
+            else if (toDate.HasValue && toDate.Value.Date > today)
+                dateError = "To date cannot be in the future.";
+            else if (fromDate.HasValue && toDate.HasValue && fromDate.Value.Date > toDate.Value.Date)
+                dateError = "From date cannot be after To date.";
+
+            ViewBag.DateError = dateError;
+            if (dateError != null)
+            {
+                fromDate = null;
+                toDate = null;
+            }
+
             var query = all.AsEnumerable();
 
             if (!string.IsNullOrWhiteSpace(search))

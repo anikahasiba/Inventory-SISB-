@@ -377,6 +377,11 @@ public sealed class SupplierPortalController : Controller
             !await _userManager.IsInRoleAsync(user, SisbRoles.Supplier))
             return null;
 
+        var linkedSupplierIsActive = await _db.Suppliers.AsNoTracking()
+            .AnyAsync(s => s.SupplierId == user.SupplierId.Value && s.IsActive);
+        if (!linkedSupplierIsActive)
+            return null;
+
         return user.SupplierId.Value;
     }
 

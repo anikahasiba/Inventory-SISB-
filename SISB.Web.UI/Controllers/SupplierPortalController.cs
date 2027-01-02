@@ -16,15 +16,18 @@ public sealed class SupplierPortalController : Controller
 {
     private readonly ApplicationDbContext _db;
     private readonly UserManager<ApplicationUser> _userManager;
+    private readonly SignInManager<ApplicationUser> _signInManager;
     private readonly IWebHostEnvironment _environment;
 
     public SupplierPortalController(
         ApplicationDbContext db,
         UserManager<ApplicationUser> userManager,
+        SignInManager<ApplicationUser> signInManager,
         IWebHostEnvironment environment)
     {
         _db = db;
         _userManager = userManager;
+        _signInManager = signInManager;
         _environment = environment;
     }
 
@@ -348,6 +351,40 @@ public sealed class SupplierPortalController : Controller
             .OrderByDescending(p => p.PaymentDate)
             .ToListAsync();
         return View(payments);
+    }
+
+    [HttpGet]
+    public IActionResult ChangePassword()
+    {
+        ViewData["Title"] = "Change Password";
+        return View(new SupplierChangePasswordViewModel());
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ChangePassword(SupplierChangePasswordViewModel model)
+    {
+        if (!ModelState.IsValid)
+            return View(model);
+
+        var user = await _userManager.GetUserAsync(User);
+        if (user == null || !user.SupplierId.HasValue ||
+            !await _userManager.IsInRoleAsync(user, SisbRoles.Supplier))
+            return Forbid();
+
+        var result = await _userManager.ChangePasswordAsync(
+            user, model.CurrentPassword, model.NewPassword);
+
+        if (!result.Succeeded)
+        {
+            foreach (var error in result.Errors)
+                ModelState.AddModelError(string.Empty, error.Description);
+            return View(model);
+        }
+
+        await _signInManager.RefreshSignInAsync(user);
+        TempData["Success"] = "Your password has been changed successfully.";
+        return RedirectToAction(nameof(Profile));
     }
 
     [HttpGet]

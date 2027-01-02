@@ -1,4 +1,5 @@
 ﻿@using SISB.Entities
+@using SISB.Framework.Time
 @using SISB.Web.UI.ViewModels
 @model PurchaseOrderViewModel
 
@@ -63,7 +64,7 @@
             <label class="pu-field">
                 Expected delivery date
 
-                <input asp-for="ExpectedDate" type="date" required />
+                <input asp-for="ExpectedDate" type="date" min="@BangladeshTime.Today.ToString("yyyy-MM-dd")" required />
 
                 <span asp-validation-for="ExpectedDate" class="text-danger"></span>
             </label>

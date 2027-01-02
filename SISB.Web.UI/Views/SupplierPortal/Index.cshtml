@@ -1,0 +1,48 @@
+@using SISB.Web.UI.ViewModels.SupplierPortal
+@model SupplierDashboardViewModel
+@{
+    Layout = "_SupplierLayout";
+    ViewData["Title"] = "Supplier Dashboard";
+}
+<div class="supplier-page-heading">
+    <div><span class="supplier-eyebrow">SUPPLIER WORKSPACE</span><h1>Welcome, @Model.Supplier.Name</h1><p>Review your purchase orders, delivery updates and payment position.</p></div>
+    <a asp-action="Orders" class="btn btn-success"><i class="bi bi-receipt"></i> View purchase orders</a>
+</div>
+<div class="supplier-metric-grid">
+    <article class="supplier-metric"><span>Total purchase orders</span><strong>@Model.TotalOrders</strong><small>Orders shared with your business</small></article>
+    <article class="supplier-metric"><span>Pending confirmations</span><strong>@Model.PendingConfirmations</strong><small>Orders waiting for your response</small></article>
+    <article class="supplier-metric"><span>Confirmed orders</span><strong>@Model.ConfirmedOrders</strong><small>Accepted purchase orders</small></article>
+    <article class="supplier-metric"><span>Dispatched orders</span><strong>@Model.DispatchedOrders</strong><small>Delivery updates submitted</small></article>
+</div>
+<div class="supplier-finance-grid">
+    <article class="supplier-finance-card"><span>Outstanding payable</span><strong>৳@Model.TotalPayable.ToString("N2")</strong><small>Based on received goods less completed payments.</small></article>
+    <article class="supplier-finance-card"><span>Payments received</span><strong>৳@Model.TotalPaid.ToString("N2")</strong><small>Completed supplier payment records.</small></article>
+</div>
+<section class="supplier-panel">
+    <div class="supplier-panel-heading"><div><h2>Recent purchase orders</h2><p>Your latest approved orders and current supplier response.</p></div><a asp-action="Orders">View all</a></div>
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead><tr><th>PO number</th><th>Order date</th><th>Expected delivery</th><th>Supplier response</th><th>Delivery</th><th></th></tr></thead>
+            <tbody>
+            @if (Model.RecentOrders.Count == 0)
+            {
+                <tr><td colspan="6" class="text-center py-4 text-muted">No purchase orders are available yet.</td></tr>
+            }
+            else
+            {
+                foreach (var order in Model.RecentOrders)
+                {
+                    <tr>
+                        <td><strong>@order.PoNumber</strong></td>
+                        <td>@BangladeshTime.ToBangladesh(order.OrderDate).ToString("dd MMM yyyy")</td>
+                        <td>@(order.ExpectedDate?.ToString("dd MMM yyyy") ?? "Not specified")</td>
+                        <td><span class="supplier-status">@order.SupplierResponseStatus</span></td>
+                        <td>@(order.SupplierDeliveryStatus ?? "Not updated")</td>
+                        <td><a asp-action="Details" asp-route-id="@order.PurchaseOrderId" class="btn btn-sm btn-outline-success">Open</a></td>
+                    </tr>
+                }
+            }
+            </tbody>
+        </table>
+    </div>
+</section>

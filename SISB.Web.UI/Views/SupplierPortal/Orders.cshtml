@@ -1,0 +1,35 @@
+@using SISB.Entities
+@model List<PurchaseOrder>
+@{
+    Layout = "_SupplierLayout";
+    ViewData["Title"] = "Purchase Orders";
+}
+<div class="supplier-page-heading"><div><span class="supplier-eyebrow">PURCHASING</span><h1>Purchase orders</h1><p>Review approved orders sent to your supplier account.</p></div></div>
+<section class="supplier-panel">
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead><tr><th>PO number</th><th>Order date</th><th>Expected delivery</th><th>Order status</th><th>Your response</th><th>Delivery update</th><th></th></tr></thead>
+            <tbody>
+            @if (Model.Count == 0)
+            {
+                <tr><td colspan="7" class="text-center py-5 text-muted">No purchase orders are available.</td></tr>
+            }
+            else
+            {
+                foreach (var order in Model)
+                {
+                    <tr>
+                        <td><strong>@order.PoNumber</strong></td>
+                        <td>@BangladeshTime.ToBangladesh(order.OrderDate).ToString("dd MMM yyyy")</td>
+                        <td>@(order.ExpectedDate?.ToString("dd MMM yyyy") ?? "Not specified")</td>
+                        <td>@order.Status</td>
+                        <td><span class="supplier-status">@order.SupplierResponseStatus</span></td>
+                        <td>@(order.SupplierDeliveryStatus ?? "Not updated")</td>
+                        <td><a asp-action="Details" asp-route-id="@order.PurchaseOrderId" class="btn btn-sm btn-outline-success">Details</a></td>
+                    </tr>
+                }
+            }
+            </tbody>
+        </table>
+    </div>
+</section>

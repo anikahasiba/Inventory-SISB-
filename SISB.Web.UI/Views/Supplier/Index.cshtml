@@ -305,12 +305,29 @@
 
                                 <!-- ACTION -->
                                 <td class="sp-right">
-                                    <a asp-controller="Supplier"
-                                       asp-action="Edit"
-                                       asp-route-id="@supplier.SupplierId"
-                                       class="sp-edit-btn">
-                                        Edit
-                                    </a>
+                                    <div class="d-inline-flex flex-wrap gap-1 justify-content-end">
+                                        @if (supplier.Balance > 0m)
+                                        {
+                                            <a asp-controller="Supplier"
+                                               asp-action="RecordPayment"
+                                               asp-route-supplierId="@supplier.SupplierId"
+                                               class="sp-edit-btn">
+                                                Record payment
+                                            </a>
+                                        }
+                                        <a asp-controller="Supplier"
+                                           asp-action="PaymentHistory"
+                                           asp-route-id="@supplier.SupplierId"
+                                           class="sp-edit-btn">
+                                            Payment history
+                                        </a>
+                                        <a asp-controller="Supplier"
+                                           asp-action="Edit"
+                                           asp-route-id="@supplier.SupplierId"
+                                           class="sp-edit-btn">
+                                            Edit
+                                        </a>
+                                    </div>
                                 </td>
 
                             </tr>

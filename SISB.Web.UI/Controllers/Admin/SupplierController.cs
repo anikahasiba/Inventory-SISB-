@@ -2,6 +2,9 @@
 using SISB.Entities;
 using SISB.Facade.Interface;
 using SISB.Facade.Implementation;
+using SISB.Framework.Time;
+using SISB.Web.UI.ViewModels.Payments;
+using System.Security.Claims;
 
 namespace SISB.Web.UI.Controllers.Admin
 {
@@ -159,6 +162,118 @@ namespace SISB.Web.UI.Controllers.Admin
 
             TempData["Success"] = "Supplier updated successfully.";
             return RedirectToAction(nameof(Index));
+        }
+
+        // Record a payment against the value of goods actually received for a PO.
+        [HttpGet]
+        public async Task<IActionResult> RecordPayment(int? supplierId = null)
+        {
+            await LoadPayablePurchaseOrders(supplierId);
+            return View(new SupplierPaymentCreateViewModel
+            {
+                PaymentDate = DateOnly.FromDateTime(BangladeshTime.Today)
+            });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> RecordPayment(SupplierPaymentCreateViewModel model)
+        {
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (string.IsNullOrWhiteSpace(userId))
+                return Challenge();
+
+            var order = model.PurchaseOrderId > 0
+                ? await _purchaseOrderFacade.GetPurchaseOrderByIdAsync(model.PurchaseOrderId)
+                : null;
+
+            if (order == null)
+                ModelState.AddModelError(nameof(model.PurchaseOrderId), "Select a purchase order with received goods.");
+
+            if (model.PaymentMethod is null ||
+                !Enum.IsDefined(typeof(PaymentMethod), model.PaymentMethod.Value) ||
+                model.PaymentMethod.Value is PaymentMethod.Credit or PaymentMethod.SslCommerz)
+                ModelState.AddModelError(nameof(model.PaymentMethod), "Choose Cash, Card or Mobile Banking.");
+
+            if (model.PaymentMethod is PaymentMethod.Card or PaymentMethod.MobileBanking &&
+                string.IsNullOrWhiteSpace(model.ReferenceNumber))
+                ModelState.AddModelError(nameof(model.ReferenceNumber), "Enter the transaction/reference number for Card or Mobile Banking.");
+
+            if (!ModelState.IsValid || order == null)
+            {
+                await LoadPayablePurchaseOrders();
+                return View(model);
+            }
+
+            var payment = new SupplierPayment
+            {
+                SupplierId = order.SupplierId,
+                PurchaseOrderId = order.PurchaseOrderId,
+                CreatedBy = userId,
+                Amount = model.Amount,
+                PaymentMethod = model.PaymentMethod!.Value,
+                PaymentDate = BangladeshTime.ToUtc(
+                    DateTime.SpecifyKind(model.PaymentDate.ToDateTime(TimeOnly.MinValue), DateTimeKind.Unspecified)),
+                ReferenceNumber = string.IsNullOrWhiteSpace(model.ReferenceNumber)
+                    ? null
+                    : model.ReferenceNumber.Trim(),
+                PaymentStatus = "Completed"
+            };
+
+            try
+            {
+                await _supplierPaymentFacade.AddSupplierPaymentAsync(payment);
+                TempData["Success"] = $"Supplier payment of ৳{payment.Amount:N2} recorded against {order.PoNumber}.";
+                return RedirectToAction(nameof(PaymentHistory), new { id = order.SupplierId });
+            }
+            catch (InvalidOperationException ex)
+            {
+                ModelState.AddModelError(string.Empty, ex.Message);
+                await LoadPayablePurchaseOrders();
+                return View(model);
+            }
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> PaymentHistory(int id)
+        {
+            var supplier = await _supplierFacade.GetSupplierByIdAsync(id);
+            if (supplier == null)
+                return NotFound();
+
+            ViewBag.Supplier = supplier;
+            var payments = (await _supplierPaymentFacade.GetSupplierPaymentsAsync())
+                .Where(payment => payment.SupplierId == id)
+                .OrderByDescending(payment => payment.PaymentDate)
+                .ToList();
+
+            return View(payments);
+        }
+
+        private async Task LoadPayablePurchaseOrders(int? supplierId = null)
+        {
+            var orders = await _purchaseOrderFacade.GetPurchaseOrdersAsync();
+            var payments = await _supplierPaymentFacade.GetSupplierPaymentsAsync();
+
+            var receivableOrders = orders
+                .Where(order =>
+                    order.Status != PurchaseOrderStatus.Draft &&
+                    order.Status != PurchaseOrderStatus.Cancelled &&
+                    (!supplierId.HasValue || order.SupplierId == supplierId.Value))
+                .Where(order =>
+                {
+                    var receivedValue = order.Items.Sum(item => item.QtyReceived * item.UnitCost);
+                    var paidValue = payments
+                        .Where(payment =>
+                            payment.PurchaseOrderId == order.PurchaseOrderId &&
+                            string.Equals(payment.PaymentStatus, "Completed", StringComparison.OrdinalIgnoreCase))
+                        .Sum(payment => payment.Amount);
+                    return receivedValue - paidValue > 0m;
+                })
+                .OrderByDescending(order => order.OrderDate)
+                .ToList();
+
+            ViewBag.ReceivableOrders = receivableOrders;
         }
 
         private void RequireContactFields(Supplier supplier)

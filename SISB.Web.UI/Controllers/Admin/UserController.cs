@@ -33,8 +33,11 @@ public sealed class UserController : Controller
         string? status,
         int page = 1)
     {
+        // Supplier identities are managed in Supplier Portal Accounts because each
+        // one must remain linked to its SupplierId.
         var users = await _userManager.Users
             .AsNoTracking()
+            .Where(u => !u.SupplierId.HasValue)
             .OrderByDescending(u => u.CreatedAt)
             .ToListAsync();
 

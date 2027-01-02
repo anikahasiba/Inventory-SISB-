@@ -1,0 +1,35 @@
+@using SISB.Entities
+@model List<SupplierInvoice>
+@{
+    Layout = "_PrivateLayout";
+    ViewData["Title"] = "Supplier Invoice Review";
+}
+<div class="container-fluid py-4">
+    <div class="mb-4"><h2>Supplier invoice review</h2><p class="text-muted">Review invoices submitted by supplier portal accounts.</p></div>
+    <div class="card border-0 shadow-sm"><div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead class="table-light"><tr><th>Supplier / invoice</th><th>Purchase order</th><th>Invoice date</th><th class="text-end">Amount</th><th>Status</th><th>Document</th><th style="min-width:260px">Review</th></tr></thead>
+            <tbody>
+            @if(Model.Count == 0) { <tr><td colspan="7" class="text-center py-5 text-muted">No supplier invoices submitted.</td></tr> }
+            else { foreach(var invoice in Model) {
+                <tr>
+                    <td><strong>@invoice.Supplier?.Name</strong><div class="small text-muted">@invoice.InvoiceNumber</div></td>
+                    <td>@invoice.PurchaseOrder?.PoNumber</td><td>@invoice.InvoiceDate.ToString("dd MMM yyyy")</td>
+                    <td class="text-end">৳@invoice.Amount.ToString("N2")</td><td><span class="badge text-bg-secondary">@invoice.Status</span>@if(!string.IsNullOrWhiteSpace(invoice.RejectionReason)){<div class="small text-danger">@invoice.RejectionReason</div>}</td>
+                    <td>@if(!string.IsNullOrWhiteSpace(invoice.DocumentPath)){<a asp-action="Download" asp-route-id="@invoice.SupplierInvoiceId">Download</a>}</td>
+                    <td>
+                    @if(invoice.Status == "Submitted" || invoice.Status == "Under Review") {
+                        <form asp-action="Review" method="post">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@invoice.SupplierInvoiceId" />
+                            <input class="form-control form-control-sm mb-2" name="reason" placeholder="Reason (required for rejection)" maxlength="500" />
+                            <div class="d-flex gap-2"><button name="decision" value="Approved" class="btn btn-sm btn-success">Approve</button><button name="decision" value="Rejected" class="btn btn-sm btn-outline-danger">Reject</button></div>
+                        </form>
+                    } else { <span class="text-muted small">Reviewed</span> }
+                    </td>
+                </tr>
+            } }
+            </tbody>
+        </table>
+    </div></div>
+</div>

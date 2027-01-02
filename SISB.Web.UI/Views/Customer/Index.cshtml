@@ -225,6 +225,21 @@
                                 <td>
                                     <div class="cu-actions">
 
+                                        @if (customer.DueBalance > 0m)
+                                        {
+                                            <a asp-controller="Customer"
+                                               asp-action="CollectPayment"
+                                               asp-route-customerId="@customer.CustomerId"
+                                               class="cu-action-edit">
+                                                Collect payment
+                                            </a>
+                                        }
+                                        <a asp-controller="Customer"
+                                           asp-action="PaymentHistory"
+                                           asp-route-id="@customer.CustomerId"
+                                           class="cu-action-edit">
+                                            Payment history
+                                        </a>
                                         <a asp-controller="Customer"
                                            asp-action="Edit"
                                            asp-route-id="@customer.CustomerId"

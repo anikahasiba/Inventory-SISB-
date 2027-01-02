@@ -1,0 +1,88 @@
+@using SISB.Entities
+@model PurchaseOrder
+@{
+    Layout = "_SupplierLayout";
+    ViewData["Title"] = "Purchase Order Details";
+}
+<div class="supplier-page-heading">
+    <div><span class="supplier-eyebrow">PURCHASE ORDER</span><h1>@Model.PoNumber</h1><p>Review order quantities and submit your response to SmartStock.</p></div>
+    <a asp-action="Orders" class="btn btn-light">Back to orders</a>
+</div>
+<div class="supplier-detail-grid">
+    <section class="supplier-panel">
+        <div class="supplier-detail-summary">
+            <div><span>Order date</span><strong>@BangladeshTime.ToBangladesh(Model.OrderDate).ToString("dd MMM yyyy")</strong></div>
+            <div><span>Expected delivery</span><strong>@(Model.ExpectedDate?.ToString("dd MMM yyyy") ?? "Not specified")</strong></div>
+            <div><span>Order status</span><strong>@Model.Status</strong></div>
+            <div><span>Your response</span><strong>@Model.SupplierResponseStatus</strong></div>
+        </div>
+        <div class="table-responsive">
+            <table class="table align-middle">
+                <thead><tr><th>Product</th><th>SKU</th><th class="text-end">Ordered</th><th class="text-end">Received</th><th class="text-end">Unit cost</th><th class="text-end">Line total</th></tr></thead>
+                <tbody>
+                @foreach (var item in Model.Items)
+                {
+                    <tr>
+                        <td>@item.Product?.Name</td><td>@item.Product?.SKU</td>
+                        <td class="text-end">@item.QtyOrdered.ToString("N3")</td>
+                        <td class="text-end">@item.QtyReceived.ToString("N3")</td>
+                        <td class="text-end">৳@item.UnitCost.ToString("N2")</td>
+                        <td class="text-end">৳@((item.QtyOrdered * item.UnitCost).ToString("N2"))</td>
+                    </tr>
+                }
+                </tbody>
+                <tfoot><tr><th colspan="5" class="text-end">Order total</th><th class="text-end">৳@Model.TotalAmount.ToString("N2")</th></tr></tfoot>
+            </table>
+        </div>
+        @if (!string.IsNullOrWhiteSpace(Model.SupplierResponseReason))
+        {
+            <div class="alert alert-secondary mb-0"><strong>Last response note:</strong> @Model.SupplierResponseReason</div>
+        }
+    </section>
+    <aside class="supplier-side-panel">
+        <h2>Respond to order</h2>
+        @if ((Model.Status == PurchaseOrderStatus.Approved || Model.Status == PurchaseOrderStatus.PartiallyReceived) &&
+            (Model.SupplierResponseStatus == "Pending" || Model.SupplierResponseStatus == "ChangeRequested"))
+        {
+            <form asp-action="Respond" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" value="@Model.PurchaseOrderId" />
+                <label class="form-label" for="reason">Reason (required for rejection or change request)</label>
+                <textarea id="reason" name="reason" class="form-control mb-3" rows="3" maxlength="500" placeholder="Explain any issue or requested change"></textarea>
+                <div class="d-grid gap-2">
+                    <button name="response" value="Confirmed" class="btn btn-success">Confirm order</button>
+                    <button name="response" value="ChangeRequested" class="btn btn-outline-warning">Request changes</button>
+                    <button name="response" value="Rejected" class="btn btn-outline-danger">Reject order</button>
+                </div>
+            </form>
+        }
+        else
+        {
+            <p class="text-muted">A final response has already been recorded, or this order is not open for supplier confirmation.</p>
+        }
+    </aside>
+</div>
+@if (Model.SupplierResponseStatus == "Confirmed")
+{
+    <section class="supplier-panel mt-4">
+        <h2>Delivery information</h2>
+        <p class="text-muted">Update preparation and dispatch progress. This does not post stock; SmartStock staff must record the Goods Receipt (GRN).</p>
+        <form asp-action="UpdateDelivery" method="post" class="row g-3">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="id" value="@Model.PurchaseOrderId" />
+            <div class="col-md-3">
+                <label class="form-label">Delivery status</label>
+                <select class="form-select" name="deliveryStatus" required>
+                    <option value="Preparing" selected="@(Model.SupplierDeliveryStatus == "Preparing")">Preparing</option>
+                    <option value="Dispatched" selected="@(Model.SupplierDeliveryStatus == "Dispatched")">Dispatched</option>
+                    <option value="Arrived" selected="@(Model.SupplierDeliveryStatus == "Arrived")">Arrived at destination</option>
+                </select>
+            </div>
+            <div class="col-md-3"><label class="form-label">Dispatch date</label><input class="form-control" type="date" name="dispatchDate" value="@Model.SupplierDispatchDate?.ToString("yyyy-MM-dd")" /></div>
+            <div class="col-md-3"><label class="form-label">Expected arrival</label><input class="form-control" type="date" name="expectedArrivalDate" value="@Model.SupplierExpectedArrivalDate?.ToString("yyyy-MM-dd")" /></div>
+            <div class="col-md-3"><label class="form-label">Delivery reference</label><input class="form-control" name="deliveryReference" maxlength="100" value="@Model.SupplierDeliveryReference" /></div>
+            <div class="col-12"><label class="form-label">Delivery notes</label><textarea class="form-control" name="notes" rows="2" maxlength="1000">@Model.SupplierDeliveryNotes</textarea></div>
+            <div class="col-12 text-end"><button type="submit" class="btn btn-success">Save delivery update</button></div>
+        </form>
+    </section>
+}

@@ -1,0 +1,41 @@
+@using SISB.Web.UI.ViewModels.SupplierPortal
+@model SupplierAccountCreateViewModel
+@{
+    Layout = "_PrivateLayout";
+    ViewData["Title"] = "Create Supplier Portal Access";
+}
+<div class="container py-4" style="max-width:720px">
+    <div class="mb-4">
+        <h2>Create supplier portal access</h2>
+        <p class="text-muted">Create a login for an existing active supplier. The supplier's registered email will be used as the username.</p>
+    </div>
+    <div class="card border-0 shadow-sm"><div class="card-body p-4">
+        <form asp-action="Create" method="post">
+            @Html.AntiForgeryToken()
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+            <div class="mb-3">
+                <label asp-for="SupplierId" class="form-label"></label>
+                <select asp-for="SupplierId" asp-items="ViewBag.Suppliers" class="form-select">
+                    <option value="0">Select an active supplier</option>
+                </select>
+                <span asp-validation-for="SupplierId" class="text-danger"></span>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Initial password</label>
+                <input asp-for="Password" class="form-control" autocomplete="new-password" />
+                <span asp-validation-for="Password" class="text-danger"></span>
+                <div class="form-text">Must meet the SmartStock password policy. Share it with the supplier through a secure channel.</div>
+            </div>
+            <div class="mb-4">
+                <label asp-for="ConfirmPassword" class="form-label"></label>
+                <input asp-for="ConfirmPassword" class="form-control" autocomplete="new-password" />
+                <span asp-validation-for="ConfirmPassword" class="text-danger"></span>
+            </div>
+            <div class="d-flex gap-2 justify-content-end">
+                <a asp-action="Index" class="btn btn-light">Cancel</a>
+                <button type="submit" class="btn btn-success">Create portal account</button>
+            </div>
+        </form>
+    </div></div>
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

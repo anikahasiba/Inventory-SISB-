@@ -6,6 +6,7 @@
     Layout = "_PrivateLayout";
     ViewData["Title"] = "Record Supplier Payment";
     var orders = ViewBag.ReceivableOrders as List<PurchaseOrder> ?? new List<PurchaseOrder>();
+    var payableAmounts = ViewBag.PayableAmounts as Dictionary<int, decimal> ?? new Dictionary<int, decimal>();
 }
 <div class="container-fluid py-4">
     <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
@@ -25,9 +26,11 @@
                             <option value="">Select received purchase order</option>
                             @foreach (var order in orders)
                             {
-                                var receivedValue = order.Items.Sum(item => item.QtyReceived * item.UnitCost);
-                                <option value="@order.PurchaseOrderId" data-due="@receivedValue.ToString(System.Globalization.CultureInfo.InvariantCulture)">
-                                    @order.PoNumber — @order.Supplier?.Name — Received ৳@receivedValue.ToString("N2")
+                                var payable = payableAmounts.TryGetValue(order.PurchaseOrderId, out var remainingPayable)
+                                    ? remainingPayable
+                                    : 0m;
+                                <option value="@order.PurchaseOrderId" data-due="@payable.ToString(System.Globalization.CultureInfo.InvariantCulture)">
+                                    @order.PoNumber — @order.Supplier?.Name — Payable ৳@payable.ToString("N2")
                                 </option>
                             }
                         </select>

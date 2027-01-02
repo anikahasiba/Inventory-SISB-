@@ -1,0 +1,40 @@
+@using SISB.Entities
+@using SISB.Framework.Time
+@model List<SupplierPayment>
+@{
+    Layout = "_PrivateLayout";
+    var supplier = ViewBag.Supplier as Supplier;
+    ViewData["Title"] = "Supplier Payment History";
+}
+<div class="container-fluid py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div><h2 class="mb-1">Payment history</h2><p class="text-muted mb-0">@(supplier?.Name ?? "Supplier") · payments recorded against received purchase orders</p></div>
+        <div class="d-flex gap-2">
+            <a asp-action="RecordPayment" asp-route-supplierId="@supplier?.SupplierId" class="btn btn-primary">Record payment</a>
+            <a asp-action="Index" class="btn btn-outline-secondary">Back to suppliers</a>
+        </div>
+    </div>
+    @if (TempData["Success"] is string success) { <div class="alert alert-success">@success</div> }
+    <div class="card">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead><tr><th>Date</th><th>Purchase order</th><th>Method</th><th>Reference</th><th>Recorded by</th><th>Status</th><th class="text-end">Amount</th></tr></thead>
+                <tbody>
+                @foreach (var payment in Model)
+                {
+                    <tr>
+                        <td>@BangladeshTime.ToBangladesh(payment.PaymentDate).ToString("dd MMM yyyy")</td>
+                        <td>@(payment.PurchaseOrder?.PoNumber ?? "Unallocated legacy payment")</td>
+                        <td>@(payment.PaymentMethod == PaymentMethod.MobileBanking ? "Mobile Banking" : payment.PaymentMethod.ToString())</td>
+                        <td>@(payment.ReferenceNumber ?? "—")</td>
+                        <td>@(payment.CreatedByUser?.FullName ?? payment.CreatedByUser?.UserName ?? "—")</td>
+                        <td><span class="badge @(payment.PaymentStatus == "Completed" ? "bg-success" : "bg-secondary")">@payment.PaymentStatus</span></td>
+                        <td class="text-end fw-semibold">৳@payment.Amount.ToString("N2")</td>
+                    </tr>
+                }
+                @if (Model.Count == 0) { <tr><td colspan="7" class="text-center text-muted py-4">No supplier payments recorded yet.</td></tr> }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

@@ -45,12 +45,17 @@
             </div>
             <div class="col-md-4" id="initialPaymentMethodField" hidden>
                 <label asp-for="InitialPaymentMethod" class="sa-field">Deposit received by</label>
-                <select asp-for="InitialPaymentMethod" class="form-select">
+                <select asp-for="InitialPaymentMethod" class="form-select" id="initialPaymentMethod">
                     <option value="@((int)PaymentMethod.Cash)">Cash</option>
                     <option value="@((int)PaymentMethod.Card)">Card</option>
                     <option value="@((int)PaymentMethod.MobileBanking)">Mobile Banking</option>
                 </select>
                 <span asp-validation-for="InitialPaymentMethod" class="text-danger"></span>
+            </div>
+            <div class="col-md-4" id="initialPaymentReferenceField" hidden>
+                <label asp-for="InitialPaymentReferenceNumber" class="sa-field">Deposit transaction/reference</label>
+                <input asp-for="InitialPaymentReferenceNumber" class="form-control" maxlength="100" placeholder="Required for Card or Mobile Banking" />
+                <span asp-validation-for="InitialPaymentReferenceNumber" class="text-danger"></span>
             </div>
 
             <div class="col-md-4">
@@ -127,12 +132,19 @@
         const paymentMethodSelect = document.getElementById("paymentMethod");
         const paidAmountInput = document.getElementById("PaidAmount");
         const initialPaymentMethodField = document.getElementById("initialPaymentMethodField");
+        const initialPaymentMethodSelect = document.getElementById("initialPaymentMethod");
+        const initialPaymentReferenceField = document.getElementById("initialPaymentReferenceField");
         let rowIndex = 0;
 
         function updateInitialPaymentVisibility() {
             const isDeposit = paymentMethodSelect.value === String(@((int)PaymentMethod.Credit)) &&
                 Number(paidAmountInput.value) > 0;
+            const needsReference = isDeposit &&
+                [String(@((int)PaymentMethod.Card)), String(@((int)PaymentMethod.MobileBanking))]
+                    .includes(initialPaymentMethodSelect.value);
+
             initialPaymentMethodField.hidden = !isDeposit;
+            initialPaymentReferenceField.hidden = !needsReference;
         }
 
         function escapeHtml(value) {
@@ -256,6 +268,7 @@
 
         paymentMethodSelect.addEventListener("change", updateInitialPaymentVisibility);
         paidAmountInput.addEventListener("input", updateInitialPaymentVisibility);
+        initialPaymentMethodSelect.addEventListener("change", updateInitialPaymentVisibility);
 
         document.getElementById("saleForm")
             .addEventListener("submit", function (event) {

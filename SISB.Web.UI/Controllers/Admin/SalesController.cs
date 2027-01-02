@@ -198,6 +198,11 @@ namespace SISB.Web.UI.Controllers.Admin
                 if (model.PaidAmount > 0m &&
                     model.InitialPaymentMethod is not (PaymentMethod.Cash or PaymentMethod.Card or PaymentMethod.MobileBanking))
                     ModelState.AddModelError(nameof(model.InitialPaymentMethod), "Choose Cash, Card or Mobile Banking for the deposit received now.");
+
+                if (model.PaidAmount > 0m &&
+                    model.InitialPaymentMethod is (PaymentMethod.Card or PaymentMethod.MobileBanking) &&
+                    string.IsNullOrWhiteSpace(model.InitialPaymentReferenceNumber))
+                    ModelState.AddModelError(nameof(model.InitialPaymentReferenceNumber), "Enter the card or mobile banking reference for the deposit.");
             }
             else if (model.PaidAmount != total)
             {
@@ -220,6 +225,9 @@ namespace SISB.Web.UI.Controllers.Admin
                 Total = total,
                 PaymentMethod = model.PaymentMethod,
                 InitialPaymentMethod = model.InitialPaymentMethod,
+                InitialPaymentReferenceNumber = string.IsNullOrWhiteSpace(model.InitialPaymentReferenceNumber)
+                    ? null
+                    : model.InitialPaymentReferenceNumber.Trim(),
                 PaidAmount = model.PaidAmount,
                 Status = SaleStatus.Confirmed,
                 CreatedBy = userId,

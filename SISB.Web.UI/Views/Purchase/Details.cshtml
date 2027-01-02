@@ -115,6 +115,48 @@
         </section>
     }
 
+    @if (Model.Status != PurchaseOrderStatus.Draft)
+    {
+        <section class="pu-card pu-supplier-response">
+            <h3>Supplier response &amp; delivery updates</h3>
+            <div class="pu-fgrid">
+                <div>
+                    <p class="pu-sub">Supplier response</p>
+                    <strong>@Model.SupplierResponseStatus</strong>
+                </div>
+                <div>
+                    <p class="pu-sub">Response date</p>
+                    <strong>@(Model.SupplierRespondedAt.HasValue ? BangladeshTime.ToBangladesh(Model.SupplierRespondedAt.Value).ToString("dd MMM yyyy, hh:mm tt") : "Awaiting response")</strong>
+                </div>
+                <div>
+                    <p class="pu-sub">Delivery status</p>
+                    <strong>@(Model.SupplierDeliveryStatus ?? "Not updated")</strong>
+                </div>
+                <div>
+                    <p class="pu-sub">Dispatch date</p>
+                    <strong>@(Model.SupplierDispatchDate.HasValue ? BangladeshTime.ToBangladesh(Model.SupplierDispatchDate.Value).ToString("dd MMM yyyy") : "Not dispatched")</strong>
+                </div>
+                <div>
+                    <p class="pu-sub">Expected arrival</p>
+                    <strong>@(Model.SupplierExpectedArrivalDate?.ToString("dd MMM yyyy") ?? "Not specified")</strong>
+                </div>
+                <div>
+                    <p class="pu-sub">Delivery reference</p>
+                    <strong>@(Model.SupplierDeliveryReference ?? "Not provided")</strong>
+                </div>
+            </div>
+            @if (!string.IsNullOrWhiteSpace(Model.SupplierResponseReason))
+            {
+                <p class="mb-2"><strong>Supplier response note:</strong> @Model.SupplierResponseReason</p>
+            }
+            @if (!string.IsNullOrWhiteSpace(Model.SupplierDeliveryNotes))
+            {
+                <p class="mb-0"><strong>Delivery notes:</strong> @Model.SupplierDeliveryNotes</p>
+            }
+            <small class="text-muted d-block mt-3">Supplier delivery updates are informational only. Inventory is updated only when an authorized staff member completes Goods Receipt (GRN).</small>
+        </section>
+    }
+
     @{
         var supplierPhone = new string((Model.Supplier?.Phone ?? string.Empty).Where(char.IsDigit).ToArray());
         if (supplierPhone.StartsWith("0")) supplierPhone = "88" + supplierPhone;

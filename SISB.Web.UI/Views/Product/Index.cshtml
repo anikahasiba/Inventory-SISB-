@@ -42,6 +42,20 @@
                placeholder="Search product, SKU or barcode"
                aria-label="Search products" />
 
+        <select name="categoryId" aria-label="Filter by category">
+            <option value="">All categories</option>
+            @if (Model.category != null)
+            {
+                foreach (var category in Model.category.OrderBy(c => c.Name))
+                {
+                    <option value="@category.CategoryId"
+                            selected="@(ViewBag.CategoryId != null && (int)ViewBag.CategoryId == category.CategoryId)">
+                        @category.Name
+                    </option>
+                }
+            }
+        </select>
+
         <select name="stockStatus" aria-label="Filter by stock status">
             <option value="">All stock status</option>
             <option value="Out" selected="@(ViewBag.StockStatus == "Out")">Out of stock</option>

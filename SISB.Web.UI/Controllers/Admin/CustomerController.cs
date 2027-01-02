@@ -204,7 +204,7 @@ namespace SISB.Web.UI.Controllers.Admin
                 model.PaymentMethod.Value is PaymentMethod.Credit or PaymentMethod.SslCommerz)
                 ModelState.AddModelError(nameof(model.PaymentMethod), "Choose Cash, Card or Mobile Banking.");
 
-            if (model.PaymentMethod is PaymentMethod.Card or PaymentMethod.MobileBanking &&
+            if ((model.PaymentMethod == PaymentMethod.Card || model.PaymentMethod == PaymentMethod.MobileBanking) &&
                 string.IsNullOrWhiteSpace(model.ReferenceNumber))
                 ModelState.AddModelError(nameof(model.ReferenceNumber), "Enter the transaction/reference number for Card or Mobile Banking.");
 

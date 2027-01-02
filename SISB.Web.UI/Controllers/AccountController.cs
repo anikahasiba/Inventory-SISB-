@@ -128,7 +128,8 @@ public class AccountController : Controller
         }
 
         var roles = await _userManager.GetRolesAsync(user);
-        if (!roles.Any(SisbRoles.IsSupported))
+        if (!roles.Any(SisbRoles.IsSupported) &&
+            !(roles.Contains(SisbRoles.Supplier, StringComparer.Ordinal) && user.SupplierId.HasValue))
         {
             ModelState.AddModelError("", "This account has no valid SISB role. Contact the system Owner.");
             ViewBag.ReturnUrl = returnUrl;
@@ -151,6 +152,9 @@ public class AccountController : Controller
 
             if (roles.Contains(SisbRoles.Manager, StringComparer.Ordinal))
                 return RedirectToAction("Index", "MDashboard");
+
+            if (roles.Contains(SisbRoles.Supplier, StringComparer.Ordinal) && user.SupplierId.HasValue)
+                return RedirectToAction("Index", "SupplierPortal");
 
             return RedirectToAction("Index", "Mysales");
         }

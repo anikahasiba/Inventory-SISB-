@@ -41,9 +41,16 @@
 
             <div class="col-md-4">
                 <label asp-for="PaymentMethod" class="sa-field">Payment Method</label>
-                <select asp-for="PaymentMethod"
-                        asp-items="paymentMethods"
-                        class="form-select"></select>
+                <select asp-for="PaymentMethod" asp-items="paymentMethods" class="form-select" id="paymentMethod"></select>
+            </div>
+            <div class="col-md-4" id="initialPaymentMethodField" hidden>
+                <label asp-for="InitialPaymentMethod" class="sa-field">Deposit received by</label>
+                <select asp-for="InitialPaymentMethod" class="form-select">
+                    <option value="@((int)PaymentMethod.Cash)">Cash</option>
+                    <option value="@((int)PaymentMethod.Card)">Card</option>
+                    <option value="@((int)PaymentMethod.MobileBanking)">Mobile Banking</option>
+                </select>
+                <span asp-validation-for="InitialPaymentMethod" class="text-danger"></span>
             </div>
 
             <div class="col-md-4">
@@ -117,7 +124,16 @@
                             })));
 
         const body = document.getElementById("saleItemsBody");
+        const paymentMethodSelect = document.getElementById("paymentMethod");
+        const paidAmountInput = document.getElementById("PaidAmount");
+        const initialPaymentMethodField = document.getElementById("initialPaymentMethodField");
         let rowIndex = 0;
+
+        function updateInitialPaymentVisibility() {
+            const isDeposit = paymentMethodSelect.value === String(@((int)PaymentMethod.Credit)) &&
+                Number(paidAmountInput.value) > 0;
+            initialPaymentMethodField.hidden = !isDeposit;
+        }
 
         function escapeHtml(value) {
             return String(value ?? "").replace(/[&<>"']/g, character => ({
@@ -238,6 +254,9 @@
         document.getElementById("saleDiscount")
             .addEventListener("input", calculate);
 
+        paymentMethodSelect.addEventListener("change", updateInitialPaymentVisibility);
+        paidAmountInput.addEventListener("input", updateInitialPaymentVisibility);
+
         document.getElementById("saleForm")
             .addEventListener("submit", function (event) {
                 if (body.querySelectorAll("tr").length === 0) {
@@ -255,5 +274,6 @@
         }
 
         calculate();
+        updateInitialPaymentVisibility();
     </script>
 }

@@ -68,11 +68,6 @@ namespace SISB.DataAccess
                     .WithOne()
                     .HasForeignKey<ApplicationUser>(u => u.SupplierId)
                     .OnDelete(DeleteBehavior.SetNull);
-                entity.HasIndex(u => u.SupplierId).IsUnique().HasFilter("[SupplierId] IS NOT NULL");
-                entity.HasOne(u => u.Supplier)
-                    .WithOne()
-                    .HasForeignKey<ApplicationUser>(u => u.SupplierId)
-                    .OnDelete(DeleteBehavior.SetNull);
             });
 
             modelBuilder.Entity<IdentityRole>().HasData(
@@ -135,11 +130,6 @@ namespace SISB.DataAccess
             {
                 entity.HasIndex(po => po.PoNumber).IsUnique();
                 entity.Property(po => po.TotalAmount).HasColumnType("decimal(18, 2)");
-                entity.Property(po => po.SupplierResponseStatus).HasMaxLength(30).IsRequired();
-                entity.Property(po => po.SupplierResponseReason).HasMaxLength(500);
-                entity.Property(po => po.SupplierDeliveryReference).HasMaxLength(100);
-                entity.Property(po => po.SupplierDeliveryStatus).HasMaxLength(30);
-                entity.Property(po => po.SupplierDeliveryNotes).HasMaxLength(1000);
                 entity.Property(po => po.SupplierResponseStatus).HasMaxLength(30).IsRequired();
                 entity.Property(po => po.SupplierResponseReason).HasMaxLength(500);
                 entity.Property(po => po.SupplierDeliveryReference).HasMaxLength(100);
@@ -437,7 +427,7 @@ namespace SISB.DataAccess
                     .WithMany(po => po.SupplierInvoices)
                     .HasForeignKey(i => i.PurchaseOrderId)
                     .OnDelete(DeleteBehavior.Restrict);
-                entity.HasOne<ApplicationUser>()
+                entity.HasOne(i => i.ReviewedByUser)
                     .WithMany()
                     .HasForeignKey(i => i.ReviewedBy)
                     .OnDelete(DeleteBehavior.NoAction);

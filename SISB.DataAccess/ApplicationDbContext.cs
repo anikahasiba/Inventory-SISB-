@@ -40,6 +40,7 @@ namespace SISB.DataAccess
         public DbSet<SaleReturn> SaleReturns { get; set; } = null!;
         public DbSet<SaleReturnItem> SaleReturnItems { get; set; } = null!;
         public DbSet<SupplierPayment> SupplierPayments { get; set; } = null!;
+        public DbSet<SupplierInvoice> SupplierInvoices { get; set; } = null!;
         public DbSet<CustomerPayment> CustomerPayments { get; set; } = null!;
         public DbSet<StockCount> StockCounts { get; set; } = null!;
         public DbSet<StockCountItem> StockCountItems { get; set; } = null!;
@@ -62,6 +63,11 @@ namespace SISB.DataAccess
                 entity.Property(u => u.FullName).HasMaxLength(150).IsRequired();
                 entity.Property(u => u.IsActive).HasDefaultValue(true);
                 entity.Property(u => u.CreatedAt).HasDefaultValueSql("SYSUTCDATETIME()");
+                entity.HasIndex(u => u.SupplierId).IsUnique().HasFilter("[SupplierId] IS NOT NULL");
+                entity.HasOne(u => u.Supplier)
+                    .WithOne()
+                    .HasForeignKey<ApplicationUser>(u => u.SupplierId)
+                    .OnDelete(DeleteBehavior.SetNull);
             });
 
             modelBuilder.Entity<IdentityRole>().HasData(
@@ -124,6 +130,11 @@ namespace SISB.DataAccess
             {
                 entity.HasIndex(po => po.PoNumber).IsUnique();
                 entity.Property(po => po.TotalAmount).HasColumnType("decimal(18, 2)");
+                entity.Property(po => po.SupplierResponseStatus).HasMaxLength(30).IsRequired();
+                entity.Property(po => po.SupplierResponseReason).HasMaxLength(500);
+                entity.Property(po => po.SupplierDeliveryReference).HasMaxLength(100);
+                entity.Property(po => po.SupplierDeliveryStatus).HasMaxLength(30);
+                entity.Property(po => po.SupplierDeliveryNotes).HasMaxLength(1000);
                 entity.Property(po => po.Status).HasConversion(
                     value => value == PurchaseOrderStatus.PartiallyReceived ? "Partially Received" : value.ToString(),
                     value => value == "Partially Received" ? PurchaseOrderStatus.PartiallyReceived : Enum.Parse<PurchaseOrderStatus>(value));
@@ -401,6 +412,25 @@ namespace SISB.DataAccess
                     .WithMany(u => u.SupplierPayments)
                     .HasForeignKey(p => p.CreatedBy)
                     .OnDelete(DeleteBehavior.Restrict);
+            });
+
+            modelBuilder.Entity<SupplierInvoice>(entity =>
+            {
+                entity.Property(i => i.Amount).HasColumnType("decimal(18, 2)");
+                entity.Property(i => i.Status).HasMaxLength(30).IsRequired();
+                entity.HasIndex(i => new { i.SupplierId, i.InvoiceNumber }).IsUnique();
+                entity.HasOne(i => i.Supplier)
+                    .WithMany()
+                    .HasForeignKey(i => i.SupplierId)
+                    .OnDelete(DeleteBehavior.Restrict);
+                entity.HasOne(i => i.PurchaseOrder)
+                    .WithMany(po => po.SupplierInvoices)
+                    .HasForeignKey(i => i.PurchaseOrderId)
+                    .OnDelete(DeleteBehavior.Restrict);
+                entity.HasOne<ApplicationUser>()
+                    .WithMany()
+                    .HasForeignKey(i => i.ReviewedBy)
+                    .OnDelete(DeleteBehavior.NoAction);
             });
 
             modelBuilder.Entity<CustomerPayment>(entity =>

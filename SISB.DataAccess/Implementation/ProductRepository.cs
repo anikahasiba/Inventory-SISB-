@@ -96,6 +96,21 @@ namespace SISB.DataAccess.Implementation
                 "Products must be deactivated instead of physically deleted.");
         }
 
+        public async Task<bool> IsNameExistsAsync(string name, int? excludeProductId = null)
+        {
+            if (string.IsNullOrWhiteSpace(name))
+                return false;
+
+            // Compare normalized names so "Rice", " rice " and "RICE" are duplicates.
+            var normalizedName = name.Trim().ToUpperInvariant();
+            var query = _dbContext.Products.AsNoTracking();
+
+            if (excludeProductId.HasValue)
+                query = query.Where(p => p.ProductId != excludeProductId.Value);
+
+            return await query.AnyAsync(p => p.Name.Trim().ToUpper() == normalizedName);
+        }
+
         public async Task<bool> IsSkuExistsAsync(string sku)
         {
             if (string.IsNullOrWhiteSpace(sku))

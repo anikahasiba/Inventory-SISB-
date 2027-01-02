@@ -8,6 +8,7 @@ using SISB.DataAccess;
 using SISB.Entities;
 using SISB.Web.UI.Security;
 using SISB.Web.UI.ViewModels.SupplierPortal;
+using SISB.Framework.Time;
 
 namespace SISB.Web.UI.Controllers;
 
@@ -189,14 +190,42 @@ public sealed class SupplierPortalController : Controller
         if (deliveryStatus is not ("Preparing" or "Dispatched" or "Arrived"))
             return BadRequest();
 
+        var today = DateOnly.FromDateTime(BangladeshTime.Today);
+        var dispatchLocalDate = dispatchDate.HasValue
+            ? DateOnly.FromDateTime(dispatchDate.Value)
+            : (DateOnly?)null;
+
         if (deliveryStatus == "Dispatched" && !dispatchDate.HasValue)
         {
             TempData["Error"] = "Enter the dispatch date before marking goods as dispatched.";
             return RedirectToAction(nameof(Details), new { id });
         }
 
+        if (dispatchLocalDate.HasValue && dispatchLocalDate.Value > today)
+        {
+            TempData["Error"] = "Dispatch date cannot be in the future.";
+            return RedirectToAction(nameof(Details), new { id });
+        }
+
+        if (deliveryStatus != "Arrived" &&
+            expectedArrivalDate.HasValue && expectedArrivalDate.Value < today)
+        {
+            TempData["Error"] = "Expected arrival date cannot be in the past until the goods have arrived.";
+            return RedirectToAction(nameof(Details), new { id });
+        }
+
+        if (dispatchLocalDate.HasValue &&
+            expectedArrivalDate.HasValue &&
+            expectedArrivalDate.Value < dispatchLocalDate.Value)
+        {
+            TempData["Error"] = "Expected arrival date cannot be before the dispatch date.";
+            return RedirectToAction(nameof(Details), new { id });
+        }
+
         order.SupplierDeliveryStatus = deliveryStatus;
-        order.SupplierDispatchDate = dispatchDate;
+        order.SupplierDispatchDate = dispatchDate.HasValue
+            ? BangladeshTime.ToUtc(DateTime.SpecifyKind(dispatchDate.Value.Date, DateTimeKind.Unspecified))
+            : null;
         order.SupplierExpectedArrivalDate = expectedArrivalDate;
         order.SupplierDeliveryReference = string.IsNullOrWhiteSpace(deliveryReference)
             ? null : deliveryReference.Trim();

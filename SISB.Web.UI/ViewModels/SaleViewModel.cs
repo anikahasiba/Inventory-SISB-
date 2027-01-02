@@ -14,7 +14,10 @@ namespace SISB.Web.UI.ViewModels
         public PaymentMethod PaymentMethod { get; set; }
 
         [Display(Name = "Deposit payment method")]
-        public PaymentMethod InitialPaymentMethod { get; set; } = PaymentMethod.Cash;
+        public PaymentMethod InitialPaymentMethod { get; set; } = SISB.Entities.PaymentMethod.Cash;
+
+        [StringLength(100)]
+        public string? InitialPaymentReferenceNumber { get; set; }
 
         // Percentage entered by the user (0-100). The Sale entity stores the calculated money amount.
         [Range(typeof(decimal), "0", "100", ErrorMessage = "Discount percentage must be between 0 and 100.")]

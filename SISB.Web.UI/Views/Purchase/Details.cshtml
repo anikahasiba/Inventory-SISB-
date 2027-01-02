@@ -10,6 +10,31 @@
       href="~/css/Admin/Purchase.css"
       asp-append-version="true" />
 
+
+<style>
+    /* Printed purchase order contains product information only. */
+    @media print {
+        @page { size: A4; margin: 14mm; }
+        body * { visibility: hidden !important; }
+        .pu-product-print,
+        .pu-product-print * { visibility: visible !important; }
+        .pu-product-print {
+            position: absolute !important;
+            inset: 0 auto auto 0 !important;
+            width: 100% !important;
+            max-width: none !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            border: 0 !important;
+            box-shadow: none !important;
+            background: #fff !important;
+        }
+        .pu-product-print .pu-wrap { overflow: visible !important; }
+        .pu-product-print .pu-table { width: 100% !important; }
+        .pu-print-order-number { margin: 0 0 16px; }
+    }
+</style>
+
 <div class="pu">
 
     <header class="pu-top">
@@ -174,9 +199,10 @@ Total: ৳{Model.TotalAmount:N2}";
 
     </section>
 
-    <section class="pu-card">
+    <section class="pu-card pu-product-print">
 
         <h3>Purchase products</h3>
+        <p class="pu-print-order-number">Purchase Order: @Model.PoNumber</p>
 
         <div class="pu-wrap">
 

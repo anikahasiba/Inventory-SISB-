@@ -195,7 +195,7 @@ namespace SISB.Web.UI.Controllers.Admin
                 model.PaymentMethod.Value is PaymentMethod.Credit or PaymentMethod.SslCommerz)
                 ModelState.AddModelError(nameof(model.PaymentMethod), "Choose Cash, Card or Mobile Banking.");
 
-            if (model.PaymentMethod is PaymentMethod.Card or PaymentMethod.MobileBanking &&
+            if ((model.PaymentMethod == PaymentMethod.Card || model.PaymentMethod == PaymentMethod.MobileBanking) &&
                 string.IsNullOrWhiteSpace(model.ReferenceNumber))
                 ModelState.AddModelError(nameof(model.ReferenceNumber), "Enter the transaction/reference number for Card or Mobile Banking.");
 
@@ -274,6 +274,17 @@ namespace SISB.Web.UI.Controllers.Admin
                 .ToList();
 
             ViewBag.ReceivableOrders = receivableOrders;
+            ViewBag.PayableAmounts = receivableOrders.ToDictionary(
+                order => order.PurchaseOrderId,
+                order =>
+                {
+                    var receivedValue = order.Items.Sum(item => item.QtyReceived * item.UnitCost);
+                    var paidValue = payments
+                        .Where(payment => payment.PurchaseOrderId == order.PurchaseOrderId &&
+                            string.Equals(payment.PaymentStatus, "Completed", StringComparison.OrdinalIgnoreCase))
+                        .Sum(payment => payment.Amount);
+                    return Math.Max(0m, receivedValue - paidValue);
+                });
         }
 
         private void RequireContactFields(Supplier supplier)
